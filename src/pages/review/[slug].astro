@@ -1,0 +1,157 @@
+---
+import { BOOK_LINKS, ETSY_SHOP_URL } from '../../data/site';
+import QrLogo from '../../components/QrLogo.astro';
+import SocialIcons from '../../components/SocialIcons.astro';
+import '../../styles/qr-brand.css';
+
+// "Leave an honest review" pages, one per book.
+//
+// THESE URLS ARE PRINTED. The review-request page at the back of each book
+// carries a QR code to /review/<slug>/ , so never rename a slug once a book
+// with it has been printed. Add a new book by adding an entry below; the
+// file name [slug].astro makes Astro build one page per entry.
+//
+// Why a page of our own instead of printing Amazon's link: a book bought on
+// amazon.ca must be reviewed on amazon.ca, and an Etsy printable can only be
+// reviewed from the buyer's own Etsy purchases. One printed URL can send
+// every reader to the right place, and we can change the destinations later
+// without reprinting anything.
+//
+// Amazon rules this page follows: we ask for an HONEST review, never only a
+// positive one, and nothing is offered in return for reviewing.
+
+export function getStaticPaths() {
+  return [
+    {
+      params: { slug: 'super-leia' },
+      props: {
+        title: 'Super Leia to the Rescue!',
+        linkKey: 'leia' as const,
+        cover: '/leia-coloring-book/cover-thumb.jpg',
+        productPage: '/books/leia-coloring-book/',
+        what: 'coloring with Leia',
+      },
+    },
+    {
+      params: { slug: 'leia-kindergarten' },
+      props: {
+        title: "Leia's Learning Adventures: Kindergarten",
+        linkKey: 'leiaKindergarten' as const,
+        cover: '/leia-kindergarten-workbook/cover-thumb.jpg',
+        productPage: '/books/leia-kindergarten-workbook/',
+        what: 'learning with Leia',
+      },
+    },
+  ];
+}
+
+const { title, linkKey, cover, productPage, what } = Astro.props;
+const { slug } = Astro.params;
+const links = BOOK_LINKS[linkKey];
+
+// Amazon's own "write a review" form for a product, by its ASIN (the code
+// after /dp/ in the store link). Read from the store link so there is only
+// one place to change it.
+const asinOf = (url: string) => url.match(/\/dp\/([A-Z0-9]{10})/)?.[1] ?? '';
+const reviewUrl = (store: string, url: string) => {
+  const asin = asinOf(url);
+  return asin ? `https://www.${store}/review/create-review?asin=${asin}` : '';
+};
+const amazonCom = reviewUrl('amazon.com', links.amazon.com);
+const amazonCa = reviewUrl('amazon.ca', links.amazon.ca);
+const etsy = links.etsy ? ETSY_SHOP_URL : '';
+
+const PAGE_TITLE = `Share an honest review of ${title} | LogicManse`;
+const PAGE_DESCRIPTION = `Tell other families what you thought of ${title}. Pick the store you bought from and we'll take you straight to the review form.`;
+const CANONICAL_URL = `https://www.logicmanse.ca/review/${slug}/`;
+---
+
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <title>{PAGE_TITLE}</title>
+  <meta name="description" content={PAGE_DESCRIPTION} />
+  <link rel="canonical" href={CANONICAL_URL} />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <div class="wrap">
+    <QrLogo />
+
+    <p class="eyebrow">Thank you for {what}</p>
+    <h1>Would you share an honest review?</h1>
+    <p class="sub">
+      We are a small family publisher, and Leia is a real dog. A few honest words from a parent
+      help other families decide if <em>{title}</em> is right for their child.
+    </p>
+
+    <div class="card">
+      <div class="book">
+        <img src={cover} alt={`Cover of ${title}`} width="96" />
+        <div>
+          <h2>Where did you get your copy?</h2>
+          <p class="note">Tap your store. We'll open its review form for this book.</p>
+        </div>
+      </div>
+
+      {amazonCom && <a class="cta" href={amazonCom} rel="noopener">Amazon.com (United States)</a>}
+      {amazonCa && <a class="cta" href={amazonCa} rel="noopener">Amazon.ca (Canada)</a>}
+      {etsy && (
+        <>
+          <a class="cta cta-alt" href={etsy} rel="noopener">Etsy (printable PDF)</a>
+          <p class="fineprint">
+            On Etsy, reviews are left from your order: sign in, open <strong>Purchases and reviews</strong>,
+            and tap <strong>Leave a review</strong> next to this book.
+          </p>
+        </>
+      )}
+    </div>
+
+    <div class="tips">
+      <h2>Not sure what to write?</h2>
+      <ul class="features">
+        <li>How old is your child, and which pages did they enjoy most?</li>
+        <li>Was anything too easy, too hard, or confusing?</li>
+        <li>A photo of a finished page is lovely (please leave out faces and names).</li>
+      </ul>
+      <p class="fineprint">Every honest opinion is welcome, good or bad. That is what makes reviews useful.</p>
+    </div>
+
+    <p class="hint">
+      Found a printing problem or have a question? <a href="/contact/">Contact us</a> ·
+      <a href={productPage}>About this book</a>
+    </p>
+
+    <footer>
+      <div style="display:flex;justify-content:center;margin-bottom:14px;color:var(--navy);"><SocialIcons /></div>
+      A LogicManse Publication<br>
+      <a href="/">logicmanse.ca</a>
+    </footer>
+  </div>
+
+  <style>
+    /* Page-specific only; the brand look is in src/styles/qr-brand.css. */
+    .book { display: flex; gap: 18px; align-items: center; margin-bottom: 18px; }
+    .book img { border-radius: 6px; box-shadow: 0 4px 14px rgba(11, 31, 58, 0.15); flex-shrink: 0; height: auto; }
+    .book h2 { margin: 0 0 6px; }
+    .note { margin: 0; color: var(--muted); }
+    .cta-alt { background: #fff; color: var(--forest) !important; border: 2px solid var(--forest); }
+    .cta-alt:hover { background: #f0f7f3; }
+    .fineprint { margin-top: 6px; }
+    .tips { padding: 0 4px; }
+    .tips h2 { font-size: 1.15rem; margin: 0 0 4px; }
+    .tips .features { margin: 10px 0 14px; }
+  </style>
+</body>
+</html>
