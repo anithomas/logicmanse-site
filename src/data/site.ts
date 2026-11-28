@@ -202,9 +202,12 @@ export const SOCIAL_LINKS = [
   { label: 'YouTube', href: 'https://www.youtube.com/@antz311' },
   { label: 'TikTok', href: 'https://www.tiktok.com/@logicmanse?lang=en' },
   { label: 'Pinterest', href: 'https://ca.pinterest.com/logicmanse/' },
-  // Community server invite. Must be created in Discord with "Expire after: Never"
-  // (the default is 7 days) — the link-check workflow flags it once it lapses.
-  // Not an official profile, so it is
-  // left out of the structured-data sameAs list in BaseLayout.astro.
-  { label: 'Discord', href: 'https://discord.gg/Ka8rRmChv' },
+  // Community server invite. Create it in Discord with "Expire after: Never"
+  // (the default is 7 days) and paste it here — the weekly link check flags
+  // it if it lapses. Leave href empty to hide Discord everywhere (footer icon
+  // and the Community page button) without leaving a dead link.
+  // The previous invite (discord.gg/Ka8rRmChv) expired in Nov 2026.
+  // Not an official profile, so it is left out of the structured-data
+  // sameAs list in BaseLayout.astro.
+  { label: 'Discord', href: '' },
 ] as const;
