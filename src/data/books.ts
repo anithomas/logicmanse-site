@@ -143,6 +143,18 @@ export interface Book {
         explanation — for a companion whose sign-up form isn't ready yet. */
     pending?: boolean;
   };
+  /** A second free gift shown right after #companion, at #color-pack —
+      e.g. another title's sign-up bonus offered to this book's readers
+      too. Same button rules as companionOffer.cta; `image` is an optional
+      preview shown beside the write-up. Optional. */
+  bonusOffer?: {
+    eyebrow: string;
+    heading: string;
+    blurb: string;
+    contents: string[];
+    cta: { href: string; label: string; note: string };
+    image?: { src: string; alt: string };
+  };
   /** "Cook along with us" — a modest nod to a companion YouTube channel,
       shown as its own small section. Never styled to compete with the Buy
       buttons; it's a side door, not the destination. Optional. */
@@ -413,6 +425,25 @@ export const BOOKS: Book[] = [
         'Hang the Adventure Tracker on the fridge and color a paw after every page.',
         'When the last paw is colored, fill in the certificate together.',
       ],
+    },
+    // Added 28 Nov 2026: Book 1's color pack, free to Kindergarten
+    // readers too. Same Reach sign-up form as the Super Leia page, so the
+    // same email (and the same R2 file) goes out.
+    bonusOffer: {
+      eyebrow: 'A second free gift',
+      heading: 'Get Leia’s Color Pack too',
+      blurb:
+        'Kindergarten families get the full-color pack from Book 1, Super Leia to the Rescue!, free as well. It’s a lovely reward for finishing a land.',
+      contents: [
+        '30 full-color pictures of Leia at the beach, in space, at a birthday party and more, to look at or copy with crayons',
+        'Real photos of Leia, the fluffy white dog who stars in both books',
+        'A first look at Super Leia to the Rescue! (the answer key in the pack is for that book)',
+      ],
+      cta: { href: REACH_FORMS.leia, label: 'Send me the color pack →', note: SIGNUP_NOTE },
+      image: {
+        src: '/leia-kindergarten-workbook/color-pack-preview.jpg',
+        alt: 'Pages from Leia’s Color Pack: the cover, real photos of Leia and two full-color pictures',
+      },
     },
     story: {
       quote: 'Puzzles a child can actually solve.',

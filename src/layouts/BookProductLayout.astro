@@ -375,6 +375,46 @@ const bookJsonLd = {
     </section>
   )}
 
+  <!-- ============ SECOND FREE GIFT: another sign-up bonus offered to this
+       book's readers too (bonusOffer in books.ts). ============ -->
+  {book.bonusOffer && (
+    <section id="color-pack" class="bg-white border-t border-slate-200 scroll-mt-20">
+      <div class="max-w-5xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+        {book.bonusOffer.image && (
+          <img
+            src={book.bonusOffer.image.src}
+            alt={book.bonusOffer.image.alt}
+            width="1200"
+            height="760"
+            loading="lazy"
+            class="fade-in-up w-full h-auto"
+          />
+        )}
+        <div class="fade-in-up">
+          <p class="text-xs font-bold uppercase tracking-widest companion-eyebrow mb-3">{book.bonusOffer.eyebrow}</p>
+          <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-4">{book.bonusOffer.heading}</h2>
+          <p class="text-slate-600 leading-relaxed mb-6">{book.bonusOffer.blurb}</p>
+          <ul class="space-y-3 mb-8">
+            {book.bonusOffer.contents.map((item) => (
+              <li class="flex gap-3 text-slate-600 leading-relaxed">
+                <span class="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-forest"></span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <a
+            href={book.bonusOffer.cta.href}
+            rel="noopener"
+            class="inline-block rounded-lg px-6 py-3.5 bg-forest hover:bg-forest-light text-white font-bold transition-colors duration-150"
+          >
+            {book.bonusOffer.cta.label}
+          </a>
+          <p class="text-xs text-slate-400 mt-3">{book.bonusOffer.cta.note}</p>
+        </div>
+      </div>
+    </section>
+  )}
+
   <!-- ============ CLOSING: buy, then the bonus ============ -->
   <section class="bg-slate-50 border-t border-slate-200">
     <div class="max-w-3xl mx-auto px-6 py-16 md:py-20 text-center">
