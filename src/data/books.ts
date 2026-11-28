@@ -273,25 +273,30 @@ export const BOOKS: Book[] = [
       'A coloring and activity book inspired by a real dog — 30 coloring pages, mazes, word searches and drawing prompts.',
     description:
       'A coloring & activity book inspired by a real dog named Leia — mazes, word searches, and 30 coloring pages, with a free bonus color pack and real photos for kids and parents.',
-    specs: '8.5" × 11" · 106 pages · ages 4–8',
+    specs: '8.5" × 11" · 110 pages · ages 4–8',
     cover: '/leia-coloring-book/cover-front.jpg',
     coverAlt: 'Super Leia to the Rescue! book cover',
-    interior: '/leia-coloring-book/backyard-illustration.jpg',
-    interiorAlt: "Leia's backyard, illustrated",
+    // Real pages from the 2026 (v5) interior: coloring page 80 and big-print
+    // story page 61. Rebuild with tools/make_interior_images.py if pages change.
+    interior: '/leia-coloring-book/interior-pages.jpg',
+    interiorAlt: 'Two sample pages: a coloring page of Leia baking, and a big-print story page with paw prints to color',
     video: '/leia-coloring-book/promo-video.mp4',
     videoPoster: '/leia-coloring-book/video-poster.jpg',
     promoVideo: {
       heading: 'See inside Super Leia in 40 seconds',
       blurb: 'Watch the coloring pages, puzzles and drawing prompts come to life, with a few words from the narrator.',
-      src: '/leia-coloring-book/promo-v1.mp4',
-      poster: '/leia-coloring-book/promo-v1-poster.jpg',
+      // v2 (28 Nov 2026): same scenes and narration as v1, re-rendered with
+      // the redesigned cover and the 110-page count (tools/promo-leia-coloring).
+      src: '/leia-coloring-book/promo-v2.mp4',
+      poster: '/leia-coloring-book/promo-v2-poster.jpg',
     },
     inside: [
-      '30 coloring pages — portraits, seasons, walks, naps and holiday scenes',
-      'Mazes, word searches, crosswords, dot-to-dots and word scrambles, alternated so the book never feels repetitive',
-      'Drawing prompts with a bordered blank box: her dream dog house, her birthday cake, you playing fetch with her',
+      '30 coloring pages with thick, clear outlines: portraits, seasons, walks, naps and holiday scenes, simplest first',
+      '40 story pages in big, easy-read print, each with a “Leia says” quote, a fun dog fact and paw prints to color',
+      'Mazes, word searches, crosswords, dot-to-dots and word scrambles, set in large print with the puzzle filling the page',
+      'Drawing prompts with dotted starter shapes: her dream dog house, her birthday cake, a costume and a dog bed',
       'Counting, letter tracing, sequencing and simple sums, worked into the activities rather than bolted on',
-      'A full answer key at the back, so a parent is never the one stuck',
+      'A photo of the real Leia on page 1, a full answer key, a certificate to color and a keepsake page at the back',
     ],
     companion: {
       name: "Leia's bonus color pack",
@@ -310,8 +315,8 @@ export const BOOKS: Book[] = [
       contents: [
         'Full-color reference images for all 30 coloring pages, matched page-by-page to your book',
         'Real bonus photos of Leia — the actual dog who inspired the story',
-        'The complete answer key for every maze, word search, and puzzle',
-        'A behind-the-scenes note from the author',
+        'The complete answer key for every maze, word search, crossword and game, updated for the 2026 edition',
+        'A behind-the-scenes note from the author, and a first look at Leia’s next book',
       ],
       steps: [
         'Tap the button and add your email — it takes about 10 seconds.',
@@ -374,6 +379,7 @@ export const BOOKS: Book[] = [
       'Color words to trace, real things to color, and a two-crayon color-mixing experiment',
       'Mazes, sorting games, patterns and puzzles a child solves on their own',
       'A hidden bone on every activity page, a certificate at the end, and an answer key for grown-ups',
+      'A photo of the real Leia on page 2, with a QR code for the free printables right inside the book',
     ],
     companion: {
       name: 'Leia’s bonus printables',
@@ -383,8 +389,10 @@ export const BOOKS: Book[] = [
     promoVideo: {
       heading: 'See inside the workbook in 45 seconds',
       blurb: 'Watch the tracing, counting and maze pages come to life, with a few words from the narrator.',
-      src: '/leia-kindergarten-workbook/promo-v4.mp4',
-      poster: '/leia-kindergarten-workbook/promo-v3-poster.jpg',
+      // v5 (28 Nov 2026): same scenes and narration as v4, re-rendered with
+      // the v3.1 cover (WORKBOOK, 110 PAGES) via tools/promo-kindergarten.
+      src: '/leia-kindergarten-workbook/promo-v5.mp4',
+      poster: '/leia-kindergarten-workbook/promo-v5-poster.jpg',
     },
     companionOffer: {
       cta: {
