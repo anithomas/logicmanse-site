@@ -20,9 +20,11 @@
 // than written fresh, so the site and the books can't drift apart.
 // ----------------------------------------------------------------
 
-import { REACH_FORMS, SOCIAL_LINKS } from './site';
+import { REACH_FORMS } from './site';
 
-const YOUTUBE_URL = SOCIAL_LINKS.find((l) => l.label === 'YouTube')!.href;
+// The cookbook's cooking video (Masala Dosa, from the book). Swap for a
+// cooking playlist or channel once there are more recipe videos.
+export const COOKING_VIDEO_URL = 'https://www.youtube.com/shorts/5P45WSqsQQ8';
 
 /** One per title: pink (Leia), forest (rental log), clay (heart health log),
     earth (renovation book), spice (Family Table Favorites — its own accent
@@ -562,9 +564,9 @@ export const BOOKS: Book[] = [
     youtube: {
       heading: 'Cook along with us',
       blurb:
-        'We’re building a hands-only cooking channel, cooking these family recipes step by step straight from the book. Come watch them in action.',
-      href: YOUTUBE_URL,
-      label: 'Watch on YouTube →',
+        'We’re building a hands-only cooking channel, cooking these family recipes step by step straight from the book. Start with our crispy Masala Dosa.',
+      href: COOKING_VIDEO_URL,
+      label: 'Watch the Masala Dosa video →',
     },
     companionOffer: {
       // Open to ANY visitor, not just owners — see the doc comment on

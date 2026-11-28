@@ -34,8 +34,8 @@
 import QrLogo from '../components/QrLogo.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 import '../styles/qr-brand.css';
-import { BOOK_LINKS, SOCIAL_LINKS } from '../data/site';
-import { bookBySlug } from '../data/books';
+import { BOOK_LINKS } from '../data/site';
+import { bookBySlug, COOKING_VIDEO_URL } from '../data/books';
 
 const PAGE_TITLE = 'Family Table Favorites | LogicManse Publications';
 const PAGE_DESCRIPTION =
@@ -44,7 +44,7 @@ const CANONICAL_URL = 'https://www.logicmanse.ca/familytablefavorites-vol1/';
 
 const { amazon } = BOOK_LINKS.familyTableFavorites;
 const amazonHref = amazon.com || amazon.ca;
-const youtubeHref = SOCIAL_LINKS.find((l) => l.label === 'YouTube')!.href;
+const youtubeHref = COOKING_VIDEO_URL;
 // Same source list the product page's "Choose Your Edition" section reads
 // from — one place for every real price and link, so the two pages can't
 // drift apart. Grouped the same way too: Digital / Print subsections when
@@ -137,7 +137,7 @@ const editionGroups = editions.some((e) => e.kind)
       </p>
       <p style="margin:0; line-height:1.55;">
         We're also building a hands-only cooking channel, cooking these family recipes step by
-        step from the book — <a href={youtubeHref} rel="noopener">watch on YouTube &rarr;</a>
+        step from the book — <a href={youtubeHref} rel="noopener">watch our Masala Dosa &rarr;</a>
       </p>
     </div>
 
