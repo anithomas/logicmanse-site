@@ -31,7 +31,7 @@ builders.hook = (root) => {
 
 // ======================= COVER =======================
 builders.cover = (root) => {
-  const cov = mk(root, 'width:657px;height:880px;border-radius:12px;overflow:hidden;box-shadow:0 40px 70px rgba(120,60,90,.35),0 8px 18px rgba(120,60,90,.2)', '<img src="assets/cover-front.jpg" style="width:657px;height:880px;display:block;object-fit:cover">');
+  const cov = mk(root, 'width:683px;height:880px;border-radius:12px;overflow:hidden;box-shadow:0 40px 70px rgba(120,60,90,.35),0 8px 18px rgba(120,60,90,.2)', '<img src="assets/cover-front.jpg" style="width:683px;height:880px;display:block;object-fit:cover">');
   const sp = sparkles(root, [[150, 180, 1.1, 0], [840, 110, .9, 1.6], [830, 880, 1.2, 3], [110, 930, .8, 4.5]], PINK);
   const h1 = words(root, [['Super', NAVY], ['Leia', NAVY, 1], ['to', PINK], ['the', PINK], ['Rescue!', PINK]], 'left:960px;top:150px', 2.8, 0.2, '700 108px/118px P');
   setTimes(h1.ws, [2.85, 3.25, 3.55, 3.7, 3.85]);
@@ -39,7 +39,7 @@ builders.cover = (root) => {
   const ulp = ul.querySelector('path');
   const sub = mk(root, 'left:960px;top:428px;font:600 40px P;color:' + TEAL, 'A Coloring &amp; Activity Adventure');
   const chipRow = mk(root, 'left:960px;top:520px;display:flex;gap:18px;align-items:center', '');
-  const chips = [['106 pages', TEAL], ['Ages 4–8', '#e8731a'], ['Paperback + PDF', GREEN]].map(([l, c]) => { const e = document.createElement('div'); e.textContent = l; e.style.cssText = `height:66px;background:${c};border-radius:999px;padding:0 32px;font:600 30px/66px P;color:#fff;white-space:nowrap;box-shadow:0 8px 18px rgba(0,0,0,.14);transform-origin:0 50%;opacity:0`; chipRow.appendChild(e); return e; });
+  const chips = [['110 pages', TEAL], ['Ages 4–8', '#e8731a'], ['Paperback + PDF', GREEN]].map(([l, c]) => { const e = document.createElement('div'); e.textContent = l; e.style.cssText = `height:66px;background:${c};border-radius:999px;padding:0 32px;font:600 30px/66px P;color:#fff;white-space:nowrap;box-shadow:0 8px 18px rgba(0,0,0,.14);transform-origin:0 50%;opacity:0`; chipRow.appendChild(e); return e; });
   const av = mk(root, `left:960px;top:640px;width:210px;height:210px;border-radius:50%;border:10px solid ${PINK};overflow:hidden;box-shadow:0 14px 28px rgba(0,0,0,.2)`, '<img src="assets/leia-avatar.jpg" style="width:190px;height:190px;display:block">');
   const tag = mk(root, 'left:1200px;top:700px;font:700 46px/54px P;color:' + NAVY, 'Inspired by a<br><span style="color:' + PINK + '">real dog!</span>');
   const paws = pawTrail(root, '#d81b60', 12);
@@ -325,11 +325,11 @@ builders.bonus = (root) => {
 
 // ======================= END CARD =======================
 builders.end = (root) => {
-  const cov = mk(root, 'width:600px;height:803px;border-radius:12px;overflow:hidden;box-shadow:0 40px 70px rgba(120,60,90,.35)', '<img src="assets/cover-front.jpg" style="width:600px;height:803px;display:block;object-fit:cover">');
+  const cov = mk(root, 'width:623px;height:803px;border-radius:12px;overflow:hidden;box-shadow:0 40px 70px rgba(120,60,90,.35)', '<img src="assets/cover-front.jpg" style="width:623px;height:803px;display:block;object-fit:cover">');
   const t1 = mk(root, 'left:860px;top:90px;font:700 92px/100px P;color:' + NAVY, 'Super Leia');
   const t2 = mk(root, 'left:860px;top:192px;font:700 92px/100px P;color:' + PINK, 'to the Rescue!');
   const t3 = mk(root, 'left:860px;top:312px;font:600 38px P;color:' + TEAL, 'Coloring &amp; activity book · Ages 4–8');
-  const rows = ['106 pages of fun', '30 coloring pages', 'Mazes, word searches &amp; more', 'Answer key + free bonus pack'].map((txt, i) => {
+  const rows = ['110 pages of fun', '30 coloring pages', 'Mazes, word searches &amp; more', 'Answer key + free bonus pack'].map((txt, i) => {
     const g = mk(root, 'width:900px;height:70px', '');
     mk(g, 'left:0;top:6px;width:58px;height:58px', svgNS(`<circle cx="29" cy="29" r="28" fill="${GREEN}"/><path class="ck" d="M15,30 L25,40 L44,18" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`, '0 0 58 58', 'width:58px;height:58px'));
     mk(g, 'left:84px;top:0;height:70px;font:600 40px/70px P;color:' + NAVY, txt);
