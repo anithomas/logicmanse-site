@@ -206,8 +206,9 @@ export const SOCIAL_LINKS = [
   // (the default is 7 days) and paste it here — the weekly link check flags
   // it if it lapses. Leave href empty to hide Discord everywhere (footer icon
   // and the Community page button) without leaving a dead link.
-  // The previous invite (discord.gg/Ka8rRmChv) expired in Nov 2026.
+  // Permanent invite created 28 Nov 2026 (Expire after: Never, no use limit),
+  // landing in #welcome-and-rules. It replaced discord.gg/Ka8rRmChv, which expired.
   // Not an official profile, so it is left out of the structured-data
   // sameAs list in BaseLayout.astro.
-  { label: 'Discord', href: '' },
+  { label: 'Discord', href: 'https://discord.gg/3WvN6ZgPX9' },
 ] as const;
