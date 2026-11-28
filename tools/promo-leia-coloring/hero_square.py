@@ -10,10 +10,10 @@ import fitz
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 BOOK, OUT = sys.argv[1], sys.argv[2]
-INTERIOR = os.path.join(BOOK, r"03_Build_Sources_v5\output\Leia_Interior_109pages_KDP_v5.pdf")
-PACK = os.path.join(BOOK, r"01_Upload_Ready_v5_2026-11-28\Free_ColorPack_for_Site\leias-color-pack.pdf")
-COVER = os.path.join(BOOK, r"01_Upload_Ready_v5_2026-11-28\Listing_and_APlus\SuperLeia_FrontCover_2560x3300_v4.jpg")
-PHOTO = os.path.join(BOOK, r"03_Build_Sources_v5\build_scripts\leia_photo.jpeg")
+INTERIOR = os.path.join(BOOK, r"2_SOURCE\build_v5\output\Leia_Interior_109pages_KDP_v5.pdf")
+PACK = os.path.join(BOOK, r"1_FINAL_UPLOADED\Free_ColorPack_for_Site\leias-color-pack.pdf")
+COVER = os.path.join(BOOK, r"1_FINAL_UPLOADED\Listing_and_APlus\SuperLeia_FrontCover_2560x3300_v4.jpg")
+PHOTO = os.path.join(BOOK, r"2_SOURCE\build_v5\build_scripts\leia_photo.jpeg")
 S = 720
 NAVY, PINK, TEAL, GREEN, BG = (27, 42, 74), (214, 51, 108), (20, 128, 140), (40, 130, 80), (253, 246, 238)
 F = r"C:\Windows\Fonts\\"
