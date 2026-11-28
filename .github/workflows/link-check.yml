@@ -1,0 +1,28 @@
+name: Check for broken links
+
+# Weekly sweep of every link on the built site, plus on demand and on every
+# pull request. A failed scheduled run emails the repo owner, so a dead buy
+# button, expired Discord invite or renamed social handle gets noticed.
+# Runs separately from deploy.yml, so it never blocks a deploy.
+on:
+  schedule:
+    - cron: '17 13 * * 1' # Mondays ~09:17 Toronto time
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Check links
+        run: python3 tools/check-links.py dist

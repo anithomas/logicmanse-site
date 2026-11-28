@@ -56,6 +56,18 @@ src/
 public/         static files copied as-is (favicon, etc.)
 ```
 
+## Check for broken links
+
+```bash
+npm run check-links
+```
+
+Builds the site and checks every link (internal pages, buy buttons, social
+profiles, the Discord invite). The same check runs weekly on GitHub
+(`.github/workflows/link-check.yml`) and emails you if anything breaks.
+Etsy/Facebook/Instagram/TikTok block automated checks, so they're listed
+as "skipped" — click those by hand now and then.
+
 ## Deployment
 
 See `DEPLOYMENT.md` for the full, step-by-step guide to pushing this to

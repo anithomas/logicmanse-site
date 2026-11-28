@@ -199,10 +199,12 @@ export const REACH_FORMS = {
 export const SOCIAL_LINKS = [
   { label: 'Instagram', href: 'https://www.instagram.com/logicmanse/' },
   { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61594783539838' },
-  { label: 'YouTube', href: 'https://www.youtube.com/@logicmanse' },
+  { label: 'YouTube', href: 'https://www.youtube.com/@antz311' },
   { label: 'TikTok', href: 'https://www.tiktok.com/@logicmanse?lang=en' },
   { label: 'Pinterest', href: 'https://ca.pinterest.com/logicmanse/' },
-  // Community server invite (never expires). Not an official profile, so it is
+  // Community server invite. Must be created in Discord with "Expire after: Never"
+  // (the default is 7 days) — the link-check workflow flags it once it lapses.
+  // Not an official profile, so it is
   // left out of the structured-data sameAs list in BaseLayout.astro.
   { label: 'Discord', href: 'https://discord.gg/Ka8rRmChv' },
 ] as const;

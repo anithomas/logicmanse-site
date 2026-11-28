@@ -64,6 +64,10 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.logicmanse.ca/community/</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.logicmanse.ca/contact/</loc>
     <priority>0.6</priority>
   </url>
