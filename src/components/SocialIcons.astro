@@ -9,7 +9,7 @@ const { size = 22 } = Astro.props;
 ---
 
 <ul class="social-icons">
-  {SOCIAL_LINKS.map((link) => (
+  {SOCIAL_LINKS.filter((link) => link.href).map((link) => (
     <li>
       <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} title={link.label}>
         <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true">

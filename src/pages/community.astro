@@ -43,7 +43,14 @@ const blurbs: Record<string, string> = {
         <li>Help with your order, plus ideas and suggestions for future books</li>
       </ul>
       <div class="fade-in-up">
-        <CTAButton href={discord.href}>Join our Discord</CTAButton>
+        {discord.href ? (
+          <CTAButton href={discord.href}>Join our Discord</CTAButton>
+        ) : (
+          <p class="text-slate-600">
+            We're refreshing our invite link — it'll be back here shortly. Until then, follow us below
+            or <a href="/contact/" class="text-forest font-semibold hover:underline">drop us a note</a>.
+          </p>
+        )}
       </div>
     </div>
   </section>
