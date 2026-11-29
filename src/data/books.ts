@@ -22,9 +22,11 @@
 
 import { REACH_FORMS } from './site';
 
-// The cookbook's cooking video (Masala Dosa, from the book). Swap for a
-// cooking playlist or channel once there are more recipe videos.
-export const COOKING_VIDEO_URL = 'https://www.youtube.com/shorts/5P45WSqsQQ8';
+// Public YouTube playlists on the companion channel (@antz311), one per
+// book type: cookbook pages link to Cooking, Leia pages to Leia Series.
+// The footer and Community page keep the whole-channel link (site.ts).
+export const COOKING_PLAYLIST_URL = 'https://www.youtube.com/playlist?list=PLN5Uz7itF-uk';
+export const LEIA_PLAYLIST_URL = 'https://www.youtube.com/playlist?list=PLFWSaf_h5TR4';
 
 /** One per title: pink (Leia), forest (rental log), clay (heart health log),
     earth (renovation book), spice (Family Table Favorites — its own accent
@@ -318,6 +320,13 @@ export const BOOKS: Book[] = [
         'Full-colour reference images for all 30 pages, real photos of the actual dog, and every puzzle answer.',
     },
     theme: 'pink',
+    youtube: {
+      heading: 'Watch Leia on YouTube',
+      blurb:
+        'Meet the real Leia, see the coloring pages come to life and grab the free printables, all in one playlist.',
+      href: LEIA_PLAYLIST_URL,
+      label: 'Watch the Leia Series playlist →',
+    },
     related: {
       slug: 'leia-kindergarten-workbook',
       heading: 'Leia’s Learning Adventures: Kindergarten',
@@ -355,6 +364,13 @@ export const BOOKS: Book[] = [
     // printed: never change it.
     key: 'leiaKindergarten',
     theme: 'sun',
+    youtube: {
+      heading: 'Watch Leia on YouTube',
+      blurb:
+        'Short videos of Leia’s workbook pages, free kindergarten printables and the real dog behind the series, all in one playlist.',
+      href: LEIA_PLAYLIST_URL,
+      label: 'Watch the Leia Series playlist →',
+    },
     related: {
       slug: 'leia-coloring-book',
       heading: 'Super Leia to the Rescue!',
@@ -565,8 +581,8 @@ export const BOOKS: Book[] = [
       heading: 'Cook along with us',
       blurb:
         'We’re building a hands-only cooking channel, cooking these family recipes step by step straight from the book. Start with our crispy Masala Dosa.',
-      href: COOKING_VIDEO_URL,
-      label: 'Watch the Masala Dosa video →',
+      href: COOKING_PLAYLIST_URL,
+      label: 'Watch the cooking playlist →',
     },
     companionOffer: {
       // Open to ANY visitor, not just owners — see the doc comment on
