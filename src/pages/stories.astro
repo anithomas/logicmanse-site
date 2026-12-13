@@ -1,0 +1,99 @@
+---
+// Story Time: the collection page for LogicManse's narrated bedtime
+// story videos. All content comes from src/data/stories.ts — add a
+// new published story there and it appears here and on the homepage
+// teaser with no other change.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import CTAButton from '../components/CTAButton.astro';
+import StoryCard from '../components/StoryCard.astro';
+import { STORIES_NEWEST_FIRST, youtubeThumb, youtubeWatch } from '../data/stories';
+import { SOCIAL_LINKS } from '../data/site';
+
+const youtube = SOCIAL_LINKS.find((l) => l.label === 'YouTube');
+
+// VideoObject structured data for each story, so a search engine (and
+// Google's video-rich-results) can see these as real videos, not just
+// a page that mentions YouTube. See the `jsonLd` pattern in
+// BaseLayout.astro — every page gets the publisher entry, a page can
+// add its own on top.
+const videoListJsonLd = {
+  '@type': 'ItemList',
+  name: 'LogicManse Story Time',
+  itemListElement: STORIES_NEWEST_FIRST.map((story, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    item: {
+      '@type': 'VideoObject',
+      name: story.title,
+      description: story.description,
+      thumbnailUrl: youtubeThumb(story.youtubeId),
+      embedUrl: `https://www.youtube.com/embed/${story.youtubeId}`,
+      contentUrl: youtubeWatch(story.youtubeId),
+    },
+  })),
+};
+---
+
+<BaseLayout
+  title="Story Time"
+  description="Free narrated bedtime story videos for ages 4 to 8 from LogicManse Publications — gentle animated lessons in sharing, teamwork and kindness, free to watch on YouTube."
+  jsonLd={videoListJsonLd}
+>
+  <!-- ============ HERO ============ -->
+  <section class="bg-navy text-white">
+    <div class="max-w-4xl mx-auto px-6 py-20 text-center">
+      <p class="fade-in-up text-sm font-semibold uppercase tracking-widest mb-4" style="color:#8fd1ae">
+        Free to Watch
+      </p>
+      <h1 class="fade-in-up font-serif font-bold text-4xl md:text-5xl mb-4 text-white">Story Time</h1>
+      <p class="fade-in-up text-lg text-white/80 max-w-2xl mx-auto">
+        Gentle, narrated bedtime stories for ages 4 to 8 — new animal friends, new lessons, told the
+        same cozy way every time. Press play together tonight, free on YouTube.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ THE STORIES ============ -->
+  <section class="bg-white">
+    <div class="max-w-5xl mx-auto px-6 py-16 md:py-20">
+      <SectionHeading
+        eyebrow="Now Watching"
+        title={`${STORIES_NEWEST_FIRST.length} ${STORIES_NEWEST_FIRST.length === 1 ? 'Story' : 'Stories'} So Far`}
+        subtitle="New episodes join this shelf as they're finished — free on YouTube, no account needed."
+      />
+      <div class="grid gap-8 sm:grid-cols-2" data-stagger>
+        {STORIES_NEWEST_FIRST.map((story) => (
+          <StoryCard story={story} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MORE FROM LEIA'S WORLD ============ -->
+  <section class="bg-slate-50">
+    <div class="max-w-3xl mx-auto px-6 py-20 text-center">
+      <SectionHeading
+        title="More From Leia's World"
+        subtitle="These stories grew out of Leia's Adventures — the coloring book and learning workbooks starring a real, very fluffy dog."
+      />
+      <div class="fade-in-up">
+        <CTAButton href="/books/leias-adventures/">See Leia's Adventures</CTAButton>
+        {youtube?.href && (
+          <p class="mt-4 text-sm text-slate-500">
+            Or{' '}
+            <a
+              href={youtube.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-forest font-semibold hover:underline"
+            >
+              subscribe on YouTube
+            </a>{' '}
+            to catch new episodes first.
+          </p>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

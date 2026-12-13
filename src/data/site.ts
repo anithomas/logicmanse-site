@@ -40,6 +40,7 @@ export const SITE = {
 export const NAV_LINKS = [
   { label: 'Home', href: '/' },
   { label: 'Books', href: '/books/' },
+  { label: 'Story Time', href: '/stories/' },
   { label: 'About', href: '/about/' },
   { label: 'Community', href: '/community/' },
   { label: 'Contact', href: '/contact/' },
@@ -49,6 +50,7 @@ export const NAV_LINKS = [
 export const HEADER_NAV_LINKS = [
   { label: 'Home', href: '/' },
   { label: 'Books', href: '/books/' },
+  { label: 'Story Time', href: '/stories/' },
   { label: 'About', href: '/about/' },
   { label: 'Community', href: '/community/' },
   { label: 'Contact', href: '/contact/' },
