@@ -11,6 +11,7 @@ const NOT_IN_SITEMAP = [
   '/RentalManagementLog/',
   '/review/',
   '/thank-you/',
+  '/links/',
 ];
 
 // Full production site config.

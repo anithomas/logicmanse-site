@@ -169,7 +169,15 @@ export interface Book {
   /** Another title in the same series, shown as an "Also in this series"
       card that links to that title's product page. Both titles list each
       other. `slug` is the other book's slug in this file. */
-  related?: { slug: string; heading: string; blurb: string };
+  /** A second book to suggest near the bottom of the product page.
+      `eyebrow` is the small label above it: defaults to "Also in this
+      series"; use e.g. "Pairs well with" for a book outside the series. */
+  related?: { slug: string; heading: string; blurb: string; eyebrow?: string };
+  /** Show the free Story Time pointer on this book's page (kids' titles). */
+  storyTime?: boolean;
+  /** Paperback ISBN, when the book has one (KDP-assigned). Used only in
+      the page's structured data for search engines. */
+  isbn?: string;
   /** Optional pull-quote for the product page. */
   story?: { quote: string; body: string };
 }
@@ -281,6 +289,8 @@ Grade 1 is next: the same map and the same friends, with bigger numbers, first w
 export const BOOKS: Book[] = [
   {
     key: 'leia',
+    storyTime: true,
+    isbn: '9798194994618',
     slug: 'leia-coloring-book',
     productHref: '/books/leia-coloring-book/',
     qrHref: '/LeiaColoringBook/',
@@ -357,6 +367,7 @@ export const BOOKS: Book[] = [
     // (no sign-up), same pattern as the Renovation book. That URL is
     // printed: never change it.
     key: 'leiaKindergarten',
+    storyTime: true,
     theme: 'sun',
     related: {
       slug: 'leia-coloring-book',
@@ -598,6 +609,13 @@ export const BOOKS: Book[] = [
   },
   {
     key: 'rentalLog',
+    related: {
+      slug: 'renovation-repair-record-book',
+      eyebrow: 'Pairs well with',
+      heading: 'The Renovation & Repair Record Book',
+      blurb:
+        'For the jobs this book only logs in a line: contractor quotes, permits, budgets and materials, kept separate for each property you own.',
+    },
     slug: 'rental-property-record-book',
     productHref: '/books/rental-property-record-book/',
     qrHref: '/RentalManagementLog/',
@@ -794,6 +812,13 @@ export const BOOKS: Book[] = [
     // so qrHref is this page's #companion section rather than a separate
     // reader-only page. That URL is printed on the cover: never change it.
     key: 'renovationLog',
+    related: {
+      slug: 'rental-property-record-book',
+      eyebrow: 'Pairs well with',
+      heading: 'Rental Property Record Book',
+      blurb:
+        'The day-to-day side of the same properties: rent, tenants and leases, maintenance, mileage and a year-end summary built for tax time. For a landlord with 1–6 properties.',
+    },
     theme: 'earth',
     slug: 'renovation-repair-record-book',
     productHref: '/books/renovation-repair-record-book/',
