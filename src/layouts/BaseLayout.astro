@@ -6,7 +6,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ConstructionBanner from '../components/ConstructionBanner.astro';
 import WatermarkOverlay from '../components/WatermarkOverlay.astro';
-import { SITE, SITE_UNDER_CONSTRUCTION, SOCIAL_LINKS } from '../data/site';
+import { SITE, SITE_UNDER_CONSTRUCTION, SOCIAL_LINKS, SEASONAL_BANNER } from '../data/site';
 import type { BookTheme } from '../data/books';
 import '../styles/global.css';
 
@@ -98,6 +98,26 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
     <div id="scroll-progress" aria-hidden="true"></div>
     {SITE_UNDER_CONSTRUCTION && <ConstructionBanner />}
     {SITE_UNDER_CONSTRUCTION && <WatermarkOverlay />}
+    {SEASONAL_BANNER && Date.now() < Date.parse(SEASONAL_BANNER.endsAt) && (
+      <div
+        id="seasonal-banner"
+        data-ends={SEASONAL_BANNER.endsAt}
+        class="bg-forest text-white text-sm text-center px-4 py-2"
+      >
+        {SEASONAL_BANNER.text}{' '}
+        <a href={SEASONAL_BANNER.href} class="font-semibold underline underline-offset-2 hover:text-white/80">
+          {SEASONAL_BANNER.linkText} &rarr;
+        </a>
+      </div>
+      <script is:inline>
+        // Hide the banner once its end time has passed, even if the site
+        // hasn't been rebuilt since.
+        (function () {
+          var el = document.getElementById('seasonal-banner');
+          if (el && Date.now() >= Date.parse(el.dataset.ends)) el.remove();
+        })();
+      </script>
+    )}
     <Header />
     <main>
       <slot />

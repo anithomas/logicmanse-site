@@ -214,3 +214,21 @@ export const SOCIAL_LINKS = [
   // sameAs list in BaseLayout.astro.
   { label: 'Discord', href: 'https://discord.gg/3WvN6ZgPX9' },
 ] as const;
+
+// ----------------------------------------------------------------
+// Seasonal banner — one slim line above the header on every page.
+// Set `endsAt` to when it should disappear (Toronto time). It is hidden
+// automatically after that, even if the site isn't rebuilt. Set the whole
+// constant to null to remove it.
+// ----------------------------------------------------------------
+export const SEASONAL_BANNER: {
+  text: string;
+  linkText: string;
+  href: string;
+  endsAt: string;
+} | null = {
+  text: 'Last-minute gift? Every title comes as an instant download, ready to print tonight.',
+  linkText: 'Shop the books',
+  href: '/books/',
+  endsAt: '2026-12-26T00:00:00-05:00',
+};
