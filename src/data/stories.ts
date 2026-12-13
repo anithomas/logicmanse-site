@@ -36,50 +36,21 @@ export interface Story {
     they go live on the channel. */
 export const STORY_PLAYLIST_URL = 'https://www.youtube.com/playlist?list=PLGvVEeWOFzOk';
 
+// Listed oldest to newest, matching the real publish order confirmed on
+// the "Children stories" YouTube playlist (sorted "Date published,
+// newest") — not the order stories were added to this file. Keep new
+// entries appended at the end so STORIES_NEWEST_FIRST below stays correct.
 export const STORIES: Story[] = [
   {
-    slug: 'fox-and-crane-soup-jar',
-    title: 'The Fox, the Crane and the Tall Soup Jar',
-    subtitle: 'A story about fairness',
-    lesson: 'Fairness',
+    slug: 'three-berries',
+    title: 'The Boy, the Bear and the Three Berries',
+    subtitle: 'A story about sharing',
+    lesson: 'Sharing',
     ageRange: 'Ages 4–8',
     description:
-      "Papa Fox serves his neighbors soup on flat plates — easy for him, impossible for a crane's long beak. The Crane family has an idea of their own, and Papa Fox learns what fair really feels like.",
-    cast: ['Papa Fox', 'Mama Fox', 'Papa Crane'],
-    youtubeId: '1PsDXr7RSv4',
-  },
-  {
-    slug: 'clever-monkey-river-shortcut',
-    title: 'The Clever Monkey and the River Shortcut',
-    subtitle: 'A story about staying calm',
-    lesson: 'Staying Calm',
-    ageRange: 'Ages 4–8',
-    description:
-      "Halfway across a deep river, Momo the monkey realizes his crocodile friend Koko has a not-so-nice plan for him. One deep breath later, Momo thinks his way to dry land instead of panicking.",
-    cast: ['Momo the Monkey', 'Koko the Crocodile'],
-    youtubeId: 'QBP7EoNno7M',
-  },
-  {
-    slug: 'three-fishes-and-the-fisherman',
-    title: 'The Three Fishes and the Fisherman',
-    subtitle: 'A story about planning ahead',
-    lesson: 'Planning Ahead',
-    ageRange: 'Ages 4–8',
-    description:
-      'A kindly fisherman says he will be back tomorrow with a net. Pip plans ahead and swims to safety, Marlo stays calm and thinks fast, and Dilly waits on luck — and barely gets away with it.',
-    cast: ['Pip the Fish', 'Marlo the Fish', 'Dilly the Fish'],
-    youtubeId: 'Glxw92zDZsY',
-  },
-  {
-    slug: 'the-blue-jackal',
-    title: 'The Blue Jackal',
-    subtitle: 'A bedtime story about being yourself',
-    lesson: 'Being Yourself',
-    ageRange: 'Ages 4–8',
-    description:
-      'Hungry Zorro the jackal tumbles into a tub of dye and comes out bright blue — and the whole jungle decides he must be a king from the sky. His secret holds, until one moonlit night puts it to the test.',
-    cast: ['Zorro the Jackal', 'The Lion', 'The Tiger'],
-    youtubeId: '5X0rX6VZsyA',
+      'A boy and a bear share a berry tree all morning — until an argument over the last three berries leaves them easy pickings for a sly little squirrel. When friends fight, someone else wins.',
+    cast: ['The Boy', 'The Bear'],
+    youtubeId: '2vskwaX34-o',
   },
   {
     slug: 'otter-hedgehog-heavy-log',
@@ -93,20 +64,53 @@ export const STORIES: Story[] = [
     youtubeId: '37ucGL7Pprk',
   },
   {
-    slug: 'three-berries',
-    title: 'The Boy, the Bear and the Three Berries',
-    subtitle: 'A story about sharing',
-    lesson: 'Sharing',
+    slug: 'three-fishes-and-the-fisherman',
+    title: 'The Three Fishes and the Fisherman',
+    subtitle: 'A story about planning ahead',
+    lesson: 'Planning Ahead',
     ageRange: 'Ages 4–8',
     description:
-      'A boy and a bear share a berry tree all morning — until an argument over the last three berries leaves them easy pickings for a sly little squirrel. When friends fight, someone else wins.',
-    cast: ['The Boy', 'The Bear'],
-    youtubeId: '2vskwaX34-o',
+      'A kindly fisherman says he will be back tomorrow with a net. Pip plans ahead and swims to safety, Marlo stays calm and thinks fast, and Dilly waits on luck — and barely gets away with it.',
+    cast: ['Pip the Fish', 'Marlo the Fish', 'Dilly the Fish'],
+    youtubeId: 'Glxw92zDZsY',
+  },
+  {
+    slug: 'clever-monkey-river-shortcut',
+    title: 'The Clever Monkey and the River Shortcut',
+    subtitle: 'A story about staying calm',
+    lesson: 'Staying Calm',
+    ageRange: 'Ages 4–8',
+    description:
+      "Halfway across a deep river, Momo the monkey realizes his crocodile friend Koko has a not-so-nice plan for him. One deep breath later, Momo thinks his way to dry land instead of panicking.",
+    cast: ['Momo the Monkey', 'Koko the Crocodile'],
+    youtubeId: 'QBP7EoNno7M',
+  },
+  {
+    slug: 'fox-and-crane-soup-jar',
+    title: 'The Fox, the Crane and the Tall Soup Jar',
+    subtitle: 'A story about fairness',
+    lesson: 'Fairness',
+    ageRange: 'Ages 4–8',
+    description:
+      "Papa Fox serves his neighbors soup on flat plates — easy for him, impossible for a crane's long beak. The Crane family has an idea of their own, and Papa Fox learns what fair really feels like.",
+    cast: ['Papa Fox', 'Mama Fox', 'Papa Crane'],
+    youtubeId: '1PsDXr7RSv4',
+  },
+  {
+    slug: 'the-blue-jackal',
+    title: 'The Blue Jackal',
+    subtitle: 'A bedtime story about being yourself',
+    lesson: 'Being Yourself',
+    ageRange: 'Ages 4–8',
+    description:
+      'Hungry Zorro the jackal tumbles into a tub of dye and comes out bright blue — and the whole jungle decides he must be a king from the sky. His secret holds, until one moonlit night puts it to the test.',
+    cast: ['Zorro the Jackal', 'The Lion', 'The Tiger'],
+    youtubeId: '5X0rX6VZsyA',
   },
 ];
 
-/** Newest-first order for display — stories are added to STORIES above
-    in the order they're finished, so this just reverses the list. */
+/** Newest-first order for display — stories above are listed oldest to
+    newest, so this just reverses the list. */
 export const STORIES_NEWEST_FIRST = [...STORIES].reverse();
 
 /** YouTube's own thumbnail CDN — always matches whatever thumbnail is
