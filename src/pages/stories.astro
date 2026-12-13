@@ -7,7 +7,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import CTAButton from '../components/CTAButton.astro';
 import StoryCard from '../components/StoryCard.astro';
-import { STORIES_NEWEST_FIRST, youtubeThumb, youtubeWatch } from '../data/stories';
+import { STORIES_NEWEST_FIRST, STORY_PLAYLIST_URL, youtubeThumb, youtubeWatch } from '../data/stories';
 import { SOCIAL_LINKS } from '../data/site';
 
 const youtube = SOCIAL_LINKS.find((l) => l.label === 'YouTube');
@@ -44,29 +44,55 @@ const videoListJsonLd = {
   <section class="bg-navy text-white">
     <div class="max-w-4xl mx-auto px-6 py-20 text-center">
       <p class="fade-in-up text-sm font-semibold uppercase tracking-widest mb-4" style="color:#8fd1ae">
-        Free to Watch
+        Free to Watch · A LogicManse Family Production
       </p>
-      <h1 class="fade-in-up font-serif font-bold text-4xl md:text-5xl mb-4 text-white">Story Time</h1>
+      <h1 class="fade-in-up font-serif font-bold text-4xl md:text-5xl mb-4 text-white">
+        One Blue Jackal. One Brave Otter. One Last Berry Worth Fighting Over.
+      </h1>
       <p class="fade-in-up text-lg text-white/80 max-w-2xl mx-auto">
-        Gentle, narrated bedtime stories for ages 4 to 8 — new animal friends, new lessons, told the
-        same cozy way every time. Press play together tonight, free on YouTube.
+        Story Time is LogicManse's growing shelf of narrated bedtime stories for ages 4 to 8 — gentle
+        animal friends, honest lessons, and the same cozy voice every single night. No account, no
+        ads to skip, no catch. Just press play together.
       </p>
+      <div class="fade-in-up mt-8 flex flex-wrap items-center justify-center gap-4">
+        <CTAButton href="#stories">Watch a Story Now</CTAButton>
+        <a
+          href={STORY_PLAYLIST_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white underline underline-offset-4"
+        >
+          ▶ Or binge the whole playlist on YouTube
+        </a>
+      </div>
     </div>
   </section>
 
   <!-- ============ THE STORIES ============ -->
-  <section class="bg-white">
+  <section id="stories" class="bg-white">
     <div class="max-w-5xl mx-auto px-6 py-16 md:py-20">
       <SectionHeading
         eyebrow="Now Watching"
-        title={`${STORIES_NEWEST_FIRST.length} ${STORIES_NEWEST_FIRST.length === 1 ? 'Story' : 'Stories'} So Far`}
-        subtitle="New episodes join this shelf as they're finished — free on YouTube, no account needed."
+        title={`${STORIES_NEWEST_FIRST.length} ${STORIES_NEWEST_FIRST.length === 1 ? 'Story' : 'Stories'} So Far — More Every Month`}
+        subtitle="Tap a cover to play it right here, or open it on YouTube. Every episode is free, forever."
       />
       <div class="grid gap-8 sm:grid-cols-2" data-stagger>
         {STORIES_NEWEST_FIRST.map((story) => (
           <StoryCard story={story} />
         ))}
       </div>
+      <p class="fade-in-up mt-10 text-center text-sm text-slate-500">
+        Looking for bonus cuts and quick Shorts too? The{' '}
+        <a
+          href={STORY_PLAYLIST_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-forest font-semibold hover:underline"
+        >
+          full Story Time playlist
+        </a>{' '}
+        has every episode LogicManse has published, in one place.
+      </p>
     </div>
   </section>
 
@@ -74,8 +100,8 @@ const videoListJsonLd = {
   <section class="bg-slate-50">
     <div class="max-w-3xl mx-auto px-6 py-20 text-center">
       <SectionHeading
-        title="More From Leia's World"
-        subtitle="These stories grew out of Leia's Adventures — the coloring book and learning workbooks starring a real, very fluffy dog."
+        title="One Family, Two Shelves"
+        subtitle="Story Time grew out of Leia's Adventures — the coloring book and learning workbooks starring a real, very fluffy dog. Finish a video, then keep the lesson going on paper."
       />
       <div class="fade-in-up">
         <CTAButton href="/books/leias-adventures/">See Leia's Adventures</CTAButton>
@@ -90,7 +116,7 @@ const videoListJsonLd = {
             >
               subscribe on YouTube
             </a>{' '}
-            to catch new episodes first.
+            so the next one finds you first.
           </p>
         )}
       </div>

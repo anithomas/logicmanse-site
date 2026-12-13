@@ -28,6 +28,14 @@ export interface Story {
   youtubeId: string;
 }
 
+/** The "Children stories" YouTube playlist — every Story Time episode,
+    always up to date, straight from the source. Use this as the one
+    link for "watch everything", rather than listing every video ID by
+    hand: new episodes (and any cut this page doesn't have its own card
+    for yet, like end-of-episode bonus Shorts) show up here the moment
+    they go live on the channel. */
+export const STORY_PLAYLIST_URL = 'https://www.youtube.com/playlist?list=PLGvVEeWOFzOk';
+
 export const STORIES: Story[] = [
   {
     slug: 'the-blue-jackal',
