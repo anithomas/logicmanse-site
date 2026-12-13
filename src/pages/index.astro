@@ -232,7 +232,7 @@ const CATEGORIES = [
           title="Story Time"
           subtitle="Free narrated bedtime stories for ages 4 to 8, grown out of Leia's world — new animal friends, honest lessons, same cozy voice every night."
         />
-        <div class="grid gap-6 sm:grid-cols-2 mb-10" data-stagger>
+        <div class="grid gap-6 sm:grid-cols-2 mb-10" data-stagger id="story-teaser-grid">
           {STORIES_NEWEST_FIRST.slice(0, 4).map((story) => (
             <a
               href={`/stories/#${story.slug}`}
@@ -416,6 +416,36 @@ const CATEGORIES = [
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  // The Story Time teaser above renders server-side from the static
+  // fallback list in src/data/stories.ts, so it's complete even with
+  // JavaScript off or Firestore unreachable. Once the page is up, this
+  // swaps those four cards for the four newest from the live Firestore
+  // list (project: logicmanse-site, `stories` collection) — so a new
+  // story published straight in the Firebase Console appears here with
+  // no rebuild or redeploy.
+  import { fetchStoriesNewestFirst } from '../lib/firebase';
+  import { renderStoryTeaserHTML } from '../lib/story-card-client';
+
+  (async () => {
+    try {
+      const stories = await fetchStoriesNewestFirst();
+      if (!stories.length) return; // keep the static fallback already on the page
+
+      const grid = document.getElementById('story-teaser-grid');
+      if (!grid) return;
+      grid.innerHTML = stories.slice(0, 4).map(renderStoryTeaserHTML).join('');
+    } catch (err) {
+      // Firestore unreachable, offline, or empty — the statically
+      // rendered teaser already on the page stays exactly as it is.
+      console.warn(
+        'Story Time teaser: could not load the live story list from Firestore, showing the built-in list instead.',
+        err
+      );
+    }
+  })();
+</script>
 
 <script>
   // Hand-of-cards selector for the featured titles. Hover (mouse), focus,

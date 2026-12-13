@@ -64,36 +64,10 @@ const { story } = Astro.props;
 </figure>
 
 <script>
-  // Thumbnail fallback: not every video has a maxresdefault still, but
-  // every video has hqdefault, so swap once if the first request 404s.
-  document.querySelectorAll<HTMLImageElement>('.story-thumb').forEach((img) => {
-    img.addEventListener(
-      'error',
-      () => {
-        if (img.src.includes('maxresdefault')) {
-          img.src = img.src.replace('maxresdefault', 'hqdefault');
-        }
-      },
-      { once: true }
-    );
-  });
-
-  // Click-to-embed: swap the thumbnail + play button for a real YouTube
-  // iframe only once someone presses play. Nothing from YouTube loads
-  // before that.
-  document.querySelectorAll<HTMLElement>('.story-embed').forEach((embed) => {
-    const playButton = embed.querySelector<HTMLButtonElement>('.story-play');
-    playButton?.addEventListener('click', () => {
-      const id = embed.dataset.videoId;
-      if (!id) return;
-      const iframe = document.createElement('iframe');
-      iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
-      iframe.title = 'YouTube video player';
-      iframe.className = 'absolute inset-0 w-full h-full';
-      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-      iframe.allowFullscreen = true;
-      iframe.setAttribute('frameborder', '0');
-      embed.replaceChildren(iframe);
-    });
-  });
+  // Thumbnail-404-fallback and click-to-embed behavior lives in one
+  // shared place (src/lib/story-card-client.ts) so the /stories/ page
+  // and homepage teaser can re-bind it for cards fetched live from
+  // Firestore too, not just these statically-rendered ones.
+  import { bindStoryCardInteractions } from '../lib/story-card-client';
+  bindStoryCardInteractions(document);
 </script>
