@@ -60,10 +60,35 @@ const bookJsonLd = {
   author: { '@type': 'Person', name: '@Antz' },
   publisher: { '@type': 'Organization', name: 'LogicManse Publications', url: siteOrigin },
   inLanguage: 'en',
+  ...(book.isbn && { isbn: book.isbn }),
   ...(amazon.com || etsy
     ? { sameAs: [amazon.com, amazon.ca, etsy].filter(Boolean) }
     : {}),
+  // One entry per format actually on sale, so search engines can tell the
+  // print-at-home edition from the paperback.
+  workExample: [
+    etsy && {
+      '@type': 'Book',
+      name: `${book.title} (digital edition)`,
+      bookFormat: 'https://schema.org/EBook',
+      url: etsy,
+    },
+    (amazon.com || amazon.ca) && {
+      '@type': 'Book',
+      name: `${book.title} (paperback)`,
+      bookFormat: 'https://schema.org/Paperback',
+      url: amazon.com || amazon.ca,
+      ...(book.isbn && { isbn: book.isbn }),
+    },
+  ].filter(Boolean),
 };
+
+// Sticky buy bar on phones: same two stores as the main buttons, shown
+// only once the hero's buttons have scrolled away and hidden again when
+// the closing buy section is on screen.
+const stickyAmazon = amazon.com || amazon.ca;
+const stickyAmazonCa = amazon.com && amazon.ca ? amazon.ca : '';
+const showStickyBar = !book.unreleased && Boolean(etsy || stickyAmazon);
 ---
 
 <BaseLayout
@@ -100,7 +125,9 @@ const bookJsonLd = {
 
         <p class="text-xs uppercase tracking-widest text-white/50 mb-8">{book.specs}</p>
 
-        <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
+        <div data-buy-zone>
+          <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
+        </div>
 
         {book.editions && book.editions.length > 2 && (
           <p class="text-sm text-white/60 mt-3">
@@ -189,7 +216,7 @@ const bookJsonLd = {
   {book.related && relatedBook && (
     <section class="bg-slate-50 border-t border-slate-200">
       <div class="max-w-3xl mx-auto px-6 py-12 md:py-14">
-        <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-500 mb-4">Also in this series</p>
+        <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-500 mb-4">{book.related.eyebrow ?? 'Also in this series'}</p>
         <a
           href={relatedBook.productHref}
           class="fade-in-up flex gap-5 items-center rounded-xl border border-slate-200 bg-white p-4 hover:border-forest transition-colors duration-150"
@@ -206,6 +233,26 @@ const bookJsonLd = {
             <span class="block text-slate-600 text-sm leading-relaxed mb-2">{book.related.blurb}</span>
             <span class="text-forest font-semibold text-sm">See the book &rarr;</span>
           </span>
+        </a>
+      </div>
+    </section>
+  )}
+
+  {book.storyTime && (
+    <section class="bg-white border-t border-slate-200">
+      <div class="max-w-3xl mx-auto px-6 py-10 md:py-12">
+        <a
+          href="/stories/"
+          class="fade-in-up flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 rounded-xl border border-slate-200 bg-slate-50 p-5 hover:border-forest transition-colors duration-150"
+        >
+          <span class="block">
+            <span class="block text-xs font-bold uppercase tracking-widest text-forest mb-1">Free · Story Time</span>
+            <span class="block font-serif font-bold text-navy text-lg mb-1">Bedtime stories from the same world</span>
+            <span class="block text-slate-600 text-sm leading-relaxed">
+              Free narrated videos for ages 4 to 8, each with one gentle lesson: sharing, teamwork, fairness, staying calm.
+            </span>
+          </span>
+          <span class="shrink-0 text-forest font-semibold text-sm">Watch free &rarr;</span>
         </a>
       </div>
     </section>
@@ -432,7 +479,7 @@ const bookJsonLd = {
                 ? 'Have it delivered today. A print-at-home digital edition is on the way.'
                 : 'Coming soon as a print-at-home download and a delivered paperback. The buttons go live here the day each one is on sale.'}
       </p>
-      <div class="fade-in-up max-w-xl mx-auto text-left">
+      <div class="fade-in-up max-w-xl mx-auto text-left" data-buy-zone>
         <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
       </div>
 
@@ -476,7 +523,61 @@ const bookJsonLd = {
       )}
     </div>
   </section>
+
+  {showStickyBar && (
+    <div
+      id="sticky-buy"
+      class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_16px_rgba(11,31,58,0.12)] px-3 py-2 translate-y-full transition-transform duration-200"
+      aria-hidden="true"
+    >
+      <p class="text-[0.7rem] font-semibold text-navy truncate text-center mb-1.5">{book.title}</p>
+      <div class="grid grid-cols-2 gap-2">
+        {etsy && (
+          <a href={etsy} rel="noopener" tabindex="-1"
+            class={`text-center rounded-lg px-3 py-2.5 bg-forest text-white text-sm font-bold ${stickyAmazon ? '' : 'col-span-2'}`}
+          >Digital · Etsy</a>
+        )}
+        {stickyAmazon && (
+          <a href={stickyAmazon} rel="noopener" tabindex="-1" data-amazon-ca={stickyAmazonCa || undefined}
+            class={`text-center rounded-lg px-3 py-2.5 bg-navy text-white text-sm font-bold ${etsy ? '' : 'col-span-2'}`}
+          >Paperback · Amazon</a>
+        )}
+      </div>
+    </div>
+  )}
 </BaseLayout>
+
+<script>
+  // Phones only (the bar is md:hidden): slide the buy bar up once both
+  // sets of buy buttons are off screen, and back down whenever either is
+  // visible, so it never doubles up with the real buttons.
+  const bar = document.getElementById('sticky-buy');
+  const zones = document.querySelectorAll<HTMLElement>('[data-buy-zone]');
+  if (bar && zones.length && 'IntersectionObserver' in window) {
+    const visible = new Set<Element>();
+    let pastFirst = false;
+    const update = () => {
+      const show = pastFirst && visible.size === 0;
+      bar.classList.toggle('translate-y-full', !show);
+      bar.setAttribute('aria-hidden', String(!show));
+      bar.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', show ? '0' : '-1'));
+    };
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) visible.add(e.target);
+        else visible.delete(e.target);
+        // Only show the bar once the hero's buttons have been scrolled
+        // past (they now sit above the viewport), not before reaching them.
+        if (e.target === zones[0]) pastFirst = !e.isIntersecting && e.boundingClientRect.top < 0;
+      }
+      update();
+    });
+    zones.forEach((z) => io.observe(z));
+    // Also step aside for the footer, so it never covers the last lines.
+    const footer = document.querySelector('footer');
+    if (footer) io.observe(footer);
+  }
+</script>
 
 <style is:global>
   /* Companion section pieces — the site's own forest green by default. */
