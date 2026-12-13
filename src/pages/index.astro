@@ -5,6 +5,7 @@ import CTAButton from '../components/CTAButton.astro';
 import { SITE } from '../data/site';
 import { BOOKS, DISPLAY_SHELF, SERIES, coverThumb, bookByKey, seriesBadge, seriesShortBadge } from '../data/books';
 import PromoVideo from '../components/PromoVideo.astro';
+import { STORIES_NEWEST_FIRST, youtubeThumb } from '../data/stories';
 
 // Order is deliberate, not alphabetical or by launch date (owner,
 // 2026-09-30): coloring and cookbooks lead, log books sit third — log
@@ -213,6 +214,50 @@ const CATEGORIES = [
               </a>
             );
           })}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- ============ STORY TIME — every published story in stories.ts gets a
+       teaser card, so a new episode shows up here with no page change.
+       Each card is a plain link to its anchor on /stories/, where the
+       actual click-to-play happens — the homepage stays a teaser, not
+       a second player. ============ -->
+  {STORIES_NEWEST_FIRST.length > 0 && (
+    <section class="bg-slate-50">
+      <div class="max-w-5xl mx-auto px-6 py-20">
+        <SectionHeading
+          eyebrow="New"
+          title="Story Time"
+          subtitle="Free narrated bedtime stories for ages 4 to 8, grown out of Leia's world — new animal friends, new lessons, same cozy feeling."
+        />
+        <div class="grid gap-6 sm:grid-cols-2 mb-10" data-stagger>
+          {STORIES_NEWEST_FIRST.map((story) => (
+            <a
+              href={`/stories/#${story.slug}`}
+              class="fade-in-up group flex items-center gap-4 bg-white border border-slate-200 rounded-xl p-4 hover:border-forest/40 hover:shadow-md transition-all duration-200"
+            >
+              <img
+                src={youtubeThumb(story.youtubeId, 'hqdefault')}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="w-28 sm:w-32 aspect-video object-cover rounded-lg shrink-0"
+              />
+              <div>
+                <span class="inline-block bg-forest/10 text-forest-dark text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full mb-1">
+                  {story.lesson}
+                </span>
+                <h3 class="font-serif font-bold text-navy leading-snug group-hover:text-forest-dark transition-colors">
+                  {story.title}
+                </h3>
+              </div>
+            </a>
+          ))}
+        </div>
+        <div class="fade-in-up text-center">
+          <CTAButton href="/stories/">Watch All Stories</CTAButton>
         </div>
       </div>
     </section>
