@@ -233,7 +233,7 @@ const CATEGORIES = [
           subtitle="Free narrated bedtime stories for ages 4 to 8, grown out of Leia's world — new animal friends, honest lessons, same cozy voice every night."
         />
         <div class="grid gap-6 sm:grid-cols-2 mb-10" data-stagger>
-          {STORIES_NEWEST_FIRST.map((story) => (
+          {STORIES_NEWEST_FIRST.slice(0, 4).map((story) => (
             <a
               href={`/stories/#${story.slug}`}
               class="fade-in-up group flex items-center gap-4 bg-white border border-slate-200 rounded-xl p-4 hover:border-forest/40 hover:shadow-md transition-all duration-200"

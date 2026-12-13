@@ -38,6 +38,39 @@ export const STORY_PLAYLIST_URL = 'https://www.youtube.com/playlist?list=PLGvVEe
 
 export const STORIES: Story[] = [
   {
+    slug: 'fox-and-crane-soup-jar',
+    title: 'The Fox, the Crane and the Tall Soup Jar',
+    subtitle: 'A story about fairness',
+    lesson: 'Fairness',
+    ageRange: 'Ages 4–8',
+    description:
+      "Papa Fox serves his neighbors soup on flat plates — easy for him, impossible for a crane's long beak. The Crane family has an idea of their own, and Papa Fox learns what fair really feels like.",
+    cast: ['Papa Fox', 'Mama Fox', 'Papa Crane'],
+    youtubeId: '1PsDXr7RSv4',
+  },
+  {
+    slug: 'clever-monkey-river-shortcut',
+    title: 'The Clever Monkey and the River Shortcut',
+    subtitle: 'A story about staying calm',
+    lesson: 'Staying Calm',
+    ageRange: 'Ages 4–8',
+    description:
+      "Halfway across a deep river, Momo the monkey realizes his crocodile friend Koko has a not-so-nice plan for him. One deep breath later, Momo thinks his way to dry land instead of panicking.",
+    cast: ['Momo the Monkey', 'Koko the Crocodile'],
+    youtubeId: 'QBP7EoNno7M',
+  },
+  {
+    slug: 'three-fishes-and-the-fisherman',
+    title: 'The Three Fishes and the Fisherman',
+    subtitle: 'A story about planning ahead',
+    lesson: 'Planning Ahead',
+    ageRange: 'Ages 4–8',
+    description:
+      'A kindly fisherman says he will be back tomorrow with a net. Pip plans ahead and swims to safety, Marlo stays calm and thinks fast, and Dilly waits on luck — and barely gets away with it.',
+    cast: ['Pip the Fish', 'Marlo the Fish', 'Dilly the Fish'],
+    youtubeId: 'Glxw92zDZsY',
+  },
+  {
     slug: 'the-blue-jackal',
     title: 'The Blue Jackal',
     subtitle: 'A bedtime story about being yourself',
