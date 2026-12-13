@@ -30,6 +30,17 @@ export interface Story {
 
 export const STORIES: Story[] = [
   {
+    slug: 'the-blue-jackal',
+    title: 'The Blue Jackal',
+    subtitle: 'A bedtime story about being yourself',
+    lesson: 'Being Yourself',
+    ageRange: 'Ages 4–8',
+    description:
+      'Hungry Zorro the jackal tumbles into a tub of dye and comes out bright blue — and the whole jungle decides he must be a king from the sky. His secret holds, until one moonlit night puts it to the test.',
+    cast: ['Zorro the Jackal', 'The Lion', 'The Tiger'],
+    youtubeId: '5X0rX6VZsyA',
+  },
+  {
     slug: 'otter-hedgehog-heavy-log',
     title: 'The Otter, the Hedgehog and the Heavy Log',
     subtitle: 'A bedtime story about teamwork',
