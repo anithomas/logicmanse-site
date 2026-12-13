@@ -1,0 +1,44 @@
+---
+// Branded "page not found" page. GitHub Pages serves dist/404.html for any
+// address that doesn't exist — a typo, an old link, or a QR code printed
+// before a page moved — so visitors land somewhere useful instead of on
+// GitHub's generic error.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CTAButton from '../components/CTAButton.astro';
+---
+
+<BaseLayout
+  title="Page Not Found"
+  description="That page isn't on our shelf. Browse LogicManse Publications' books or watch a free Story Time video."
+  noindex
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-24 text-center">
+      <p class="text-sm font-semibold uppercase tracking-widest mb-4" style="color:#8fd1ae">Page not found</p>
+      <h1 class="font-serif font-bold text-4xl md:text-5xl mb-5 text-white">
+        That page isn't on our shelf.
+      </h1>
+      <p class="text-lg text-white/80 max-w-xl mx-auto mb-10">
+        The link may be old or mistyped. Everything we publish is still one click away.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <CTAButton href="/books/">Browse Our Books</CTAButton>
+        <a href="/stories/" class="inline-flex items-center text-sm font-semibold text-white/90 hover:text-white underline underline-offset-4">
+          Watch a free Story Time video
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-2xl mx-auto px-6 py-16 text-center text-slate-600">
+      <p class="mb-2 font-semibold text-navy">Scanned a QR code in one of our books?</p>
+      <p>
+        Open your book from the <a href="/books/" class="text-forest font-semibold hover:underline">Books page</a>;
+        its free companion is linked on the book's own page. Still stuck?
+        <a href="/contact/" class="text-forest font-semibold hover:underline">Tell us which book</a>
+        and we'll send it to you.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

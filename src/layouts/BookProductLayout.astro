@@ -439,7 +439,7 @@ const bookJsonLd = {
       <p class="fade-in-up text-sm text-slate-500 mt-8">
         {book.companion ? (
           <>Already own it? <a href={book.qrHref} class="text-forest font-semibold hover:underline"
-            >Claim your free {book.companion.name} &rarr;</a
+            >Claim your free {book.companion.name.replace(/^the /i, '')} &rarr;</a
           ></>
         ) : (
           <>Already own it? <a href={book.qrHref} class="text-forest font-semibold hover:underline"
@@ -471,6 +471,9 @@ const bookJsonLd = {
       <div class="fade-in-up">
         <CTAButton href="/books/">See All Books</CTAButton>
       </div>
+      {book.disclaimer && (
+        <p class="mt-10 text-xs leading-relaxed text-slate-400 max-w-xl mx-auto">{book.disclaimer}</p>
+      )}
     </div>
   </section>
 </BaseLayout>

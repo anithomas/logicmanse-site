@@ -101,6 +101,9 @@ export interface Book {
       yet (see companionOffer.audience below): claiming "every copy
       includes this, free" would misdescribe that kind of offer. */
   companion?: { name: string; blurb: string };
+  /** A short safety note shown on the product page under the closing buy
+      buttons, e.g. "not medical advice" for the health titles. */
+  disclaimer?: string;
   /** Overrides the Amazon button's default "Paperback · delivered" caption
       — for a title whose one Amazon link covers more than one format (KDP
       links paperback/hardcover/Kindle to the same product page once all
@@ -651,6 +654,8 @@ export const BOOKS: Book[] = [
   {
     key: 'heartHealth',
     slug: 'heart-health-log-book',
+    disclaimer:
+      'A blank record book for organising information given to you by your own care team. Not medical advice: it contains no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
     productHref: '/books/heart-health-log-book/',
     qrHref: '/HeartHealthLog/',
     category: 'Log Book',
@@ -724,6 +729,8 @@ export const BOOKS: Book[] = [
         'The full 118-page record for home: weekly blood pressure, weight and medicine logs, a blood thinner schedule, test results and surgical history. This pocket book is its slim companion.',
     },
     slug: 'heart-health-pocket-companion',
+    disclaimer:
+      'A blank record book for organising information given to you by your own care team. Not medical advice: it contains no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
     productHref: '/books/heart-health-pocket-companion/',
     qrHref: '/books/heart-health-pocket-companion/#companion',
     category: 'Log Book',

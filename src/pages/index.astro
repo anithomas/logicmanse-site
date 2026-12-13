@@ -27,7 +27,9 @@ const CATEGORIES = [
     description: 'Built around a real full year of use, not a generic 4-property template.',
   },
   {
-    name: 'Journals',
+    // No journal is on sale yet: keep "Coming soon" here until one ships,
+    // so the homepage never promises a shelf that is empty.
+    name: 'Journals · Coming soon',
     description: 'Simple, guided pages that get used past the first week.',
   },
 ];
@@ -118,12 +120,12 @@ const CATEGORIES = [
       <div class="fade-in-up" data-from="left">
         <p class="text-xs font-bold uppercase tracking-widest text-forest mb-3">A Look at What We Make</p>
         <h2 class="text-3xl md:text-4xl font-serif font-bold text-navy mb-4">
-          Eleven seconds, five books' worth of pages
+          What we make, in under half a minute
         </h2>
         <p class="text-slate-600 leading-relaxed mb-6">
-          Real covers and real interior pages — the same short film that runs on our Etsy shop.
-          No stock photography, because there isn't any: every page in it came out of a book we
-          actually made.
+          Journals, log books, cookbooks and coloring books, each designed around how people
+          actually use them. Watch the short film, then see the real covers and inside pages of
+          every title on the Books page.
         </p>
         <CTAButton href="/books/">Browse Our Books</CTAButton>
       </div>
@@ -385,7 +387,7 @@ const CATEGORIES = [
     <div class="max-w-5xl mx-auto px-6 py-16 md:py-20 text-center">
       <p class="text-xs font-bold uppercase tracking-widest mb-3" style="color:#8fd1ae">Watch</p>
       <h2 class="text-3xl md:text-4xl font-serif font-bold text-white mb-8">
-        Books Made to Be Used, Not Just Read
+        Every Shelf We Publish, in 44 Seconds
       </h2>
       <video
         class="w-full aspect-video rounded-xl shadow-xl bg-navy-dark"

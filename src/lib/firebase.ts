@@ -9,7 +9,10 @@
 // readable, but not publicly writable) — see Firebase Console >
 // Firestore Database > Rules for this project.
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, collection, getDocs, query, orderBy } from 'firebase/firestore';
+// The "lite" Firestore client: plain one-off reads over HTTPS, no live
+// listeners or offline cache — a fraction of the full SDK's size, which is
+// all a read-only list of stories needs.
+import { getFirestore, collection, getDocs, query, orderBy } from 'firebase/firestore/lite';
 import type { Story } from '../data/stories';
 
 const firebaseConfig = {
