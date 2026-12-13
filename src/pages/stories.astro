@@ -76,7 +76,7 @@ const videoListJsonLd = {
         title={`${STORIES_NEWEST_FIRST.length} ${STORIES_NEWEST_FIRST.length === 1 ? 'Story' : 'Stories'} So Far — More Every Month`}
         subtitle="Tap a cover to play it right here, or open it on YouTube. Every episode is free, forever."
       />
-      <div class="grid gap-8 sm:grid-cols-2" data-stagger>
+      <div class="grid gap-8 sm:grid-cols-2" data-stagger id="stories-grid">
         {STORIES_NEWEST_FIRST.map((story) => (
           <StoryCard story={story} />
         ))}
@@ -95,6 +95,43 @@ const videoListJsonLd = {
       </p>
     </div>
   </section>
+
+  <script>
+    // Everything above renders server-side from the static fallback list
+    // in src/data/stories.ts, so the page is complete and correct even
+    // with JavaScript off or Firestore unreachable. Once the page is up,
+    // this swaps the grid for the live list from Firestore (project:
+    // logicmanse-site, `stories` collection) — so a story added or
+    // edited straight in the Firebase Console appears here with no
+    // rebuild or redeploy.
+    import { fetchStoriesNewestFirst } from '../lib/firebase';
+    import { renderStoryCardHTML, bindStoryCardInteractions } from '../lib/story-card-client';
+
+    (async () => {
+      try {
+        const stories = await fetchStoriesNewestFirst();
+        if (!stories.length) return; // keep the static fallback already on the page
+
+        const grid = document.getElementById('stories-grid');
+        if (!grid) return;
+        grid.innerHTML = stories.map(renderStoryCardHTML).join('');
+        bindStoryCardInteractions(grid);
+
+        const heading = document.querySelector('#stories h2');
+        if (heading) {
+          const noun = stories.length === 1 ? 'Story' : 'Stories';
+          heading.textContent = `${stories.length} ${noun} So Far — More Every Month`;
+        }
+      } catch (err) {
+        // Firestore unreachable, offline, or empty — the statically
+        // rendered list already on the page stays exactly as it is.
+        console.warn(
+          'Story Time: could not load the live story list from Firestore, showing the built-in list instead.',
+          err
+        );
+      }
+    })();
+  </script>
 
   <!-- ============ MORE FROM LEIA'S WORLD ============ -->
   <section class="bg-slate-50">
