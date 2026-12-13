@@ -117,6 +117,13 @@ const videoListJsonLd = {
         grid.innerHTML = stories.map(renderStoryCardHTML).join('');
         bindStoryCardInteractions(grid);
 
+        // These cards are injected after BaseLayout's scroll-reveal
+        // IntersectionObserver has already run its one-time setup, so it
+        // never sees them and they'd otherwise stay invisible (the
+        // ".fade-in-up" class starts at opacity: 0). Show them directly
+        // instead of leaving them to an observer that isn't watching.
+        grid.querySelectorAll('.fade-in-up').forEach((el) => el.classList.add('is-visible'));
+
         const heading = document.querySelector('#stories h2');
         if (heading) {
           const noun = stories.length === 1 ? 'Story' : 'Stories';

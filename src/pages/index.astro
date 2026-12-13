@@ -436,6 +436,13 @@ const CATEGORIES = [
       const grid = document.getElementById('story-teaser-grid');
       if (!grid) return;
       grid.innerHTML = stories.slice(0, 4).map(renderStoryTeaserHTML).join('');
+
+      // These cards are injected after BaseLayout's scroll-reveal
+      // IntersectionObserver has already run its one-time setup, so it
+      // never sees them and they'd otherwise stay invisible (the
+      // ".fade-in-up" class starts at opacity: 0). Show them directly
+      // instead of leaving them to an observer that isn't watching.
+      grid.querySelectorAll('.fade-in-up').forEach((el) => el.classList.add('is-visible'));
     } catch (err) {
       // Firestore unreachable, offline, or empty — the statically
       // rendered teaser already on the page stays exactly as it is.
