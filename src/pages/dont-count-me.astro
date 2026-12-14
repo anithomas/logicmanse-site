@@ -1,0 +1,51 @@
+---
+// Private helper page for the owner and family. It is not linked from
+// anywhere, is kept out of the sitemap (astro.config.mjs) and tells search
+// engines not to list it.
+//
+// Pressing the button stores "umami.disabled" in this browser only, which
+// tells the Umami visit counter to ignore every visit and click from this
+// device. Nothing is sent anywhere. Clearing the browser's site data, or
+// pressing "Count me again", undoes it.
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout noindex title="Don't count my visits" description="Stop counting this device's visits in the site's visitor numbers.">
+  <section class="bg-white">
+    <div class="max-w-xl mx-auto px-6 py-20 text-center">
+      <h1 class="font-serif font-bold text-3xl md:text-4xl text-navy mb-4">Don't count my visits</h1>
+      <p class="text-slate-600 mb-8">
+        For the LogicManse team and family. Press the button once on each phone, tablet and
+        browser you use, so your own visits don't inflate the visitor and Buy-click numbers.
+        It only affects this device.
+      </p>
+      <p id="dcm-status" class="font-bold text-lg mb-6 text-slate-700" aria-live="polite">Checking this device…</p>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <button id="dcm-off" type="button" class="rounded-lg px-5 py-3 bg-forest hover:bg-forest-light text-white font-bold">Stop counting my visits</button>
+        <button id="dcm-on" type="button" class="rounded-lg px-5 py-3 border border-slate-300 text-slate-700 font-bold">Count me again</button>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var status = document.getElementById('dcm-status');
+      function show() {
+        var off = false;
+        try { off = localStorage.getItem('umami.disabled') === '1'; } catch (e) {}
+        status.textContent = off
+          ? 'This device is not being counted.'
+          : 'This device is being counted.';
+      }
+      document.getElementById('dcm-off').addEventListener('click', function () {
+        try { localStorage.setItem('umami.disabled', '1'); } catch (e) {}
+        show();
+      });
+      document.getElementById('dcm-on').addEventListener('click', function () {
+        try { localStorage.removeItem('umami.disabled'); } catch (e) {}
+        show();
+      });
+      show();
+    })();
+  </script>
+</BaseLayout>

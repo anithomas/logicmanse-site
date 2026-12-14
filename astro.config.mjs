@@ -12,6 +12,7 @@ const NOT_IN_SITEMAP = [
   '/review/',
   '/thank-you/',
   '/links/',
+  '/dont-count-me/',
 ];
 
 // Full production site config.
