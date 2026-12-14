@@ -43,6 +43,10 @@ export const NAV_LINKS = [
   { label: 'Story Time', href: '/stories/' },
   { label: 'About', href: '/about/' },
   { label: 'Community', href: '/community/' },
+  { label: 'Which book?', href: '/find-a-book/' },
+  { label: 'Meet Leia', href: '/leia/' },
+  { label: 'Questions', href: '/faq/' },
+  { label: 'Printing guide', href: '/printing-guide/' },
   { label: 'Contact', href: '/contact/' },
   { label: 'Privacy Policy', href: '/privacy-policy/' },
 ];

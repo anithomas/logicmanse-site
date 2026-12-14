@@ -1,0 +1,66 @@
+---
+// "Meet Leia" page: the real dog behind the coloring book, the kindergarten
+// workbook and the Story Time videos. Everything here is pulled from the
+// book data, so a new Leia title shows up without editing this page.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CTAButton from '../components/CTAButton.astro';
+import { bookByKey, coverThumb } from '../data/books';
+
+const leiaBooks = [bookByKey('leia'), bookByKey('leiaKindergarten')];
+---
+
+<BaseLayout
+  title="Meet Leia"
+  description="Leia is a real, very fluffy white dog and the star of our coloring book, kindergarten workbook and Story Time videos for ages 4 to 8."
+  image={leiaBooks[0].cover}
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-16 text-center">
+      <p class="uppercase tracking-widest text-sm font-semibold text-forest-light mb-3">Ages 4 to 8</p>
+      <h1 class="font-serif font-bold text-4xl md:text-5xl text-white mb-4">Meet Leia</h1>
+      <p class="text-white/85 text-lg">A real dog, a fluffy white one with triangle ears and a tail that never stops, and the friend every child meets first in our books.</p>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 space-y-8">
+      <div class="fade-in-up">
+        <h2 class="font-serif font-bold text-2xl text-navy mb-3">Where Leia comes from</h2>
+        <p class="text-slate-600 leading-relaxed">
+          Every page in Super Leia to the Rescue! started from a photograph of the real Leia: the same fluffy tail,
+          the same triangle ears, the same spot in the backyard. Her books give a child something different to do,
+          but the same friend to do it with.
+        </p>
+      </div>
+
+      <div class="fade-in-up">
+        <h2 class="font-serif font-bold text-2xl text-navy mb-4">Her books</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {leiaBooks.map((b) => (
+            <a href={b.productHref} class="flex gap-4 rounded-xl border border-slate-200 p-4 hover:border-forest transition-colors">
+              <img src={coverThumb(b)} alt={b.coverAlt} width="88" loading="lazy" class="shrink-0 w-[88px] h-auto rounded shadow-sm" />
+              <span>
+                <span class="block font-serif font-bold text-navy leading-snug">{b.title}</span>
+                <span class="block text-sm text-slate-600 mt-1">{b.specs}</span>
+                <span class="block text-sm font-semibold text-forest mt-2">See the book &rarr;</span>
+              </span>
+            </a>
+          ))}
+        </div>
+        <p class="text-slate-500 text-sm mt-3">Grade 1 is next, with the same map and the same friends.</p>
+      </div>
+
+      <div class="fade-in-up rounded-xl bg-slate-50 border border-slate-200 p-6">
+        <h2 class="font-serif font-bold text-2xl text-navy mb-2">Watch first, free</h2>
+        <p class="text-slate-600 leading-relaxed mb-4">
+          Story Time has free bedtime stories for ages 4 to 8. Finish a video, then keep it going on paper.
+        </p>
+        <CTAButton href="/stories/">Watch Story Time</CTAButton>
+      </div>
+
+      <p class="text-center text-sm text-slate-500">
+        Looking for something else? <a href="/find-a-book/" class="text-forest underline">Find the right book</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

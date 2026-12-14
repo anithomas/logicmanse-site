@@ -1,0 +1,94 @@
+---
+// Frequently asked questions. To add or change one, edit the FAQS list:
+// the page and the search-engine data both read from it, so they never
+// disagree. Keep answers to facts already true on the site; if something
+// is not decided yet (a refund policy, a licence), point to the contact page.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../data/site';
+
+const FAQS: { q: string; a: string }[] = [
+  {
+    q: 'What is the difference between the digital and the paperback?',
+    a: 'The digital version is sold on Etsy as an instant download you print at home. The paperback is sold on Amazon and delivered to your door. Same book either way, so choose by whether you want it tonight or in the post.',
+  },
+  {
+    q: 'I am in Canada. Which Amazon should I use?',
+    a: 'Amazon.ca. On our book pages the Amazon button sends Canadian visitors there automatically, which avoids extra shipping from the US store.',
+  },
+  {
+    q: 'How do I print the digital version?',
+    a: 'See our printing guide for paper size and the one setting that matters most, printing at actual size.',
+  },
+  {
+    q: 'Do the books come with anything free?',
+    a: 'Most titles come with a free companion resource, such as a color pack or a digital spreadsheet. Scan the QR code on the back cover, or open the book’s page on this site, and follow the steps there.',
+  },
+  {
+    q: 'Which book suits my child?',
+    a: 'Super Leia to the Rescue! is a coloring and activity book for ages 4 to 8. Leia’s Learning Adventures: Kindergarten is a learning workbook for ages 4 to 6. The quiz on our site will point you to the right one.',
+  },
+  {
+    q: 'How many rental properties does the Rental Property Record Book cover?',
+    a: 'It is built for a landlord with one to six properties. The Renovation & Repair Record Book covers up to four properties.',
+  },
+  {
+    q: 'Do the Heart Health books give medical advice?',
+    a: 'No. They are blank record books for organising information given to you by your own care team. They contain no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
+  },
+  {
+    q: 'Are the Story Time videos really free?',
+    a: 'Yes. Story Time has free bedtime stories for ages 4 to 8.',
+  },
+  {
+    q: 'Can I order a lot of copies for a school, daycare or clinic?',
+    a: 'Please ask. Tell us the book and roughly how many copies, and we will get back to you.',
+  },
+  {
+    q: 'Something is wrong with my order. Who do I contact?',
+    a: `Email ${SITE.contactEmail} with the book name and where you bought it, and we will help.`,
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="Questions and answers"
+  description="Digital or paperback, which Amazon to use, how to print, free companions and more: answers to common questions about LogicManse Publications books."
+  jsonLd={jsonLd}
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 text-center">
+      <h1 class="font-serif font-bold text-3xl md:text-4xl text-white">Questions and answers</h1>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-3xl mx-auto px-6 py-12 space-y-3">
+      {FAQS.map((f) => (
+        <details class="group rounded-xl border border-slate-200 bg-white p-5">
+          <summary class="cursor-pointer list-none flex items-start justify-between gap-4 font-serif font-bold text-navy">
+            <span>{f.q}</span>
+            <span aria-hidden="true" class="text-forest transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <p class="mt-3 text-slate-600 leading-relaxed">
+            {f.a}
+            {f.q.startsWith('How do I print') && <> <a href="/printing-guide/" class="text-forest underline">Read the printing guide</a>.</>}
+            {f.q.startsWith('Which book suits') && <> <a href="/find-a-book/" class="text-forest underline">Take the quiz</a>.</>}
+          </p>
+        </details>
+      ))}
+      <p class="pt-6 text-center text-slate-500">
+        Still stuck? <a href="/contact/" class="text-forest underline">Send us a message</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

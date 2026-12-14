@@ -1,0 +1,48 @@
+---
+// Plain-English printing guide for the digital downloads. Kept short and
+// general on purpose: it covers what is true for any home printer.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CTAButton from '../components/CTAButton.astro';
+
+const steps = [
+  { t: 'Open the file in a PDF reader', d: 'Use Adobe Acrobat Reader or your browser. Open it on a computer if you can; the print settings are easiest to find there.' },
+  { t: 'Choose Letter paper', d: 'Most of our books are 8.5 × 11 inches, which is US Letter, the standard size in Canada and the US. Set the paper size in the print window to match.' },
+  { t: 'Print at actual size', d: 'In the Scale or Page Sizing box, choose "Actual size" or 100%. Avoid "Fit" or "Shrink to fit": they shrink the page and push the margins in.' },
+  { t: 'Print a test page first', d: 'Print one page and check that nothing is cut off at the edges before you print the whole book.' },
+  { t: 'Pick the paper to suit the book', d: 'Plain paper is fine for coloring pages and logs. A heavier paper is kinder to markers and wet pens, and prints look better on a good printer setting.' },
+  { t: 'Bind it your way', d: 'A three-ring binder works well for log books, because you can add pages. A print shop can also staple or spiral-bind the pages for you.' },
+];
+---
+
+<BaseLayout
+  title="Printing guide"
+  description="How to print your LogicManse Publications digital download at home: paper size, the actual-size setting, and simple ways to bind the pages."
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 text-center">
+      <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">Printing guide</h1>
+      <p class="text-white/80">Six steps for clean pages from your own printer.</p>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-3xl mx-auto px-6 py-12">
+      <ol class="space-y-5">
+        {steps.map((s, i) => (
+          <li class="flex gap-4">
+            <span class="shrink-0 w-9 h-9 rounded-full bg-forest text-white font-bold flex items-center justify-center">{i + 1}</span>
+            <div>
+              <h2 class="font-serif font-bold text-navy text-lg mb-1">{s.t}</h2>
+              <p class="text-slate-600 leading-relaxed">{s.d}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div class="mt-12 rounded-xl bg-slate-50 border border-slate-200 p-6 text-center">
+        <p class="text-slate-600 mb-4">Pages look wrong, or your printer will not cooperate? Tell us the book and what you see.</p>
+        <CTAButton href="/contact/">Contact us</CTAButton>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
