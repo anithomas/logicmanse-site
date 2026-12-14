@@ -1,0 +1,166 @@
+---
+// "Which book is right for me?" quiz. Two taps, then a recommendation with
+// a link straight to the book. It is plain HTML first: with JavaScript off,
+// the whole list of books by need shows instead, so nobody is stuck.
+// To change an answer or add a book, edit the CHOICES list below. Each
+// "book" is a slug from src/data/books.ts, so the title, cover and link
+// always match the real product page.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { bookBySlug, coverThumb } from '../data/books';
+
+type Pick = { slug: string; why: string };
+const CHOICES: { id: string; label: string; ask: string; options: { label: string; picks: Pick[] }[] }[] = [
+  {
+    id: 'kids',
+    label: 'A child aged 4 to 8',
+    ask: 'What would they enjoy most?',
+    options: [
+      { label: 'Coloring, mazes and puzzles', picks: [{ slug: 'leia-coloring-book', why: '30 coloring pages plus mazes, word searches and drawing prompts, ages 4–8.' }] },
+      { label: 'Learning letters, sounds and numbers (ages 4–6)', picks: [{ slug: 'leia-kindergarten-workbook', why: 'A 110-page kindergarten workbook with tracing, counting and puzzles.' }] },
+      { label: 'Both, please', picks: [
+        { slug: 'leia-coloring-book', why: 'The fun one: coloring, mazes and puzzles.' },
+        { slug: 'leia-kindergarten-workbook', why: 'The learning one: letters, sounds, numbers and shapes.' },
+      ] },
+    ],
+  },
+  {
+    id: 'property',
+    label: 'A rental property',
+    ask: 'What do you need to keep track of?',
+    options: [
+      { label: 'Rent, tenants and yearly totals', picks: [{ slug: 'rental-property-record-book', why: 'Built for a landlord with 1–6 properties, with a yearly summary for tax time.' }] },
+      { label: 'Repairs, contractor quotes and permits', picks: [{ slug: 'renovation-repair-record-book', why: 'Quotes, permits and budgets kept separate for each property.' }] },
+      { label: 'Both', picks: [
+        { slug: 'rental-property-record-book', why: 'Rent, tenants and the yearly summary.' },
+        { slug: 'renovation-repair-record-book', why: 'Every repair and contractor job.' },
+      ] },
+    ],
+  },
+  {
+    id: 'health',
+    label: 'Keeping health records organised',
+    ask: 'Where will you use it?',
+    options: [
+      { label: 'At home, day to day', picks: [{ slug: 'heart-health-log-book', why: 'A large-print home record for readings, medicines and visits.' }] },
+      { label: 'To carry to appointments and the pharmacy', picks: [{ slug: 'heart-health-pocket-companion', why: 'A slim pocket record with medication list, visit notes and questions.' }] },
+      { label: 'Both', picks: [
+        { slug: 'heart-health-log-book', why: 'The home record.' },
+        { slug: 'heart-health-pocket-companion', why: 'The one that travels with you.' },
+      ] },
+    ],
+  },
+  {
+    id: 'cook',
+    label: 'The kitchen',
+    ask: 'Here is the one we suggest:',
+    options: [
+      { label: 'Show me', picks: [{ slug: 'family-table-favorites-vol1', why: '72 heirloom Kerala and family recipes in 15 sections.' }] },
+    ],
+  },
+];
+
+const books = Object.fromEntries(
+  [...new Set(CHOICES.flatMap((c) => c.options.flatMap((o) => o.picks.map((p) => p.slug))))].map((slug) => {
+    const b = bookBySlug(slug);
+    return [slug, { title: b.title, href: b.productHref, cover: coverThumb(b), category: b.category }];
+  }),
+);
+---
+
+<BaseLayout
+  title="Which book is right for me?"
+  description="Answer two quick questions and we will point you to the right LogicManse Publications book: coloring and learning books for kids, record books for landlords and for health, and a family cookbook."
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 text-center">
+      <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">Which book is right for me?</h1>
+      <p class="text-white/80">Two quick taps and we will point you to it.</p>
+    </div>
+  </section>
+
+  <section class="bg-slate-50">
+    <div class="max-w-2xl mx-auto px-5 py-10">
+      <div id="quiz" hidden aria-live="polite">
+        <div id="step1">
+          <h2 class="font-serif font-bold text-navy text-xl mb-4">Who is the book for?</h2>
+          <div class="grid gap-3" id="q1"></div>
+        </div>
+        <div id="step2" hidden>
+          <h2 class="font-serif font-bold text-navy text-xl mb-4" id="ask"></h2>
+          <div class="grid gap-3" id="q2"></div>
+          <button type="button" id="back" class="mt-5 text-sm text-slate-500 underline">&larr; Back</button>
+        </div>
+        <div id="result" hidden>
+          <h2 class="font-serif font-bold text-navy text-xl mb-4" id="result-title"></h2>
+          <div class="grid gap-3" id="result-list"></div>
+          <button type="button" id="again" class="mt-6 text-sm text-slate-500 underline">Start again</button>
+        </div>
+      </div>
+
+      <noscript>
+        <h2 class="font-serif font-bold text-navy text-xl mb-4">Pick the shelf that fits</h2>
+        <ul class="space-y-3">
+          {CHOICES.map((c) => (
+            <li class="rounded-xl bg-white border border-slate-200 p-4">
+              <p class="font-bold text-navy mb-2">{c.label}</p>
+              <ul class="list-disc pl-5 text-slate-600 text-sm space-y-1">
+                {[...new Map(c.options.flatMap((o) => o.picks).map((p) => [p.slug, p])).values()].map((p) => (
+                  <li><a class="text-forest underline" href={books[p.slug].href}>{books[p.slug].title}</a>: {p.why}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </noscript>
+
+      <p class="mt-10 text-sm text-slate-500 text-center">
+        Not sure? <a href="/contact/" class="text-forest underline">Ask us</a> or see
+        <a href="/books/" class="text-forest underline">every book</a>.
+      </p>
+    </div>
+  </section>
+
+  <script define:vars={{ CHOICES, books }}>
+    var quiz = document.getElementById('quiz');
+    var step1 = document.getElementById('step1');
+    var step2 = document.getElementById('step2');
+    var result = document.getElementById('result');
+    var cls = 'block w-full text-left rounded-xl bg-white border border-slate-200 px-5 py-4 font-semibold text-navy hover:border-forest transition-colors';
+    function show(el) { [step1, step2, result].forEach(function (s) { s.hidden = s !== el; }); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function btn(text, fn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.textContent = text; b.addEventListener('click', fn);
+      return b;
+    }
+    function ask(choice) {
+      document.getElementById('ask').textContent = choice.ask;
+      var q2 = document.getElementById('q2'); q2.innerHTML = '';
+      choice.options.forEach(function (o) { q2.appendChild(btn(o.label, function () { finish(o.picks); })); });
+      show(step2);
+    }
+    function finish(picks) {
+      document.getElementById('result-title').textContent = picks.length > 1 ? 'We suggest these' : 'We suggest this one';
+      var list = document.getElementById('result-list'); list.innerHTML = '';
+      picks.forEach(function (p) {
+        var b = books[p.slug];
+        var a = document.createElement('a');
+        a.href = b.href;
+        a.className = 'flex items-center gap-4 rounded-xl bg-white border-2 border-forest p-4';
+        var img = document.createElement('img');
+        img.src = b.cover; img.alt = ''; img.width = 72; img.className = 'shrink-0 w-[72px] h-auto rounded shadow-sm';
+        var box = document.createElement('span');
+        var cat = document.createElement('span'); cat.className = 'block text-[0.7rem] font-bold uppercase tracking-wide text-forest'; cat.textContent = b.category;
+        var t = document.createElement('span'); t.className = 'block font-serif font-bold text-navy leading-snug'; t.textContent = b.title;
+        var w = document.createElement('span'); w.className = 'block text-sm text-slate-600 mt-1'; w.textContent = p.why;
+        var go = document.createElement('span'); go.className = 'block text-sm font-semibold text-forest mt-2'; go.textContent = 'See the book →';
+        box.append(cat, t, w, go); a.append(img, box); list.appendChild(a);
+      });
+      show(result);
+    }
+    var q1 = document.getElementById('q1');
+    CHOICES.forEach(function (c) { q1.appendChild(btn(c.label, function () { ask(c); })); });
+    document.getElementById('back').addEventListener('click', function () { show(step1); });
+    document.getElementById('again').addEventListener('click', function () { show(step1); });
+    quiz.hidden = false;
+  </script>
+</BaseLayout>
