@@ -533,12 +533,12 @@ const showStickyBar = !book.unreleased && Boolean(etsy || stickyAmazon);
       <p class="text-[0.7rem] font-semibold text-navy truncate text-center mb-1.5">{book.title}</p>
       <div class="grid grid-cols-2 gap-2">
         {etsy && (
-          <a href={etsy} rel="noopener" tabindex="-1"
+          <a href={etsy} rel="noopener" tabindex="-1" data-umami-event="buy-click" data-umami-event-store="etsy" data-umami-event-book={book.key} data-umami-event-where="sticky-bar"
             class={`text-center rounded-lg px-3 py-2.5 bg-forest text-white text-sm font-bold ${stickyAmazon ? '' : 'col-span-2'}`}
           >Digital · Etsy</a>
         )}
         {stickyAmazon && (
-          <a href={stickyAmazon} rel="noopener" tabindex="-1" data-amazon-ca={stickyAmazonCa || undefined}
+          <a href={stickyAmazon} rel="noopener" tabindex="-1" data-umami-event="buy-click" data-umami-event-store="amazon" data-umami-event-book={book.key} data-umami-event-where="sticky-bar" data-amazon-ca={stickyAmazonCa || undefined}
             class={`text-center rounded-lg px-3 py-2.5 bg-navy text-white text-sm font-bold ${etsy ? '' : 'col-span-2'}`}
           >Paperback · Amazon</a>
         )}

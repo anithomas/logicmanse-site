@@ -28,6 +28,8 @@ const discord = SOCIAL_LINKS.find((l) => l.label === 'Discord');
     <div class="max-w-md mx-auto px-5 py-8 space-y-3">
       <a
         href="/stories/"
+        data-umami-event="links-click"
+        data-umami-event-target="story-time"
         class="flex items-center justify-between gap-3 rounded-xl bg-forest text-white px-5 py-4 font-semibold shadow-sm hover:bg-forest-light transition-colors"
       >
         <span>
@@ -42,6 +44,8 @@ const discord = SOCIAL_LINKS.find((l) => l.label === 'Discord');
       {SHELF.map((book) => (
         <a
           href={book.productHref}
+          data-umami-event="links-click"
+          data-umami-event-target={book.slug}
           class="flex items-center gap-4 rounded-xl bg-white border border-slate-200 p-3 hover:border-forest transition-colors"
         >
           <img

@@ -85,6 +85,12 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
       rel="stylesheet"
     />
 
+    <!-- Umami Cloud: counts page views and clicks on the Buy buttons. No cookies,
+         no personal data. data-domains keeps test visits on a local computer
+         out of the numbers. Events are named by the data-umami-event
+         attributes on the buttons (see BuyButtons.astro). -->
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="ed8c7888-21b4-4cbb-8712-6f8041b0688f" data-domains="www.logicmanse.ca"></script>
+
     <!-- Runs before first paint so the scroll-driven progress bar and parallax
          is in place immediately. Visitors who ask for reduced motion never
          get the "motion" class and see the plain static layout instead. -->
