@@ -2,12 +2,12 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../data/site';
 
-const LAST_UPDATED = 'August 23, 2026';
+const LAST_UPDATED = 'December 13, 2026';
 
 // Kept deliberately factual and scoped to what this codebase actually
 // does (Hostinger Reach for the contact-page form, Google
-// Fonts, GitHub Pages hosting — no analytics, no ad cookies, no
-// accounts). This is NOT a
+// Fonts, GitHub Pages hosting, Cloudflare, and privacy-friendly Umami and
+// Cloudflare visit counts — no ad cookies, no accounts). This is NOT a
 // substitute for legal review; have a lawyer check this before treating
 // it as your compliance program, especially for PIPEDA obligations as
 // an Ontario business.
@@ -26,11 +26,15 @@ const sections = [
   },
   {
     title: '4. Third-Party Services',
-    body: `This site relies on a small number of third-party services to function, each of which processes limited data on our behalf:\n\n• Hostinger Reach — the form on our contact page is embedded from Hostinger Reach, and the form itself is served from within that embed rather than by this site. When you submit it, your name, email address and message go to Hostinger Reach's systems, where we read and reply to messages and where our mailing list is held. The embed also loads a small script from Hostinger and records when the form is seen and when it is submitted (see section 5). See Hostinger's own privacy policy for details on how they handle that data.\n\n• Google Fonts — this site loads typefaces from Google's font service (fonts.googleapis.com / fonts.gstatic.com), which may log standard request data (such as your IP address) as part of delivering those files. See Google's privacy policy for details.\n\n• GitHub Pages — this site is hosted on GitHub Pages, which may log standard server/CDN access data (such as IP address and request timing) as part of serving the site. See GitHub's privacy statement for details.\n\n• Some pages on this site (such as giveaway or promotional landing pages) may link out to external, separately-operated intake forms. Information you submit through those external forms is governed by that provider's own privacy policy, not this one.`,
+    body: `This site relies on a small number of third-party services to function, each of which processes limited data on our behalf:\n\n• Hostinger Reach — the form on our contact page is embedded from Hostinger Reach, and the form itself is served from within that embed rather than by this site. When you submit it, your name, email address and message go to Hostinger Reach's systems, where we read and reply to messages and where our mailing list is held. The embed also loads a small script from Hostinger and records when the form is seen and when it is submitted (see section 5). See Hostinger's own privacy policy for details on how they handle that data.\n\n• Google Fonts — this site loads typefaces from Google's font service (fonts.googleapis.com / fonts.gstatic.com), which may log standard request data (such as your IP address) as part of delivering those files. See Google's privacy policy for details.\n\n• Cloudflare and Umami — Cloudflare delivers this site and provides the visit counts described in section 5. Umami (Umami Software, Inc.) provides the page-view and button-click counts. See their own privacy policies for details.
+
+• GitHub Pages — this site is hosted on GitHub Pages, which may log standard server/CDN access data (such as IP address and request timing) as part of serving the site. See GitHub's privacy statement for details.\n\n• Some pages on this site (such as giveaway or promotional landing pages) may link out to external, separately-operated intake forms. Information you submit through those external forms is governed by that provider's own privacy policy, not this one.`,
   },
   {
     title: '5. Cookies and Tracking',
-    body: `This site runs no analytics or advertising, sets no advertising cookies, and does not build a profile of your browsing activity.
+    body: `This site runs no advertising, sets no advertising cookies, and does not build a profile of your browsing activity.
+
+We do count visits and clicks, so we can tell which pages and books people find useful. We use two privacy-friendly tools for this, Cloudflare Web Analytics and Umami. Neither uses cookies or follows you from site to site, and neither stores your name, email address or any other detail that identifies you. They record things like which page was opened, which Buy button was clicked (for example, the Etsy button on a particular book), the country and the type of device.
 
 One exception, on the contact page only: the embedded Hostinger Reach contact form counts how often it is seen and submitted, so we can tell whether the form is working. To avoid counting the same visit repeatedly, it stores a timestamp in your browser's local storage for about thirty minutes. It is a count of the form, not of you — no profile is built from it — and it runs only on the contact page. Clearing your browser's site data removes it.`,
   },
