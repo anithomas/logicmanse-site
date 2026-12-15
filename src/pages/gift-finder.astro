@@ -1,0 +1,215 @@
+---
+// Holiday gift finder. Two taps: who the gift is for, then whether it is
+// needed tonight (printable PDF from Etsy) or can arrive by mail (Amazon
+// paperback). The result shows the book with a direct buy button.
+//
+// To change a suggestion, edit GIFTS below. Each pick is a slug from
+// src/data/books.ts, so titles, covers and links always match the real
+// product pages. The Etsy price comes from etsyPrice in src/data/site.ts,
+// the one place prices are kept. Amazon shows no price: it differs by store.
+//
+// No delivery dates are promised anywhere: Amazon decides those per address,
+// so the page tells people to check the date on Amazon before ordering.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { bookBySlug, coverThumb } from '../data/books';
+import { BOOK_LINKS, ETSY_PRICES_CHECKED, etsyPriceLabel } from '../data/site';
+
+type Pick = { slug: string; why: string };
+const GIFTS: { id: string; label: string; picks: Pick[] }[] = [
+  { id: 'kid46', label: 'A child aged 4 to 6', picks: [
+    { slug: 'leia-kindergarten-workbook', why: 'Letters, sounds, numbers and shapes, with a real dog as the guide. 110 pages.' },
+    { slug: 'leia-coloring-book', why: 'Coloring pages, mazes and puzzles for screen-free afternoons.' },
+  ] },
+  { id: 'kid68', label: 'A child aged 6 to 8', picks: [
+    { slug: 'leia-coloring-book', why: 'Coloring, mazes, word searches and drawing prompts starring Super Leia.' },
+  ] },
+  { id: 'dog', label: 'A dog-loving kid', picks: [
+    { slug: 'leia-coloring-book', why: 'Every page stars Leia, a real Samoyed and Border Collie mix.' },
+  ] },
+  { id: 'cook', label: 'A home cook', picks: [
+    { slug: 'family-table-favorites-vol1', why: '72 heirloom Kerala and East-West family recipes, with keepsake pages for their own.' },
+  ] },
+  { id: 'landlord', label: 'A landlord or property owner', picks: [
+    { slug: 'rental-property-record-book', why: 'Rent, tenants, repairs and a yearly summary for tax time, for up to 6 properties.' },
+    { slug: 'renovation-repair-record-book', why: 'Contractor quotes, permits and budgets, kept separate for each property.' },
+  ] },
+  { id: 'health', label: 'A parent or grandparent who keeps track of medicines', picks: [
+    { slug: 'heart-health-log-book', why: 'A large-print home record for readings, medicines and doctor visits.' },
+    { slug: 'heart-health-pocket-companion', why: 'A slim booklet to carry to appointments and the pharmacy.' },
+  ] },
+];
+
+// Everything the page script needs about each book, worked out at build time.
+const books = Object.fromEntries(
+  [...new Set(GIFTS.flatMap((g) => g.picks.map((p) => p.slug)))].map((slug) => {
+    const b = bookBySlug(slug);
+    const links = BOOK_LINKS[b.key as keyof typeof BOOK_LINKS];
+    return [slug, {
+      key: b.key,
+      title: b.title,
+      href: b.productHref,
+      cover: coverThumb(b),
+      etsy: links?.etsy || '',
+      etsyPrice: links ? etsyPriceLabel(links.etsyPrice) : '',
+      amazon: links ? (links.amazon.com || links.amazon.ca) : '',
+      amazonCa: links && links.amazon.com && links.amazon.ca ? links.amazon.ca : '',
+    }];
+  }),
+);
+---
+
+<BaseLayout
+  title="Gift finder: a book for everyone on your list"
+  description="Find a thoughtful book gift in two taps: coloring and learning books for kids, a family cookbook, and record books for landlords and for health. Printable tonight, or a paperback by mail."
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 text-center">
+      <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-3">Holiday gift finder</p>
+      <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">A book for everyone on your list</h1>
+      <p class="text-white/80">Two taps. Printable tonight, or a paperback by mail.</p>
+    </div>
+  </section>
+
+  <section class="bg-slate-50">
+    <div class="max-w-2xl mx-auto px-5 py-10">
+      <div id="gf" hidden aria-live="polite">
+        <div id="gf-step1">
+          <h2 class="font-serif font-bold text-navy text-xl mb-4">Who is the gift for?</h2>
+          <div class="grid gap-3" id="gf-who"></div>
+        </div>
+        <div id="gf-step2" hidden>
+          <h2 class="font-serif font-bold text-navy text-xl mb-4">When do you need it?</h2>
+          <div class="grid gap-3">
+            <button type="button" data-when="digital" class="gf-btn">
+              <span class="block">Tonight or tomorrow</span>
+              <span class="block text-sm font-normal text-slate-500">Printable PDF from Etsy, download right after you pay</span>
+            </button>
+            <button type="button" data-when="print" class="gf-btn">
+              <span class="block">It can come by mail</span>
+              <span class="block text-sm font-normal text-slate-500">Paperback from Amazon, delivered</span>
+            </button>
+          </div>
+          <button type="button" id="gf-back" class="mt-5 text-sm text-slate-500 underline">&larr; Back</button>
+        </div>
+        <div id="gf-result" hidden>
+          <h2 class="font-serif font-bold text-navy text-xl mb-4" id="gf-title"></h2>
+          <div class="grid gap-4" id="gf-list"></div>
+          <p id="gf-note-digital" class="mt-4 text-xs text-slate-500" hidden>
+            Etsy prices are in Canadian dollars, checked {ETSY_PRICES_CHECKED}. Tip for gifting a PDF: print it, add a bow, or forward the download link in a card.
+          </p>
+          <p id="gf-note-print" class="mt-4 text-xs text-slate-500" hidden>
+            Amazon shows the price and the delivery date for your address before you order. If it won't arrive in time, the printable PDF is ready tonight.
+          </p>
+          <button type="button" id="gf-again" class="mt-6 text-sm text-slate-500 underline">Start again</button>
+        </div>
+      </div>
+
+      <noscript>
+        <h2 class="font-serif font-bold text-navy text-xl mb-4">Gift ideas</h2>
+        <ul class="space-y-3">
+          {GIFTS.map((g) => (
+            <li class="rounded-xl bg-white border border-slate-200 p-4">
+              <p class="font-bold text-navy mb-2">{g.label}</p>
+              <ul class="list-disc pl-5 text-slate-600 text-sm space-y-1">
+                {g.picks.map((p) => (
+                  <li><a class="text-forest underline" href={books[p.slug].href}>{books[p.slug].title}</a>: {p.why}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </noscript>
+
+      <p class="mt-10 text-sm text-slate-500 text-center">
+        Something else in mind? <a href="/find-a-book/" class="text-forest underline">Take the book quiz</a> or see
+        <a href="/books/" class="text-forest underline">every book</a>.
+      </p>
+    </div>
+  </section>
+
+  <style>
+    .gf-btn { display: block; width: 100%; text-align: left; border-radius: 0.75rem; background: #fff; border: 1px solid rgb(226 232 240); padding: 1rem 1.25rem; font-weight: 600; color: #0b1f3a; transition: border-color .15s; }
+    .gf-btn:hover { border-color: #1f6f4a; }
+  </style>
+
+  <script define:vars={{ GIFTS, books }}>
+    var root = document.getElementById('gf');
+    var s1 = document.getElementById('gf-step1');
+    var s2 = document.getElementById('gf-step2');
+    var res = document.getElementById('gf-result');
+    var current = null;
+    function show(el) { [s1, s2, res].forEach(function (s) { s.hidden = s !== el; }); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+    GIFTS.forEach(function (g) {
+      var b = el('button', 'gf-btn', g.label);
+      b.type = 'button';
+      b.addEventListener('click', function () { current = g; show(s2); });
+      document.getElementById('gf-who').appendChild(b);
+    });
+
+    function buyLink(book, store) {
+      var a = el('a', 'inline-block rounded-lg px-4 py-2.5 bg-forest hover:bg-forest-light text-white text-sm font-bold');
+      a.rel = 'noopener';
+      a.setAttribute('data-umami-event', 'buy-click');
+      a.setAttribute('data-umami-event-store', store);
+      a.setAttribute('data-umami-event-book', book.key);
+      a.setAttribute('data-umami-event-where', 'gift-finder');
+      if (store === 'etsy') {
+        a.href = book.etsy;
+        a.textContent = 'Buy the PDF on Etsy' + (book.etsyPrice ? ' · ' + book.etsyPrice : '') + ' →';
+      } else {
+        a.href = book.amazon;
+        if (book.amazonCa) a.setAttribute('data-amazon-ca', book.amazonCa);
+        a.textContent = 'Buy the paperback on Amazon →';
+      }
+      return a;
+    }
+
+    // Same rule as the book pages: Canadians go to amazon.ca, which ships
+    // free over CAD 35, instead of amazon.com.
+    function swapAmazon() {
+      try {
+        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        if (!/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Whitehorse|Yellowknife|Iqaluit|Glace_Bay|Goose_Bay|Swift_Current|Dawson_Creek|Fort_Nelson|Creston|Cambridge_Bay|Rankin_Inlet|Resolute|Atikokan|Blanc-Sablon|Inuvik|Dawson|Montreal|Nipigon|Thunder_Bay|Rainy_River|Pangnirtung)$/.test(tz)) return;
+        document.querySelectorAll('#gf-list a[data-amazon-ca]').forEach(function (a) { a.href = a.getAttribute('data-amazon-ca'); });
+      } catch (e) {}
+    }
+
+    function finish(when) {
+      var list = document.getElementById('gf-list'); list.innerHTML = '';
+      var shown = 0;
+      current.picks.forEach(function (p) {
+        var b = books[p.slug];
+        var store = when === 'digital' ? (b.etsy ? 'etsy' : (b.amazon ? 'amazon' : '')) : (b.amazon ? 'amazon' : (b.etsy ? 'etsy' : ''));
+        if (!store) return;
+        shown++;
+        var card = el('div', 'flex gap-4 rounded-xl bg-white border-2 border-forest p-4');
+        var img = el('img', 'shrink-0 w-[72px] h-auto rounded shadow-sm self-start');
+        img.src = b.cover; img.alt = ''; img.width = 72;
+        var box = el('div');
+        var t = el('a', 'block font-serif font-bold text-navy leading-snug hover:underline', b.title); t.href = b.href;
+        box.append(t, el('p', 'text-sm text-slate-600 mt-1', p.why));
+        var row = el('div', 'mt-3 flex flex-wrap items-center gap-3');
+        row.append(buyLink(b, store));
+        var more = el('a', 'text-sm text-forest underline', 'See inside'); more.href = b.href;
+        row.append(more);
+        box.append(row);
+        card.append(img, box);
+        list.appendChild(card);
+      });
+      document.getElementById('gf-title').textContent = shown > 1 ? 'Good gifts for them' : 'A good gift for them';
+      document.getElementById('gf-note-digital').hidden = when !== 'digital';
+      document.getElementById('gf-note-print').hidden = when !== 'print';
+      swapAmazon();
+      show(res);
+    }
+
+    s2.querySelectorAll('[data-when]').forEach(function (b) {
+      b.addEventListener('click', function () { finish(b.getAttribute('data-when')); });
+    });
+    document.getElementById('gf-back').addEventListener('click', function () { show(s1); });
+    document.getElementById('gf-again').addEventListener('click', function () { show(s1); });
+    root.hidden = false;
+  </script>
+</BaseLayout>

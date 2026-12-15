@@ -44,6 +44,7 @@ export const NAV_LINKS = [
   { label: 'About', href: '/about/' },
   { label: 'Community', href: '/community/' },
   { label: 'Which book?', href: '/find-a-book/' },
+  { label: 'Gift finder', href: '/gift-finder/' },
   { label: 'Meet Leia', href: '/leia/' },
   { label: 'Questions', href: '/faq/' },
   { label: 'Printing guide', href: '/printing-guide/' },
@@ -254,7 +255,7 @@ export const SEASONAL_BANNER: {
   endsAt: string;
 } | null = {
   text: 'Last-minute gift? Every title comes as an instant download, ready to print tonight.',
-  linkText: 'Shop the books',
-  href: '/books/',
+  linkText: 'Find a gift in two taps',
+  href: '/gift-finder/',
   endsAt: '2026-12-26T00:00:00-05:00',
 };
