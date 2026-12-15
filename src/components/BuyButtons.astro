@@ -19,7 +19,7 @@
 // for visitors whose browser reports a Canadian time zone. It is
 // progressive enhancement: with JS off, or a zone we don't recognise,
 // the .com link is still there and still works.
-import { BOOK_LINKS } from '../data/site';
+import { BOOK_LINKS, ETSY_PRICES_CHECKED, etsyPriceLabel } from '../data/site';
 
 interface Props {
   bookKey: keyof typeof BOOK_LINKS;
@@ -28,7 +28,9 @@ interface Props {
   amazonLabel?: string;
 }
 const { bookKey, amazonLabel = 'Paperback · delivered' } = Astro.props;
-const { etsy, amazon } = BOOK_LINKS[bookKey];
+const { etsy, etsyPrice, amazon } = BOOK_LINKS[bookKey];
+// The Etsy price comes from site.ts, the one place prices are kept.
+const etsyPriceText = etsyPriceLabel(etsyPrice);
 
 // Fall back sensibly when a title is on only one of the two stores.
 const amazonHref = amazon.com || amazon.ca;
@@ -49,6 +51,7 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
         Digital · instant download
       </span>
       <span class="text-lg font-bold leading-tight">Buy on Etsy &rarr;</span>
+      {etsyPriceText && <span class="text-sm font-semibold">{etsyPriceText} · printable PDF</span>}
     </a>
   ) : (
     <span class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-slate-50 border border-dashed border-slate-300 text-slate-400 cursor-default">
@@ -73,6 +76,7 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
         {amazonLabel}
       </span>
       <span class="text-lg font-bold leading-tight">Buy on Amazon &rarr;</span>
+      <span class="text-sm opacity-90">Price as listed on Amazon</span>
     </a>
   ) : (
     <span class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-slate-50 border border-dashed border-slate-300 text-slate-400 cursor-default">
@@ -81,6 +85,11 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
     </span>
   )}
 </div>
+{etsy && etsyPriceText && (
+  <p class="mt-2 text-xs text-slate-500 text-center">
+    Etsy price in Canadian dollars, checked {ETSY_PRICES_CHECKED}. Etsy shows the final price, with any tax, before you pay.
+  </p>
+)}
 
 <script>
   // Send Canadian visitors to amazon.ca instead of amazon.com. Astro
