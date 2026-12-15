@@ -34,7 +34,7 @@
 import QrLogo from '../components/QrLogo.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 import '../styles/qr-brand.css';
-import { BOOK_LINKS } from '../data/site';
+import { BOOK_LINKS, etsyPriceLabel } from '../data/site';
 import { bookBySlug, COOKING_VIDEO_URL } from '../data/books';
 
 const PAGE_TITLE = 'Family Table Favorites | LogicManse Publications';
@@ -42,7 +42,8 @@ const PAGE_DESCRIPTION =
   'You’ve got the book — here’s where to find every format, and what’s coming next from Family Table Favorites.';
 const CANONICAL_URL = 'https://www.logicmanse.ca/familytablefavorites-vol1/';
 
-const { amazon } = BOOK_LINKS.familyTableFavorites;
+const { amazon, etsy: ftfEtsy, etsyPrice: ftfEtsyPrice } = BOOK_LINKS.familyTableFavorites;
+const ftfEtsyPriceText = etsyPriceLabel(ftfEtsyPrice);
 const amazonHref = amazon.com || amazon.ca;
 const youtubeHref = COOKING_VIDEO_URL;
 // Same source list the product page's "Choose Your Edition" section reads
@@ -116,7 +117,7 @@ const editionGroups = editions.some((e) => e.kind)
                 <span class="edition-label">{edition.label}</span>
                 <span class="edition-format">{edition.format}</span>
               </span>
-              <span class="edition-price">Buy &rarr;</span>
+              <span class="edition-price">{edition.href === ftfEtsy && ftfEtsyPriceText ? `${ftfEtsyPriceText} · ` : ''}Buy &rarr;</span>
             </a>
           ))}
         </div>

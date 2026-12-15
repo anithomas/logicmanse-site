@@ -113,8 +113,8 @@ export interface Book {
       link (this catalog's other titles only ever have an Etsy PDF and one
       Amazon paperback, which BuyButtons already covers) — a plain list of
       every edition, shown on the product page and the printed-URL page.
-      No prices are shown on the site — they drift, and a stale one is
-      worse than none; the store page has the real figure. kind groups the list
+      The Etsy edition shows its price from etsyPrice in site.ts (the
+      one place prices are kept); Amazon editions show no price. kind groups the list
       into "Digital Edition" / "Print Editions" subsections when any entry
       sets it; omit kind on every entry to keep the old flat grid. */
   editions?: { label: string; format: string; href: string; kind?: 'digital' | 'print' }[];

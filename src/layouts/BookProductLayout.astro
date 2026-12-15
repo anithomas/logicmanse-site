@@ -16,7 +16,7 @@ import BaseLayout from './BaseLayout.astro';
 import BuyButtons from '../components/BuyButtons.astro';
 import CTAButton from '../components/CTAButton.astro';
 import PromoVideo from '../components/PromoVideo.astro';
-import { BOOK_LINKS, ETSY_SHOP_URL } from '../data/site';
+import { BOOK_LINKS, ETSY_SHOP_URL, etsyPriceLabel } from '../data/site';
 import { bookBySlug, coverThumb } from '../data/books';
 import type { Book } from '../data/books';
 
@@ -48,8 +48,8 @@ const reviewLinks: { label: string; href: string }[] = book.unreleased
     ].filter((l): l is { label: string; href: string } => Boolean(l));
 
 // Structured data for search engines: what this book is and where it can
-// be bought. No price is stated — prices drift and a wrong one is worse
-// than none.
+// be bought. No price is stated here: search engines would show it as the
+// book's price, and Amazon's differs by store.
 const siteOrigin = new URL('/', Astro.site).href;
 const bookJsonLd = {
   '@type': 'Book',
@@ -293,7 +293,7 @@ const showStickyBar = !book.unreleased && Boolean(etsy || stickyAmazon);
           Choose Your Edition
         </h2>
         <p class="fade-in-up text-slate-500 text-center text-sm mb-10">
-          Prices shown are each store's current listing — tap through to confirm before buying.
+          The Etsy price is in Canadian dollars; Amazon prices are as listed on Amazon. Tap through to confirm before buying.
         </p>
 
         {(() => {
@@ -324,7 +324,7 @@ const showStickyBar = !book.unreleased && Boolean(etsy || stickyAmazon);
                       <span class="block font-serif font-bold text-navy">{edition.label}</span>
                       <span class="block text-xs text-slate-500 mt-0.5">{edition.format}</span>
                     </span>
-                    <span class="shrink-0 text-sm font-semibold text-forest">Buy &rarr;</span>
+                    <span class="shrink-0 text-sm font-semibold text-forest">{edition.href === etsy && etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice) ? `${etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice)} · ` : ''}Buy &rarr;</span>
                   </a>
                 ))}
               </div>
@@ -535,7 +535,7 @@ const showStickyBar = !book.unreleased && Boolean(etsy || stickyAmazon);
         {etsy && (
           <a href={etsy} rel="noopener" tabindex="-1" data-umami-event="buy-click" data-umami-event-store="etsy" data-umami-event-book={book.key} data-umami-event-where="sticky-bar"
             class={`text-center rounded-lg px-3 py-2.5 bg-forest text-white text-sm font-bold ${stickyAmazon ? '' : 'col-span-2'}`}
-          >Digital · Etsy</a>
+          >{etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice) ? `Etsy PDF · ${etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice)}` : 'Digital · Etsy'}</a>
         )}
         {stickyAmazon && (
           <a href={stickyAmazon} rel="noopener" tabindex="-1" data-umami-event="buy-click" data-umami-event-store="amazon" data-umami-event-book={book.key} data-umami-event-where="sticky-bar" data-amazon-ca={stickyAmazonCa || undefined}

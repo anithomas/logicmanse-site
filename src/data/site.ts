@@ -86,19 +86,35 @@ export const SITE_UNDER_CONSTRUCTION = false;
 // ----------------------------------------------------------------
 export interface StoreLinks {
   etsy: string;
+  /** The Etsy listing's price in Canadian dollars, as text ("5.99"), or ''
+      to show no price. This is the ONLY place the site keeps a price:
+      the buy buttons, the phone buy bar and the edition lists all read it.
+      When you change a price on Etsy, change it here too. The Monday
+      dashboard update compares these with the live Etsy shop and flags any
+      that no longer match. Amazon prices are deliberately not shown: they
+      differ by store and currency, so the Amazon button says the price is
+      as listed on Amazon. */
+  etsyPrice: string;
   amazon: { com: string; ca: string };
 }
+
+/** The date the Etsy prices below were last checked against the shop. */
+export const ETSY_PRICES_CHECKED = '14 Dec 2026';
+
+/** "CA$5.99", or '' when no price is set. */
+export const etsyPriceLabel = (price: string) => (price ? `CA$${price}` : '');
 
 export const BOOK_LINKS: Record<
   'leia' | 'leiaKindergarten' | 'rentalLog' | 'heartHealth' | 'heartHealthPocket' | 'renovationLog' | 'familyTableFavorites',
   StoreLinks
 > = {
   leiaKindergarten: {
-    // Etsy digital edition (Letter + A4 PDFs, 110 pages) live 15 Nov 2026,
-    // CA$6.99. Amazon paperback live (ASIN B0HRZ5SG8L). Same .com/.ca pair
+    // Etsy digital edition (Letter + A4 PDFs, 110 pages) live 15 Nov 2026.
+    // Amazon paperback live (ASIN B0HRZ5SG8L). Same .com/.ca pair
     // as every other title: the page ships .com and BuyButtons swaps to .ca
     // for Canadians.
     etsy: 'https://www.etsy.com/ca/listing/4617818633/kindergarten-workbook-pdf-printable',
+    etsyPrice: '5.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HRZ5SG8L',
       ca: 'https://www.amazon.ca/dp/B0HRZ5SG8L',
@@ -106,11 +122,12 @@ export const BOOK_LINKS: Record<
   },
   heartHealthPocket: {
     // Amazon paperback live (ASIN B0HQR2KD77, KDP, Amazon only, no Expanded
-    // Distribution), US$7.99. Same .com/.ca pair as every other title: the
+    // Distribution). Same .com/.ca pair as every other title: the
     // page ships the .com link and BuyButtons swaps to .ca for Canadians.
     // Etsy digital edition (Letter + A4 booklet, tablet PDF, reprint sheets)
-    // listed 6 Nov 2026 at 4.99.
+    // listed 6 Nov 2026.
     etsy: 'https://www.etsy.com/ca/listing/4611684526/medical-id-card-printable-medication',
+    etsyPrice: '4.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HQR2KD77',
       ca: 'https://www.amazon.ca/dp/B0HQR2KD77',
@@ -120,6 +137,7 @@ export const BOOK_LINKS: Record<
     // Amazon paperback live (ASIN B0HN2HGKQH, published via KDP Oct 2026).
     // Etsy digital edition live Oct 2026.
     etsy: 'https://www.etsy.com/ca/listing/4600067374/renovation-and-repair-log-books',
+    etsyPrice: '6.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HN2HGKQH',
       ca: 'https://www.amazon.ca/dp/B0HN2HGKQH',
@@ -132,39 +150,43 @@ export const BOOK_LINKS: Record<
     // URL for each format differs (see the full set in `editions` on the
     // book record in books.ts; this Amazon slot is the paperback, the
     // same channel every other title's "Buy on Amazon" button goes to).
-    // Etsy digital PDF live 30 Sep 2026 (CA$9.99, 158pp + an 8-page
+    // Etsy digital PDF live 30 Sep 2026 (158pp + an 8-page
     // keepsake bonus) — see FTF_Vol1_Etsy_Listing.md.
     etsy: 'https://www.etsy.com/ca/listing/4584613661/kerala-cookbook-pdf-dig',
+    etsyPrice: '6.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HL5WYX45',
       ca: 'https://www.amazon.ca/dp/B0HL5WYX45',
     },
   },
   leia: {
-    // Live 09 Sep 2026. Etsy: CA$7.99 instant-download PDF.
+    // Live 09 Sep 2026. Etsy: instant-download PDF.
     // Amazon: paperback, ISBN 9798194994618, by @Antz.
     etsy: 'https://www.etsy.com/ca/listing/4569612913/super-leia-to-the-rescue-coloring',
+    etsyPrice: '5.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HJDBPMQ7',
       ca: 'https://www.amazon.ca/dp/B0HJDBPMQ7',
     },
   },
   rentalLog: {
-    // Live 10 Sep 2026. Etsy: CA$12.49, the 111-page print-at-home PDF
+    // Live 10 Sep 2026. Etsy: the 111-page print-at-home PDF
     // (the 109-page interior plus its two cover pages).
-    // Amazon paperback live 15 Sep 2026: ASIN B0HJX4WL58, CA$17.91 on
-    // .ca / US$18.09 on .com — same book, same "send Canadians to .ca"
+    // Amazon paperback live 15 Sep 2026: ASIN B0HJX4WL58 —
+    // same book, same "send Canadians to .ca"
     // logic as the other two titles.
     etsy: 'https://www.etsy.com/ca/listing/4570945138/rental-property-record-book-printable',
+    etsyPrice: '6.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HJX4WL58',
       ca: 'https://www.amazon.ca/dp/B0HJX4WL58',
     },
   },
   heartHealth: {
-    // Live 10 Sep 2026. Etsy: CA$14.99, the 118-page colour edition zip.
-    // Amazon: paperback, CA$22.12.
+    // Live 10 Sep 2026. Etsy: the 118-page colour edition zip.
+    // Amazon: paperback.
     etsy: 'https://www.etsy.com/ca/listing/4571003575/heart-health-log-book-printable-blood',
+    etsyPrice: '6.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HJ36SSN8',
       ca: 'https://www.amazon.ca/dp/B0HJ36SSN8',
