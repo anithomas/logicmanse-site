@@ -1,0 +1,60 @@
+name = "logicmanse-dashboard-stats"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Cloudflare account ID — not secret, same for every project on this
+# account. Confirm it under Cloudflare dashboard -> Workers & Pages ->
+# Overview (right sidebar) before the first deploy.
+account_id = "f8a9554338e2513315597fb157e05d7f"
+
+# This makes the Worker answer requests at this exact path on the live
+# domain — GitHub Pages still serves everything else, Cloudflare only
+# routes this one path to the Worker.
+#
+# IMPORTANT: the Cloudflare Access application that gates /admin/* must
+# ALSO list this path, or anyone who finds the URL can call it directly
+# without signing in. See ../../docs/ADMIN_DASHBOARD.md step 2.
+routes = [
+  { pattern = "www.logicmanse.ca/api/dashboard-stats", zone_name = "logicmanse.ca" }
+]
+
+# Non-secret configuration. Real credentials go in via `wrangler secret
+# put <NAME>` (see docs/ADMIN_DASHBOARD.md) — never in this file, never
+# committed, never pasted into chat.
+[vars]
+METRICOOL_BRAND_ID = "7582300"
+# Metricool's API also requires your Metricool *userId* (different from
+# the brand/blog ID above) — find it in the browser URL when a brand is
+# open in app.metricool.com, then fill it in here.
+METRICOOL_USER_ID = ""
+
+# Cloudflare Web Analytics "site tag" for logicmanse.ca (Cloudflare
+# dashboard -> Analytics & Logs -> Web Analytics -> your site -> Settings).
+# This is NOT the same as the Zone ID.
+CF_WEB_ANALYTICS_SITE_TAG = ""
+
+# Numeric Etsy shop_id for the LogicManse Publications shop (Etsy API ->
+# findShops, or visible in your shop's own API calls once the app is set
+# up — docs/ADMIN_DASHBOARD.md step 4 covers this).
+ETSY_SHOP_ID = ""
+
+# Cloudflare Access application details, so this Worker can double-check
+# a request was actually authenticated (defense in depth, in case the
+# Access path list is ever misconfigured). From the Access application's
+# "Overview" tab after you create it (step 1 in the doc).
+ACCESS_TEAM_DOMAIN = ""   # e.g. "logicmanse" if your team domain is logicmanse.cloudflareaccess.com
+ACCESS_AUD = ""           # the application's Audience (AUD) tag
+
+# ---------------------------------------------------------------------
+# Secrets — set each with:  wrangler secret put <NAME>
+# (typed directly into the wrangler prompt, never written to a file or
+# pasted into chat with Claude):
+#
+#   METRICOOL_USER_TOKEN     Metricool -> Settings -> API
+#   CF_ANALYTICS_API_TOKEN   Cloudflare -> My Profile -> API Tokens
+#                            (scope: Account.Web Analytics:Read, or
+#                            Zone.Analytics:Read — see docs)
+#   ETSY_API_KEY             Etsy Developer app's keystring
+#   ETSY_CLIENT_SECRET       Etsy Developer app's shared secret
+#   ETSY_REFRESH_TOKEN       From the one-time OAuth consent (step 4)
+# ---------------------------------------------------------------------
