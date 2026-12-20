@@ -18,6 +18,8 @@ import CTAButton from '../components/CTAButton.astro';
 import PromoVideo from '../components/PromoVideo.astro';
 import { BOOK_LINKS, ETSY_SHOP_URL, etsyPriceLabel } from '../data/site';
 import BookFaq from '../components/BookFaq.astro';
+import FreeSample from '../components/FreeSample.astro';
+import { sampleFor } from '../data/samples';
 import { faqJsonLd } from '../data/faq-jsonld';
 import { bookBySlug, coverThumb } from '../data/books';
 import type { Book } from '../data/books';
@@ -36,6 +38,7 @@ const { book } = Astro.props;
 // instruction the email gives, and it is one click either way.
 const { etsy, amazon } = BOOK_LINKS[book.key];
 const offer = book.companionOffer;
+const sample = sampleFor(book.slug);
 const relatedBook = book.related ? bookBySlug(book.related.slug) : undefined;
 // A store this title is not on yet shows as a quiet, non-clickable
 // "coming soon" placeholder in the same line (an empty href), so the ask
@@ -131,9 +134,17 @@ const faqLd = faqJsonLd(book.faq);
 
         <p class="text-xs uppercase tracking-widest text-white/50 mb-8">{book.specs}</p>
 
-        <div data-buy-zone>
+        <div data-buy-zone id="buy" class="scroll-mt-24">
           <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
         </div>
+
+        {sample && (
+          <p class="mt-4">
+            <a href="#free-sample" class="inline-flex items-center gap-2 text-sm font-semibold text-white border border-white/40 hover:border-white rounded-lg px-4 py-2" data-umami-event="sample-jump" data-umami-event-book={book.slug}>
+              Try 5 free pages first &darr;
+            </a>
+          </p>
+        )}
 
         {book.editions && book.editions.length > 2 && (
           <p class="text-sm text-white/60 mt-3">
@@ -218,6 +229,9 @@ const faqLd = faqJsonLd(book.faq);
   </section>
 
   <!-- ============ QUESTIONS: optional, see `faq` in books.ts ============ -->
+  <!-- ============ FREE SAMPLE: see src/data/samples.ts ============ -->
+  {sample && <FreeSample sample={sample} title={book.title} />}
+
   {book.faq && book.faq.length > 0 && <BookFaq faq={book.faq} />}
 
   <!-- ============ SERIES: a sibling title, linked both ways. Optional,

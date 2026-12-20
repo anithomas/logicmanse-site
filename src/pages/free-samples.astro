@@ -1,0 +1,70 @@
+---
+// Free samples hub: every book's free 5-page sample in one place, each
+// with a direct download (no sign-up) and a link to the book's own page.
+// The samples themselves are listed in src/data/samples.ts; this page
+// just shows them, in the same order.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FREE_SAMPLES } from '../data/samples';
+import { bookBySlug, coverThumb } from '../data/books';
+
+const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
+---
+
+<BaseLayout
+  title="Free printable samples: 5 real pages from every book"
+  description="Download a free 5-page printable sample of every LogicManse Publications book: Super Leia coloring pages, a kindergarten workbook, a Kerala family cookbook, and record books for landlords and heart health. No sign-up."
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 text-center">
+      <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-3">Free goodies</p>
+      <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">5 real pages from every book, free</h1>
+      <p class="text-white/80">Print them, try them, keep them. No sign-up and no email needed.</p>
+    </div>
+  </section>
+
+  <section class="bg-slate-50">
+    <div class="max-w-5xl mx-auto px-5 py-12 space-y-8">
+      {items.map(({ s, b }) => (
+        <article class="fade-in-up rounded-2xl bg-white border border-slate-200 p-5 md:p-7 shadow-sm">
+          <div class="flex flex-col md:flex-row gap-6">
+            <a href={b.productHref} class="shrink-0 self-center md:self-start">
+              <img src={coverThumb(b)} alt={b.coverAlt} loading="lazy" decoding="async" class="w-28 md:w-32 h-auto rounded shadow-md" />
+            </a>
+            <div class="min-w-0 flex-1">
+              <p class="text-[0.7rem] font-bold uppercase tracking-wide text-forest">{b.category}</p>
+              <h2 class="font-serif font-bold text-navy text-xl md:text-2xl leading-snug mb-2">{b.title}</h2>
+              <p class="text-slate-600 leading-relaxed mb-4">{s.hook}</p>
+              <div class="grid grid-cols-5 gap-2 mb-4">
+                {s.pages.map((p, i) => (
+                  <img src={p.image} alt={`Sample page ${i + 1}: ${p.label}`} title={p.label} width="500" height="648" loading="lazy" decoding="async" class="w-full h-auto rounded border border-slate-200" />
+                ))}
+              </div>
+              <ul class="text-sm text-slate-600 mb-5 space-y-0.5">
+                {s.pages.map((p, i) => <li>{i + 1}. <span class="font-semibold text-navy">{p.label}</span></li>)}
+              </ul>
+              <div class="flex flex-wrap gap-3">
+                <a
+                  href={s.pdf}
+                  download
+                  class="inline-flex items-center gap-2 bg-forest hover:bg-forest/90 text-white font-semibold rounded-lg px-5 py-3"
+                  data-umami-event="sample-download"
+                  data-umami-event-book={s.slug}
+                  data-umami-event-where="hub"
+                >Download free sample ({s.size})</a>
+                <a href={b.productHref} class="inline-flex items-center gap-2 border border-navy text-navy font-semibold rounded-lg px-5 py-3 hover:bg-navy hover:text-white">See the full book &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </article>
+      ))}
+
+      <div class="rounded-xl bg-white border border-slate-200 px-5 py-5 text-center">
+        <p class="font-semibold text-navy mb-1">Printing help or a question?</p>
+        <p class="text-slate-600 text-sm">
+          See the <a href="/printing-guide/" class="text-forest underline">printing guide</a>, read <a href="/faq/" class="text-forest underline">our questions</a>,
+          or <a href="/contact/" class="text-forest underline" data-umami-event="ask-question">ask us using the contact form</a>. We reply by email.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

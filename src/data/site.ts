@@ -45,6 +45,7 @@ export const NAV_LINKS = [
   { label: 'Community', href: '/community/' },
   { label: 'Which book?', href: '/find-a-book/' },
   { label: 'Gift finder', href: '/gift-finder/' },
+  { label: 'Free samples', href: '/free-samples/' },
   { label: 'Meet Leia', href: '/leia/' },
   { label: 'Questions', href: '/faq/' },
   { label: 'Printing guide', href: '/printing-guide/' },
