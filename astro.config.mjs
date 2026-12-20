@@ -13,6 +13,7 @@ const NOT_IN_SITEMAP = [
   '/thank-you/',
   '/links/',
   '/dont-count-me/',
+  '/admin/',
 ];
 
 // Full production site config.

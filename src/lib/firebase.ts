@@ -24,7 +24,7 @@ const firebaseConfig = {
   appId: '1:850276089850:web:fb32d2b26f773c77e1ee43',
 };
 
-function getFirebaseApp() {
+export function getFirebaseApp() {
   return getApps().length ? getApp() : initializeApp(firebaseConfig);
 }
 
