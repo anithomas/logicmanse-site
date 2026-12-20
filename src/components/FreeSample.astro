@@ -1,0 +1,65 @@
+---
+// "Free 5-page sample" section for a book page. The pages, the PDF and
+// the wording come from src/data/samples.ts. Every book page shows the
+// same section in the same place, so a visitor can always try a book
+// before buying it. No sign-up: the button downloads the PDF directly.
+import type { FreeSample } from '../data/samples';
+interface Props {
+  sample: FreeSample;
+  title: string;
+}
+const { sample, title } = Astro.props;
+---
+
+<section id="free-sample" class="bg-slate-50 border-t border-slate-200 scroll-mt-20">
+  <div class="max-w-5xl mx-auto px-6 py-16 md:py-20">
+    <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-forest text-center mb-3">Try before you buy</p>
+    <h2 class="fade-in-up text-2xl md:text-3xl font-serif font-bold text-navy text-center mb-4">
+      Free 5-page sample
+    </h2>
+    <p class="fade-in-up text-slate-600 text-center max-w-2xl mx-auto leading-relaxed mb-10">{sample.hook}</p>
+
+    <!-- The five pages, as small previews. Tapping one opens the full image. -->
+    <ol class="fade-in-up grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-10">
+      {sample.pages.map((p, i) => (
+        <li class="flex flex-col">
+          <a href={p.image} target="_blank" rel="noopener" class="block rounded-md overflow-hidden border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <img
+              src={p.image}
+              alt={`Sample page ${i + 1} from ${title}: ${p.label}`}
+              width="500"
+              height="648"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-auto"
+            />
+          </a>
+          <p class="mt-2 text-sm font-semibold text-navy leading-snug">{i + 1}. {p.label}</p>
+          <p class="text-xs text-slate-500 leading-snug mt-1">{p.why}</p>
+        </li>
+      ))}
+    </ol>
+
+    <div class="fade-in-up max-w-xl mx-auto text-center">
+      <a
+        href={sample.pdf}
+        download
+        class="inline-flex items-center justify-center gap-2 bg-forest hover:bg-forest/90 text-white font-semibold rounded-lg px-7 py-4 shadow-md"
+        data-umami-event="sample-download"
+        data-umami-event-book={sample.slug}
+      >
+        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16" /></svg>
+        Download the free sample (PDF, {sample.size})
+      </a>
+      <p class="text-sm text-slate-500 mt-3">No sign-up, no email needed. Free for personal use.</p>
+      <p class="text-sm text-slate-600 mt-4 leading-relaxed">
+        <strong class="text-navy">Printing tip:</strong> {sample.printTip}
+        <a href="/printing-guide/" class="text-forest underline">Printing guide</a>
+      </p>
+      <p class="text-sm text-slate-600 mt-4">
+        Liked it? <a href="#buy" class="text-forest underline" data-umami-event="sample-to-buy" data-umami-event-book={sample.slug}>Get the full book</a>
+        · Questions? <a href="/contact/" class="text-forest underline">Contact us</a>
+      </p>
+    </div>
+  </div>
+</section>
