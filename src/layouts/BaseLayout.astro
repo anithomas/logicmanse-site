@@ -6,6 +6,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ConstructionBanner from '../components/ConstructionBanner.astro';
 import WatermarkOverlay from '../components/WatermarkOverlay.astro';
+import CatalogLive from '../components/CatalogLive.astro';
 import { SITE, SITE_UNDER_CONSTRUCTION, SOCIAL_LINKS, SEASONAL_BANNER } from '../data/site';
 import type { BookTheme } from '../data/books';
 import '../styles/global.css';
@@ -132,6 +133,29 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
       <slot />
     </main>
     <Footer />
+    <CatalogLive />
+
+    <script is:inline>
+      // The way back into the Publisher's Studio (/admin/). Only shown on a
+      // browser where the admin has signed in to the studio before, so
+      // ordinary visitors never see it. It is a shortcut, not a lock: the
+      // studio checks who is signed in, and Firestore's rules decide what
+      // anyone can change.
+      (function () {
+        try {
+          if (localStorage.getItem('lm-studio') !== '1') return;
+          var a = document.createElement('a');
+          a.href = '/admin/';
+          a.textContent = '\u2726 Studio';
+          a.setAttribute('aria-label', "Open the Publisher's Studio");
+          a.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:60;padding:10px 16px;border-radius:999px;font:700 14px/1 Inter,system-ui,sans-serif;color:#fff;text-decoration:none;background:linear-gradient(120deg,#ff4d8d,#ffb020,#12d6b0,#7c5cff);background-size:300% 100%;box-shadow:0 8px 24px rgba(124,92,255,.45);animation:lmStudioPill 6s linear infinite';
+          var st = document.createElement('style');
+          st.textContent = '@keyframes lmStudioPill{to{background-position:300% 0}}@media (prefers-reduced-motion:reduce){a[href="/admin/"]{animation:none!important}}';
+          document.head.appendChild(st);
+          document.body.appendChild(a);
+        } catch (e) {}
+      })();
+    </script>
 
     <script>
       // Reveals any element with class "fade-in-up" as it scrolls into

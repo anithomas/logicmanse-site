@@ -7,6 +7,12 @@ compiles down to plain, fast-loading HTML/CSS.
 
 > **Full site documentation:** see [`docs/SITE_MASTER_BLUEPRINT.md`](docs/SITE_MASTER_BLUEPRINT.md) for structure, page inventory, brand rules and how-tos. Some details below date from the earlier software-site era; the blueprint is current.
 
+## Admin: prices and titles, live
+
+The private Publisher's Studio at `/admin/` changes Etsy prices, hides or
+adds titles on the Books page live, with Google sign-in only. Setup and the
+security model: [`docs/ADMIN_SETUP.md`](docs/ADMIN_SETUP.md).
+
 ## Before you edit anything
 
 You don't need to know how to code to make most changes:
