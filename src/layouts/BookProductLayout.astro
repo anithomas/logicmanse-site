@@ -17,6 +17,8 @@ import BuyButtons from '../components/BuyButtons.astro';
 import CTAButton from '../components/CTAButton.astro';
 import PromoVideo from '../components/PromoVideo.astro';
 import { BOOK_LINKS, ETSY_SHOP_URL, etsyPriceLabel } from '../data/site';
+import BookFaq from '../components/BookFaq.astro';
+import { faqJsonLd } from '../data/faq-jsonld';
 import { bookBySlug, coverThumb } from '../data/books';
 import type { Book } from '../data/books';
 
@@ -92,16 +94,11 @@ const showStickyBar = !book.unreleased && Boolean(etsy || stickyAmazon);
 
 // Questions and answers (see `faq` in books.ts), also given to search
 // engines and AI assistants as FAQ structured data.
-const faqJsonLd = book.faq?.length
-  ? {
-      '@type': 'FAQPage',
-      mainEntity: book.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-    }
-  : null;
+const faqLd = faqJsonLd(book.faq);
 ---
 
 <BaseLayout
-  jsonLd={faqJsonLd ? [bookJsonLd, faqJsonLd] : bookJsonLd}
+  jsonLd={faqLd ? [bookJsonLd, faqLd] : bookJsonLd}
   title={book.metaTitle ?? book.title}
   description={book.metaDescription ?? book.tagline}
   image={book.cover || undefined}
@@ -221,24 +218,7 @@ const faqJsonLd = book.faq?.length
   </section>
 
   <!-- ============ QUESTIONS: optional, see `faq` in books.ts ============ -->
-  {book.faq && book.faq.length > 0 && (
-    <section id="questions" class="bg-white border-t border-slate-200 scroll-mt-20">
-      <div class="max-w-3xl mx-auto px-6 py-16">
-        <h2 class="fade-in-up text-2xl md:text-3xl font-serif font-bold text-navy text-center mb-8">Common Questions</h2>
-        <div class="space-y-3">
-          {book.faq.map((f, i) => (
-            <details class="group rounded-xl border border-slate-200 bg-white px-5 py-4" open={i === 0}>
-              <summary class="cursor-pointer list-none flex items-start justify-between gap-4 font-semibold text-navy">
-                <h3 class="text-base">{f.q}</h3>
-                <span class="shrink-0 text-forest transition-transform group-open:rotate-45" aria-hidden="true">+</span>
-              </summary>
-              <p class="mt-3 text-slate-600 leading-relaxed">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </div>
-    </section>
-  )}
+  {book.faq && book.faq.length > 0 && <BookFaq faq={book.faq} />}
 
   <!-- ============ SERIES: a sibling title, linked both ways. Optional,
        see `related` in books.ts. ============ -->

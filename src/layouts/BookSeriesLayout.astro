@@ -5,6 +5,8 @@
 // book's page; it exists so the two can be found, and chosen between, as
 // one thing before a visitor has to pick one.
 import BaseLayout from './BaseLayout.astro';
+import BookFaq from '../components/BookFaq.astro';
+import { faqJsonLd } from '../data/faq-jsonld';
 import CTAButton from '../components/CTAButton.astro';
 import { bookByKey, coverThumb, seriesBadge } from '../data/books';
 import type { BookSeries } from '../data/books';
@@ -30,7 +32,7 @@ const paragraphs = series.description
   .map((p) => p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'));
 ---
 
-<BaseLayout title={series.title} description={series.tagline}>
+<BaseLayout title={series.title} description={series.tagline} jsonLd={faqJsonLd(series.faq) ?? undefined}>
   <!-- ============ HERO ============ -->
   <section class="bg-navy text-white overflow-hidden">
     <div class="max-w-5xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-[1fr_auto] gap-10 md:gap-14 items-center">
@@ -112,6 +114,8 @@ const paragraphs = series.description
       </div>
     </div>
   </section>
+
+  {series.faq && series.faq.length > 0 && <BookFaq faq={series.faq} heading="Questions About the Series" />}
 
   <!-- ============ CLOSING CTA ============ -->
   <section class="bg-white">

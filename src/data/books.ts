@@ -214,6 +214,9 @@ export interface BookSeries {
       BOOKS. The first member's position on SHELF is where the merged
       series card appears in DISPLAY_SHELF. */
   books: Book['key'][];
+  /** Optional questions and answers for the series page, shown above the
+      footer and given to search engines as FAQ structured data. */
+  faq?: { q: string; a: string }[];
   /** For a series published one volume at a time: how many volumes are
       planned so far. Adds "Book N coming" to the count badge. Omit for a
       series that is complete. */
@@ -239,6 +242,12 @@ export const seriesShortBadge = (series: BookSeries): string =>
 export const SERIES: BookSeries[] = [
   {
     key: 'heartHealthLibrary',
+    faq: [
+      { q: "Do I need both books?", a: "Not always. The Complete Heart Health Log Book is the full record for home; the Pocket Companion is the slim book that goes to appointments. Many people start with the log book and add the pocket book once they find themselves carrying notes to the doctor." },
+      { q: "Do they give medical advice?", a: "No. Neither book contains medical guidance, target ranges, dosages or warning signs. Every number is filled in by you, from what your own care team has told you." },
+      { q: "Are they large print?", a: "Yes, both books are large print throughout." },
+      { q: "Can I buy them as printables?", a: "Yes. Both are on Etsy as instant downloads, and both are on Amazon as paperbacks. Each book’s page links to both." },
+    ],
     slug: 'heart-health-library',
     productHref: '/books/heart-health-library/',
     category: 'Log Book',
@@ -266,6 +275,12 @@ Used together, they cover the whole territory: nothing falls through the gap bet
     // the Leia's Adventures series" — keep `title` below in step with it.
     // Move Grade 1 into `books` when it has a real record.
     key: 'leiasAdventures',
+    faq: [
+      { q: "Which book should we start with?", a: "For ages 4 to 8 and pure fun, start with Super Leia to the Rescue!, the coloring and activity book. For ages 4 to 6 and early learning, start with Leia’s Learning Adventures: Kindergarten. The same dog leads both, so they work well together." },
+      { q: "Is Leia a real dog?", a: "Yes. Leia is our own fluffy white dog, and every book starts from photographs of her." },
+      { q: "When is Grade 1 coming?", a: "It is in the works now, with the same map and friends, bigger numbers and first words to read. We will announce it on our social channels and the new-release list when it is ready." },
+      { q: "Are there free extras?", a: "Yes. Each book has a free bonus on its own page: a color pack for Super Leia, and printables for the Kindergarten workbook. There are also free animated Story Time videos starring Leia." },
+    ],
     slug: 'leias-adventures',
     productHref: '/books/leias-adventures/',
     category: 'Coloring & Activity Book',
@@ -294,6 +309,16 @@ Grade 1 is next: the same map and the same friends, with bigger numbers, first w
 export const BOOKS: Book[] = [
   {
     key: 'leia',
+    faq: [
+      { q: "What age is it for?", a: "Ages 4 to 8. The coloring pages run from simplest to most detailed, so a four-year-old can start at the front while an older child moves on to the mazes, word searches and crosswords." },
+      { q: "Is Leia a real dog?", a: "Yes. Leia is our own dog, part Samoyed and part Border Collie, and every page started from a photograph of her. There is a photo of the real Leia on page 1, and more in the free bonus color pack." },
+      { q: "Is it just a coloring book?", a: "No. Alongside 30 coloring pages there are 40 big-print story pages, mazes, word searches, crosswords, dot-to-dots, word scrambles and drawing prompts, with counting, letter tracing and simple sums worked into the activities. A full answer key is at the back." },
+      { q: "Are the pages in color?", a: "The book is black and white, with thick, clear outlines made for crayons, markers or colored pencils. The free bonus color pack has a full-color reference image for every coloring page, so a child can see one way to color it." },
+      { q: "Should I get the paperback or the printable PDF?", a: "The paperback comes from Amazon and is delivered. The printable PDF comes from Etsy as an instant download in US Letter and A4 sizes, so you can print it at home tonight, for example for a trip or a rainy afternoon." },
+      { q: "Does it make a good gift?", a: "Yes, for a child who loves dogs. There is a certificate to color and a keepsake page at the back, and the printable version is ready the moment you buy it if the gift is last-minute." },
+      { q: "What is the free bonus color pack?", a: "Full-color reference images for all 30 coloring pages, real photos of Leia, the complete answer key and a note from the author. Add your email on this page and the download link is sent right away." },
+      { q: "What comes after this book?", a: "Leia’s Learning Adventures: Kindergarten, a 110-page workbook for ages 4 to 6 where Leia and three friends lead a child through letters, sounds, numbers, shapes and colors. Grade 1 is next." },
+    ],
     storyTime: true,
     isbn: '9798194994618',
     slug: 'leia-coloring-book',
@@ -372,6 +397,16 @@ export const BOOKS: Book[] = [
     // (no sign-up), same pattern as the Renovation book. That URL is
     // printed: never change it.
     key: 'leiaKindergarten',
+    faq: [
+      { q: "What will my child practise?", a: "All 26 letters traced in the order schools usually teach them, beginning and ending sounds and rhymes, numbers 0 to 20 with ten-frames, counting and first adding, shapes, colors, and mazes, sorting games, patterns and puzzles that pull it all together." },
+      { q: "Is it the right level for my child?", a: "It is written for ages 4 to 6: the year before kindergarten and the kindergarten year itself. It starts gently in each land, so a child who is just beginning can follow along, and the puzzles at the end of each land stretch a child who is ready." },
+      { q: "Can my child do it on their own?", a: "Many pages, like the mazes, sorting games and tracing, are designed so a child can work them out alone. A child who is not reading yet will need a grown-up to read the short instructions on each page at first." },
+      { q: "How long will it last?", a: "There are 95 activity pages across seven lands. At a page or two a day it lasts several months, and the free Adventure Tracker lets a child color a paw for every page they finish." },
+      { q: "Is there an answer key?", a: "Yes, there is an answer key for grown-ups at the back, and a certificate for the child at the end." },
+      { q: "Can we use it for homeschool?", a: "Yes. It works well as an at-home or homeschool workbook for early literacy and numeracy. It is not tied to any one school curriculum." },
+      { q: "Paperback or printable PDF?", a: "The paperback is delivered by Amazon. The printable PDF is an instant download from Etsy in US Letter and A4 sizes. Both are black and white, made for crayons and pencils." },
+      { q: "Are the free printables really free?", a: "Yes. The Adventure Tracker, an “I Can Write My Name” page, a big coloring page of Leia and her friends, and a spare certificate are a direct download on this page, with no sign-up." },
+    ],
     storyTime: true,
     theme: 'sun',
     related: {
@@ -480,6 +515,15 @@ export const BOOKS: Book[] = [
     // (FTF_Vol1_KDP_Publishing_Kit.md) so the site and the listing can't
     // drift apart, same rule as every other title here.
     key: 'familyTableFavorites',
+    faq: [
+      { q: "What kind of recipes are in it?", a: "72 Kerala and East-West family recipes in 15 sections, from breakfast to sweets: dishes like Sunday chicken stew and layered biriyani alongside baked pasta, banana bread and caramel pudding, all cooked in North American kitchens." },
+      { q: "Is it good for someone new to Kerala cooking?", a: "Yes. Every recipe has clear measurements, servings, cook times and numbered steps, with cook’s notes on what to watch for and what to swap. A glossary explains each ingredient that may be unfamiliar." },
+      { q: "Are there photos?", a: "There are 22 full-page color photos, and every recipe is illustrated, so you know what you are aiming for." },
+      { q: "Which edition should I choose?", a: "There are four: a Kindle eBook, an instant-download PDF from Etsy (which includes an 8-page keepsake bonus), a paperback, and a hardcover Premium Gift Edition with premium color printing. The editions list on this page links to each." },
+      { q: "Does it make a good gift?", a: "It is made to be one. The hardcover Premium Gift Edition is the one to wrap, and keepsake pages at the back let the family write in their own recipes and notes to hand down." },
+      { q: "Are there more volumes?", a: "Yes. This is Volume One of three." },
+      { q: "Can I see the recipes being cooked?", a: "We are cooking recipes from the book step by step on our YouTube channel. The link is further down this page." },
+    ],
     theme: 'spice',
     slug: 'family-table-favorites-vol1',
     productHref: '/books/family-table-favorites-vol1/',
@@ -695,6 +739,10 @@ export const BOOKS: Book[] = [
         a: 'No. It is built for a landlord with 1 to 6 properties. The rent tracker has room for two units per property, which suits a house with a basement apartment or a duplex.',
       },
       {
+        q: "Why a paper record book instead of an app?",
+        a: "There is no subscription, no login and nothing to update. Everything for each property sits in one book you can pick up and hand to your accountant. If you also want it on screen, the free companion spreadsheet mirrors every section.",
+      },
+      {
         q: 'Is it dated, and does it come as a paper book or a digital file?',
         a: 'It is undated, so you can start in any month. It comes as a paperback from Amazon or a printable PDF from Etsy, and there is a free spreadsheet version you can get by email to keep alongside it.',
       },
@@ -702,6 +750,16 @@ export const BOOKS: Book[] = [
   },
   {
     key: 'heartHealth',
+    faq: [
+      { q: "Who is this book for?", a: "Someone living with a heart condition that is managed rather than cured, or a family member who helps them keep track. It puts blood pressure, medicines, a blood thinner schedule, test results and surgical history in one large-print book instead of four." },
+      { q: "Does it give medical advice or target numbers?", a: "No. It contains no medical guidance, target ranges, dosages or warning signs. Every number is a blank line for you to fill in from what your own doctor, clinic or pharmacist has told you." },
+      { q: "Does it work for a blood thinner like warfarin?", a: "Yes. It has a blood thinner schedule built for a dose that changes with the day of the week, and a place to record each blood test result, so you can show your clinic exactly what was taken and when." },
+      { q: "How long does one book last?", a: "A full year: 52 weekly pages and 12 monthly reviews. It is undated, so you can start in any week." },
+      { q: "Is the print easy to read?", a: "Yes. It is large print throughout, with a whole week on one page and a plain-English glossary of 78 terms." },
+      { q: "Can a caregiver use it too?", a: "Yes. There is a page for whoever is helping you, so they can pick up where you left off on a hard day." },
+      { q: "Should I bring it to appointments?", a: "You can, but it is designed as the full record at home. Its slim companion, The Heart Health Pocket Companion, is the one made to carry to appointments and the pharmacy." },
+      { q: "Is there a digital version?", a: "Yes. There is a printable edition on Etsy, and a free companion spreadsheet with the same logs for the weeks you would rather type than write. Add your email on this page and it is sent right away." },
+    ],
     slug: 'heart-health-log-book',
     disclaimer:
       'A blank record book for organising information given to you by your own care team. Not medical advice: it contains no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
@@ -770,6 +828,15 @@ export const BOOKS: Book[] = [
     // short printed address www.logicmanse.ca/heart-pocket (a redirect in
     // public/heart-pocket/). That printed URL is fixed: never change it.
     key: 'heartHealthPocket',
+    faq: [
+      { q: "How big is it?", a: "5.5 by 8.5 inches and 48 pages, small enough for a handbag or a coat pocket." },
+      { q: "What are the medical ID and emergency cards?", a: "Four cards you fill in and cut out to keep in your wallet: Medical ID and Emergency Contact, Medications at a Glance, Medical Alert, and In Case of Emergency. Spare copies are a free download on this page whenever you need new ones." },
+      { q: "How is it different from The Complete Heart Health Log Book?", a: "The log book is the full record you keep at home. This pocket book goes with you to the appointment, the pharmacy counter or the emergency room, and holds only what someone would need to know in a hurry." },
+      { q: "Does it give medical advice?", a: "No. It contains no medical guidance, dosages, target ranges or warning signs. Every number is a blank line for you to fill in from what your own care team has told you." },
+      { q: "Will it help me at the doctor’s office?", a: "That is what it is for: a visit log for 20 appointments, 77 numbered questions to pick from, a snapshot of your last 10 readings, and your full medication list, allergies and care team in one place." },
+      { q: "Does it make a good gift?", a: "Yes, for a parent or grandparent managing their medicines. There is a gift page at the front for To, From and a personal message." },
+      { q: "Paperback or printable?", a: "The paperback is delivered by Amazon. The printable edition from Etsy is an instant download in US Letter, A4 and a tablet version." },
+    ],
     theme: 'clay',
     related: {
       slug: 'heart-health-log-book',
@@ -843,6 +910,15 @@ export const BOOKS: Book[] = [
     // so qrHref is this page's #companion section rather than a separate
     // reader-only page. That URL is printed on the cover: never change it.
     key: 'renovationLog',
+    faq: [
+      { q: "Who is this book for?", a: "A landlord or small-scale investor running renovation and repair jobs across more than one property. It holds up to 4 properties, with room for five projects each." },
+      { q: "How is it different from the Rental Property Record Book?", a: "The Rental Property Record Book covers the day-to-day side: rent, tenants, leases and a year-end summary. This book covers the projects: contractor quotes, permits, budgets, materials and before-and-after photos. Many landlords use both." },
+      { q: "Will it help me choose a contractor?", a: "Yes. There is a side-by-side quote comparison, so the cheapest quote is never the only thing you look at, plus a contractor performance review and a directory across 24 trades, so the next hire has a paper trail." },
+      { q: "Does it help with taxes?", a: "It keeps the records your accountant will ask for: a capital improvements log, budget against actual spend, and receipts organised by property and project. It includes a short guide to the difference between a repair and a capital improvement, but your accountant decides how each cost is treated." },
+      { q: "What if a job goes over budget?", a: "The budget-versus-actual table has a column for why each line moved, so a year later you still know why the bathroom cost more than planned." },
+      { q: "Why a paper record book instead of an app?", a: "There is no subscription and nothing to log in to, and it is easy to hand to a contractor, a property manager or your accountant. If you also want it on screen, the free 18-tab tracker spreadsheet mirrors the tables in the book." },
+      { q: "Paperback or printable?", a: "The paperback is delivered by Amazon. The printable PDF is an instant download from Etsy in US Letter and A4 sizes." },
+    ],
     related: {
       slug: 'rental-property-record-book',
       eyebrow: 'Pairs well with',

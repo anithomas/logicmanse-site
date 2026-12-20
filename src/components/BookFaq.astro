@@ -1,0 +1,38 @@
+---
+// "Common Questions" block for a book or series page. The questions come
+// from the `faq` list on the book or series in src/data/books.ts. The last
+// line always sends anyone whose question isn't answered to the site-wide
+// FAQ page and the contact form, so no question is a dead end.
+// The matching FAQ structured data (for search engines and AI assistants)
+// is built by faqJsonLd() below and added by the page's layout.
+interface Props {
+  faq: { q: string; a: string }[];
+  heading?: string;
+}
+const { faq, heading = 'Common Questions' } = Astro.props;
+---
+
+<section id="questions" class="bg-white border-t border-slate-200 scroll-mt-20">
+  <div class="max-w-3xl mx-auto px-6 py-16">
+    <h2 class="fade-in-up text-2xl md:text-3xl font-serif font-bold text-navy text-center mb-8">{heading}</h2>
+    <div class="space-y-3">
+      {faq.map((f, i) => (
+        <details class="group rounded-xl border border-slate-200 bg-white px-5 py-4" open={i === 0}>
+          <summary class="cursor-pointer list-none flex items-start justify-between gap-4 font-semibold text-navy">
+            <h3 class="text-base">{f.q}</h3>
+            <span class="shrink-0 text-forest transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-3 text-slate-600 leading-relaxed">{f.a}</p>
+        </details>
+      ))}
+    </div>
+    <div class="mt-8 rounded-xl bg-slate-50 border border-slate-200 px-5 py-5 text-center">
+      <p class="font-semibold text-navy mb-1">Didn’t find your answer?</p>
+      <p class="text-slate-600 text-sm">
+        See <a href="/faq/" class="text-forest underline">all our questions</a>, or
+        <a href="/contact/" class="text-forest underline" data-umami-event="ask-question">ask us using the contact form</a>.
+        We reply by email.
+      </p>
+    </div>
+  </div>
+</section>
