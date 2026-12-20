@@ -95,7 +95,7 @@ def build(slug):
         th=int(im.height*tw/im.width)
         if th>1040: th=1040; tw=int(im.width*th/im.height)
         card=shadowed(im.resize((tw,th),Image.LANCZOS),pad=50)
-        tag=pill(f"FREE PAGE {i+1} OF 5",inter('ExtraBold',36),FOREST,WHITE,28,14)
+        tag=pill(f"FREE PAGE {i+1} OF {len(pages)}",inter('ExtraBold',36),FOREST,WHITE,28,14)
         lab=text_layer([(p['label'],inter('Bold',58),WHITE,960,6)])
         why=p['why'][0].upper()+p['why'][1:]
         wl=text_layer([(why,inter('Regular',38),(255,255,255,215),900,10)])
@@ -111,12 +111,12 @@ def build(slug):
         d.ellipse((0,12,56,68),fill=FOREST); d.line((14,40,25,52),fill=WHITE,width=7); d.line((25,52,44,28),fill=WHITE,width=7)
         d.text((80,10),t,font=f,fill=WHITE); bl.append(im)
     # --- cta
-    c1=text_layer([("Try 5 pages",gel(118),WHITE,1000,6),("FREE",gel(170),(120,214,160),1000,0)])
+    c1=text_layer([(f"Try {len(c['pages'])} pages",gel(118),WHITE,1000,6),("FREE",gel(170),(120,214,160),1000,0)])
     url=pill("logicmanse.ca/free-samples",inter('ExtraBold',54),WHITE,NAVY,44,30)
     c2=text_layer([("No sign-up  ·  Print tonight",inter('SemiBold',46),(255,255,255,225),1000,18),(b['cta_sub'],inter('Regular',38),(255,255,255,170),1000,0)])
     c3=text_layer([("Full book on Etsy & Amazon",inter('Bold',40),WHITE,1000,0)])
 
-    T_HOOK=2.8; T_PG=2.1; T_P0=T_HOOK; T_FULL=T_P0+5*T_PG; T_CTA=T_FULL+4.4; T_END=T_CTA+4.2
+    T_HOOK=2.8; T_PG=2.1 if len(pl)<=5 else 1.75; T_P0=T_HOOK; T_FULL=T_P0+len(pl)*T_PG; T_CTA=T_FULL+4.4; T_END=T_CTA+4.2
     N=int(T_END*FPS)
     out=f'/home/claude/shorts/out/{slug}-silent.mp4'; os.makedirs('/home/claude/shorts/out',exist_ok=True)
     ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
