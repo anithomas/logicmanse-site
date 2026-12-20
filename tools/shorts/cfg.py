@@ -3,7 +3,7 @@ BOOKS = {
    bullets=["30 coloring pages","40 big-print story pages","Mazes, word searches & dot-to-dots","Answer key + certificate"], cta_sub="Ages 4 to 8"),
  "leia-kindergarten-workbook": dict(kicker="Getting ready for kindergarten?", hook="5 FREE practice pages to print tonight", music="music",
    bullets=["All 26 letters, traced","Sounds, rhymes & phonics","Numbers 0 to 20","Shapes, colors & a certificate"], cta_sub="Ages 4 to 6"),
- "family-table-favorites-vol1": dict(kicker="Crispy Masala Dosa at home?", hook="2 full recipes FREE from our family cookbook", music="music",
+ "family-table-favorites-vol1": dict(kicker="Masala Dosa. Biriyani. Banana Bread.", hook="3 full recipes FREE from our family cookbook", music="music",
    bullets=["72 heirloom family recipes","Kerala & East-West dishes","22 full-page photos","Glossary + keepsake pages"], cta_sub="Kerala family cookbook"),
  "rental-property-record-book": dict(kicker="Landlords: rent in a shoebox?", hook="5 FREE record-book pages to try", music="pad",
    bullets=["Rent & tenant logs","Repairs & mileage","Up to 6 properties","Year-end summary for tax time"], cta_sub="For landlords with 1 to 6 properties"),

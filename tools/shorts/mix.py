@@ -2,7 +2,7 @@ import json,subprocess,sys
 from cfg import BOOKS
 for slug in sys.argv[1:]:
     tm=json.load(open(f'out/{slug}.json')); D=tm['T_END']
-    ev=[('whoosh',0.25,0.8),('sparkle',0.7,0.6)]+[('whoosh',tm['T_P0']+i*tm['T_PG'],0.9) for i in range(5)]
+    ev=[('whoosh',0.25,0.8),('sparkle',0.7,0.6)]+[('whoosh',tm['T_P0']+i*tm['T_PG'],0.9) for i in range(round((tm['T_FULL']-tm['T_P0'])/tm['T_PG']))]
     ev+=[('riser',tm['T_FULL']-1.75,0.55),('whoosh',tm['T_FULL'],0.7),('whoosh',tm['T_CTA'],0.8),('sparkle',tm['T_CTA']+0.5,0.8)]
     if BOOKS[slug]['music']=='music':
         bed=['-stream_loop','-1','-i','music.wav']; bedf=f"[0:a]atrim=0:{D},volume=0.32,afade=t=in:d=0.3,afade=t=out:st={D-1.2}:d=1.2[bed]"
