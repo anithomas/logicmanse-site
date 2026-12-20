@@ -1,0 +1,13 @@
+---
+// Loads the live catalog (prices, hidden titles, new titles) from
+// Firestore after the page is up, only on pages that carry a
+// data-catalog-* marker, so other pages never download Firebase.
+// See src/lib/catalog-client.ts.
+---
+<script>
+  if (document.querySelector('[data-catalog-price],[data-catalog-title],[data-catalog-card],[data-catalog-new]')) {
+    import('../lib/catalog-client')
+      .then((m) => m.hydrateCatalog())
+      .catch((err) => console.warn('Catalog: live prices unavailable, showing the built-in ones.', err));
+  }
+</script>

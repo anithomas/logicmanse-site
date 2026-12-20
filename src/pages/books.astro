@@ -67,7 +67,7 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
   </section>
 
   {GROUPS.map((group) => (
-    <section class="bg-white border-b border-slate-100 last:border-b-0">
+    <section class="bg-white border-b border-slate-100 last:border-b-0" data-catalog-group>
       <div class="max-w-4xl mx-auto px-6 py-16 md:py-20">
         <div class="fade-in-up mb-10">
           <span class="inline-block bg-forest/10 text-forest-dark text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full mb-3">
@@ -80,6 +80,7 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
           {group.items.map((item) => item.kind === 'book' ? (
             <a
               href={item.book.productHref}
+              data-catalog-card={item.book.key}
               class="fade-in-up grid sm:grid-cols-[auto_1fr] gap-6 items-start bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-forest/40 hover:shadow-lg transition-all duration-200"
             >
               <img
@@ -95,7 +96,7 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
                     {isForSale(item.book.key) ? 'Available' : 'Coming soon'}
                   </span>
                 </div>
-                <h2 class="text-2xl font-serif font-bold text-navy mb-3">{item.book.title}</h2>
+                <h2 class="text-2xl font-serif font-bold text-navy mb-3" data-catalog-title={item.book.key}>{item.book.title}</h2>
                 <p class="text-slate-600 leading-relaxed mb-3">{item.book.description}</p>
                 <p class="text-xs uppercase tracking-wide text-slate-400 mb-4">{item.book.specs}</p>
                 <span class="inline-block text-sm font-semibold text-forest">See the book &rarr;</span>
@@ -133,6 +134,21 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
       </div>
     </section>
   ))}
+
+  <!-- New titles added from the admin page (/admin/) before they have a
+       product page of their own. Filled in by src/lib/catalog-client.ts
+       from Firestore; stays hidden when there are none, or with JS off. -->
+  <section class="bg-white border-b border-slate-100" data-catalog-new hidden>
+    <div class="max-w-4xl mx-auto px-6 py-16 md:py-20">
+      <div class="mb-10">
+        <span class="inline-block bg-forest/10 text-forest-dark text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full mb-3">
+          New on the shelf
+        </span>
+        <p class="text-slate-600 max-w-xl">Just released. Full pages for these are on the way.</p>
+      </div>
+      <div class="grid gap-8" data-catalog-new-list></div>
+    </div>
+  </section>
 
   <section class="bg-slate-50">
     <div class="max-w-3xl mx-auto px-6 py-20 text-center">

@@ -58,6 +58,7 @@ const editionGroups = editions.some((e) => e.kind)
       { label: '', items: editions.filter((e) => !e.kind) },
     ].filter((g) => g.items.length > 0)
   : [{ label: '', items: editions }];
+import CatalogLive from '../components/CatalogLive.astro';
 ---
 
 <!doctype html>
@@ -117,7 +118,7 @@ const editionGroups = editions.some((e) => e.kind)
                 <span class="edition-label">{edition.label}</span>
                 <span class="edition-format">{edition.format}</span>
               </span>
-              <span class="edition-price">{edition.href === ftfEtsy && ftfEtsyPriceText ? `${ftfEtsyPriceText} · ` : ''}Buy &rarr;</span>
+              <span class="edition-price">{edition.href === ftfEtsy && ftfEtsyPriceText && (<><span data-catalog-price="familyTableFavorites">{ftfEtsyPriceText}</span> · </>)}Buy &rarr;</span>
             </a>
           ))}
         </div>
@@ -216,5 +217,6 @@ const editionGroups = editions.some((e) => e.kind)
     }
   </style>
   <script src="https://cdn-reach.hostinger.com/js/embed.js" is:inline></script>
-</body>
+  <CatalogLive />
+  </body>
 </html>
