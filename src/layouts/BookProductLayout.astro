@@ -141,7 +141,7 @@ const faqLd = faqJsonLd(book.faq);
         {sample && (
           <p class="mt-4">
             <a href="#free-sample" class="inline-flex items-center gap-2 text-sm font-semibold text-white border border-white/40 hover:border-white rounded-lg px-4 py-2" data-umami-event="sample-jump" data-umami-event-book={book.slug}>
-              Try 5 free pages first &darr;
+              Try {sample.pages.length} free pages first &darr;
             </a>
           </p>
         )}

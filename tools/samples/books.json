@@ -291,33 +291,53 @@
   "href": "/books/family-table-favorites-vol1/",
   "cover": "family-table-favorites/cover-front.jpg",
   "source": "ftf.pdf",
-  "hook": "Five real pages from the Kerala family cookbook, including two complete recipes to cook this week: crispy Masala Dosa and banana bread.",
-  "print_tip": "Print on US Letter paper, or keep it on a tablet in the kitchen. Color printing shows the photos best.",
+  "hook": "Three complete family recipes to cook this week, each with its full-page photo: crispy Masala Dosa, Chicken Biriyani and Banana Bread. Plus a sweet peek at what else is inside.",
+  "print_tip": "Print on US Letter paper in color to see the photos at their best, or keep it on a tablet in the kitchen.",
   "pages": [
    {
-    "page": 13,
-    "label": "Breakfast Section Opener",
-    "why": "how each of the 15 sections begins."
+    "page": 14,
+    "label": "Photo: Masala Dosa",
+    "why": "the full-page photo that opens the dish."
    },
    {
     "page": 15,
     "label": "Masala Dosa (page 1)",
-    "why": "ingredients, servings, cook time and the story behind the dish."
+    "why": "ingredients, servings, cook time and the story behind it."
    },
    {
     "page": 16,
     "label": "Masala Dosa (page 2)",
-    "why": "numbered steps and cook’s notes, so you can make it start to finish."
+    "why": "numbered steps and cook's notes."
+   },
+   {
+    "page": 84,
+    "label": "Photo: Chicken Biriyani",
+    "why": "the Sunday-lunch showstopper."
+   },
+   {
+    "page": 85,
+    "label": "Chicken Biriyani (page 1)",
+    "why": "the full ingredient list, spices included."
+   },
+   {
+    "page": 86,
+    "label": "Chicken Biriyani (page 2)",
+    "why": "layering and dum steps, start to finish."
+   },
+   {
+    "page": 118,
+    "label": "Photo: Banana Bread",
+    "why": "a family favorite for the lunchbox."
    },
    {
     "page": 119,
     "label": "Banana Bread",
-    "why": "a complete one-page recipe, kept tender with yogurt."
+    "why": "a complete one-page recipe."
    },
    {
-    "page": 155,
-    "label": "Glossary of Ingredients",
-    "why": "every less-familiar ingredient explained, so a name never stops you mid-recipe."
+    "page": 130,
+    "label": "Photo: Caramel Pudding",
+    "why": "a taste of the sweets section; the recipe is in the full book."
    }
   ],
   "full_line": "158 pages, 72 heirloom recipes in 15 sections and 22 full-page color photos: Volume One of three.",

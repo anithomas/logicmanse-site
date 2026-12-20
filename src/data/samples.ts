@@ -1,7 +1,7 @@
-// The free 5-page sample for each book: a printable PDF in public/samples/.
+// The free sample for each book: a printable PDF in public/samples/.
 // Generated from the sample builder's settings (samples/gen/books.json);
 // change the pages there and rebuild, then copy the labels here.
-// Each book page shows this as its "Free 5-page sample" section, and
+// Each book page shows this as its "Free sample" section, and
 // /free-samples/ lists them all.
 
 export interface FreeSample {
@@ -15,7 +15,7 @@ export interface FreeSample {
   size: string;
   /** How to print it. */
   printTip: string;
-  /** The five book pages it contains, in order, with a preview image each. */
+  /** The book pages it contains, in order, with a preview image each. */
   pages: { label: string; why: string; image: string }[];
 }
 
@@ -107,15 +107,19 @@ export const FREE_SAMPLES: FreeSample[] = [
   {
     slug: "family-table-favorites-vol1",
     pdf: '/samples/family-table-favorites-vol1-free-sample.pdf',
-    hook: "Five real pages from the Kerala family cookbook, including two complete recipes to cook this week: crispy Masala Dosa and banana bread.",
-    size: '1.5 MB',
-    printTip: "Print on US Letter paper, or keep it on a tablet in the kitchen. Color printing shows the photos best.",
+    hook: "Three complete family recipes to cook this week, each with its full-page photo: crispy Masala Dosa, Chicken Biriyani and Banana Bread. Plus a sweet peek at what else is inside.",
+    size: '2.3 MB',
+    printTip: "Print on US Letter paper in color to see the photos at their best, or keep it on a tablet in the kitchen.",
     pages: [
-      { label: "Breakfast Section Opener", why: "How each of the 15 sections begins.", image: '/samples/family-table-favorites-vol1/page-1.jpg' },
-      { label: "Masala Dosa (page 1)", why: "Ingredients, servings, cook time and the story behind the dish.", image: '/samples/family-table-favorites-vol1/page-2.jpg' },
-      { label: "Masala Dosa (page 2)", why: "Numbered steps and cook’s notes, so you can make it start to finish.", image: '/samples/family-table-favorites-vol1/page-3.jpg' },
-      { label: "Banana Bread", why: "A complete one-page recipe, kept tender with yogurt.", image: '/samples/family-table-favorites-vol1/page-4.jpg' },
-      { label: "Glossary of Ingredients", why: "Every less-familiar ingredient explained, so a name never stops you mid-recipe.", image: '/samples/family-table-favorites-vol1/page-5.jpg' },
+      { label: "Photo: Masala Dosa", why: "The full-page photo that opens the dish.", image: '/samples/family-table-favorites-vol1/page-1.jpg' },
+      { label: "Masala Dosa (page 1)", why: "Ingredients, servings, cook time and the story behind it.", image: '/samples/family-table-favorites-vol1/page-2.jpg' },
+      { label: "Masala Dosa (page 2)", why: "Numbered steps and cook's notes.", image: '/samples/family-table-favorites-vol1/page-3.jpg' },
+      { label: "Photo: Chicken Biriyani", why: "The Sunday-lunch showstopper.", image: '/samples/family-table-favorites-vol1/page-4.jpg' },
+      { label: "Chicken Biriyani (page 1)", why: "The full ingredient list, spices included.", image: '/samples/family-table-favorites-vol1/page-5.jpg' },
+      { label: "Chicken Biriyani (page 2)", why: "Layering and dum steps, start to finish.", image: '/samples/family-table-favorites-vol1/page-6.jpg' },
+      { label: "Photo: Banana Bread", why: "A family favorite for the lunchbox.", image: '/samples/family-table-favorites-vol1/page-7.jpg' },
+      { label: "Banana Bread", why: "A complete one-page recipe.", image: '/samples/family-table-favorites-vol1/page-8.jpg' },
+      { label: "Photo: Caramel Pudding", why: "A taste of the sweets section; the recipe is in the full book.", image: '/samples/family-table-favorites-vol1/page-9.jpg' },
     ],
   },
 ];

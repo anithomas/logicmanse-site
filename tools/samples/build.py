@@ -61,14 +61,14 @@ def welcome_html(b):
     return f"""<div class="page">
   <div class="band">
     <div class="brand">LogicManse Publications</div>
-    <div class="tag">Free 5-page sample</div>
+    <div class="tag">Free {len(b["pages"])}-page sample</div>
     <h1>{b['title']}</h1>
     <div class="sub">{b['hook']}</div>
   </div>
   <div class="body">
     <img class="cover" src="{data_uri(SITE / 'public' / b['cover'])}">
     <div>
-      <h2>Your 5 sample pages</h2>
+      <h2>Your {len(b["pages"])} sample pages</h2>
       <ol>{items}</ol>
     </div>
   </div>
@@ -146,14 +146,14 @@ def build(b):
             wrapped = letter_wrap(out, last)
             del out.pages[-2]
     with pikepdf.open(ROOT / 'c.pdf') as c: out.pages.extend(c.pages)
-    out.docinfo['/Title'] = f"{b['title']} — Free 5-page sample"
+    out.docinfo['/Title'] = f"{b['title']} — Free {len(b['pages'])}-page sample"
     out.docinfo['/Author'] = '@Antz, LogicManse Publications'
     dest = OUT / f"{b['slug']}-free-sample.pdf"
     out.save(dest, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
     # Preview images for the website: the 5 book pages
     prev = OUT / b['slug']; prev.mkdir(exist_ok=True)
     doc = pdfium.PdfDocument(str(dest))
-    for i in range(1, 6):
+    for i in range(1, len(b["pages"]) + 1):
         im = doc[i].render(scale=500 / 612).to_pil().convert('RGB')
         im.save(prev / f'page-{i}.jpg', quality=82)
     doc[0].render(scale=500 / 612).to_pil().convert('RGB').save(prev / 'welcome.jpg', quality=82)
