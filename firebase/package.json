@@ -1,0 +1,15 @@
+{
+  "name": "logicmanse-site-firebase",
+  "private": true,
+  "type": "module",
+  "description": "Firestore security rules for the admin page, and their tests. Kept apart from the site's own package.json so the deploy build never installs these tools.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-logicmanse \"node --test test/rules.test.js\"",
+    "deploy:rules": "firebase deploy --only firestore:rules --project logicmanse-site"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0",
+    "firebase-tools": "^14.27.0"
+  }
+}

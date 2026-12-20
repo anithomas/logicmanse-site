@@ -353,7 +353,7 @@ const faqJsonLd = book.faq?.length
                       <span class="block font-serif font-bold text-navy">{edition.label}</span>
                       <span class="block text-xs text-slate-500 mt-0.5">{edition.format}</span>
                     </span>
-                    <span class="shrink-0 text-sm font-semibold text-forest">{edition.href === etsy && etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice) ? `${etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice)} · ` : ''}Buy &rarr;</span>
+                    <span class="shrink-0 text-sm font-semibold text-forest">{edition.href === etsy && etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice) && (<><span data-catalog-price={book.key}>{etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice)}</span> · </>)}Buy &rarr;</span>
                   </a>
                 ))}
               </div>
@@ -564,7 +564,7 @@ const faqJsonLd = book.faq?.length
         {etsy && (
           <a href={etsy} rel="noopener" tabindex="-1" data-umami-event="buy-click" data-umami-event-store="etsy" data-umami-event-book={book.key} data-umami-event-where="sticky-bar"
             class={`text-center rounded-lg px-3 py-2.5 bg-forest text-white text-sm font-bold ${stickyAmazon ? '' : 'col-span-2'}`}
-          >{etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice) ? `Etsy PDF · ${etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice)}` : 'Digital · Etsy'}</a>
+          >{etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice) ? (<>Etsy PDF · <span data-catalog-price={book.key}>{etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice)}</span></>) : 'Digital · Etsy'}</a>
         )}
         {stickyAmazon && (
           <a href={stickyAmazon} rel="noopener" tabindex="-1" data-umami-event="buy-click" data-umami-event-store="amazon" data-umami-event-book={book.key} data-umami-event-where="sticky-bar" data-amazon-ca={stickyAmazonCa || undefined}
