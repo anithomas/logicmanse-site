@@ -180,6 +180,11 @@ export interface Book {
   isbn?: string;
   /** Optional pull-quote for the product page. */
   story?: { quote: string; body: string };
+  /** Optional questions and answers shown near the end of the product page,
+      and given to search engines and AI assistants as FAQ structured data.
+      Keep every answer factual: no tax or legal advice, point to an
+      accountant where it matters. */
+  faq?: { q: string; a: string }[];
 }
 
 /** A set of titles sold and marketed together, with a single landing
@@ -668,6 +673,32 @@ export const BOOKS: Book[] = [
       body:
         'No IRS Schedule E line numbers anywhere in it. One competing title got called out in a UK review for being "too American" — this one stays usable for a landlord in any country.',
     },
+    faq: [
+      {
+        q: 'What records should a landlord keep for each rental property?',
+        a: 'Rent received for each unit and month, the lease and tenant details, security deposits, every repair and maintenance job with its receipt, contractor contacts, mileage for trips to the property, and your income and expenses by category. The book has a section for each of these.',
+      },
+      {
+        q: 'What will I need for my rental property at tax time?',
+        a: 'Usually your total rental income and your expenses by category for the year, with the receipts behind them. The book’s annual summary brings each property’s totals onto one page you can hand to your accountant or use with your tax software. What you can deduct depends on where you live, so check with your accountant.',
+      },
+      {
+        q: 'Does it work in Canada and the US?',
+        a: 'Yes. It uses plain expense categories rather than one country’s form, so the totals carry over to whichever return you file, such as the T776 in Canada or Schedule E in the US. Your accountant decides which line each total goes on.',
+      },
+      {
+        q: 'How long should I keep rental property records?',
+        a: 'It depends on your country. In Canada the CRA generally asks you to keep records for six years after the tax year they relate to; in the US the IRS generally asks for at least three years, and longer in some cases. Your accountant can tell you what applies to you.',
+      },
+      {
+        q: 'Is it for property managers?',
+        a: 'No. It is built for a landlord with 1 to 6 properties. The rent tracker has room for two units per property, which suits a house with a basement apartment or a duplex.',
+      },
+      {
+        q: 'Is it dated, and does it come as a paper book or a digital file?',
+        a: 'It is undated, so you can start in any month. It comes as a paperback from Amazon or a printable PDF from Etsy, and there is a free spreadsheet version you can get by email to keep alongside it.',
+      },
+    ],
   },
   {
     key: 'heartHealth',

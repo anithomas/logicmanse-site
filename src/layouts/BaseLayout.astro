@@ -19,7 +19,7 @@ interface Props {
   /** Keep the page out of search results (a title not yet on sale). */
   noindex?: boolean;
   /** Extra structured data (schema.org) for this page, e.g. a Book. */
-  jsonLd?: Record<string, unknown>;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   /** A book's accent tint (see BookTheme). Brand chrome is never changed. */
   theme?: BookTheme;
 }
@@ -41,7 +41,7 @@ const publisher = {
   email: SITE.contactEmail,
   sameAs: SOCIAL_LINKS.filter((l) => l.label !== 'Discord' && l.href).map((l) => l.href),
 };
-const structuredData = { '@context': 'https://schema.org', '@graph': [publisher, ...(jsonLd ? [jsonLd] : [])] };
+const structuredData = { '@context': 'https://schema.org', '@graph': [publisher, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])] };
 ---
 
 <!doctype html>
