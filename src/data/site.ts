@@ -100,7 +100,7 @@ export interface StoreLinks {
 }
 
 /** The date the Etsy prices below were last checked against the shop. */
-export const ETSY_PRICES_CHECKED = '14 Dec 2026';
+export const ETSY_PRICES_CHECKED = '20 Dec 2026';
 
 /** "CA$5.99", or '' when no price is set. */
 export const etsyPriceLabel = (price: string) => (price ? `CA$${price}` : '');
@@ -115,7 +115,7 @@ export const BOOK_LINKS: Record<
     // as every other title: the page ships .com and BuyButtons swaps to .ca
     // for Canadians.
     etsy: 'https://www.etsy.com/ca/listing/4617818633/kindergarten-workbook-pdf-printable',
-    etsyPrice: '5.99',
+    etsyPrice: '3.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HRZ5SG8L',
       ca: 'https://www.amazon.ca/dp/B0HRZ5SG8L',
@@ -128,7 +128,7 @@ export const BOOK_LINKS: Record<
     // Etsy digital edition (Letter + A4 booklet, tablet PDF, reprint sheets)
     // listed 6 Nov 2026.
     etsy: 'https://www.etsy.com/ca/listing/4611684526/medical-id-card-printable-medication',
-    etsyPrice: '4.99',
+    etsyPrice: '2.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HQR2KD77',
       ca: 'https://www.amazon.ca/dp/B0HQR2KD77',
@@ -138,7 +138,7 @@ export const BOOK_LINKS: Record<
     // Amazon paperback live (ASIN B0HN2HGKQH, published via KDP Oct 2026).
     // Etsy digital edition live Oct 2026.
     etsy: 'https://www.etsy.com/ca/listing/4600067374/renovation-and-repair-log-books',
-    etsyPrice: '6.99',
+    etsyPrice: '3.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HN2HGKQH',
       ca: 'https://www.amazon.ca/dp/B0HN2HGKQH',
@@ -154,7 +154,7 @@ export const BOOK_LINKS: Record<
     // Etsy digital PDF live 30 Sep 2026 (158pp + an 8-page
     // keepsake bonus) — see FTF_Vol1_Etsy_Listing.md.
     etsy: 'https://www.etsy.com/ca/listing/4584613661/kerala-cookbook-pdf-dig',
-    etsyPrice: '6.99',
+    etsyPrice: '3.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HL5WYX45',
       ca: 'https://www.amazon.ca/dp/B0HL5WYX45',
@@ -164,7 +164,7 @@ export const BOOK_LINKS: Record<
     // Live 09 Sep 2026. Etsy: instant-download PDF.
     // Amazon: paperback, ISBN 9798194994618, by @Antz.
     etsy: 'https://www.etsy.com/ca/listing/4569612913/super-leia-to-the-rescue-coloring',
-    etsyPrice: '5.99',
+    etsyPrice: '3.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HJDBPMQ7',
       ca: 'https://www.amazon.ca/dp/B0HJDBPMQ7',
@@ -177,7 +177,7 @@ export const BOOK_LINKS: Record<
     // same book, same "send Canadians to .ca"
     // logic as the other two titles.
     etsy: 'https://www.etsy.com/ca/listing/4570945138/rental-property-record-book-printable',
-    etsyPrice: '6.99',
+    etsyPrice: '3.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HJX4WL58',
       ca: 'https://www.amazon.ca/dp/B0HJX4WL58',
@@ -187,7 +187,7 @@ export const BOOK_LINKS: Record<
     // Live 10 Sep 2026. Etsy: the 118-page colour edition zip.
     // Amazon: paperback.
     etsy: 'https://www.etsy.com/ca/listing/4571003575/heart-health-log-book-printable-blood',
-    etsyPrice: '6.99',
+    etsyPrice: '3.99',
     amazon: {
       com: 'https://www.amazon.com/dp/B0HJ36SSN8',
       ca: 'https://www.amazon.ca/dp/B0HJ36SSN8',
