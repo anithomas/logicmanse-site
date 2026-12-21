@@ -53,6 +53,34 @@ async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<Li
   }
 }
 
+/** Weekly files the Monday run saved on the admin service (KV), by kind. */
+async function fetchFiles(user: User): Promise<Partial<Record<Kind, { snap: Snapshots[Kind]; at: Date }>>> {
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(`${LIVE_PATH}files`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      credentials: 'same-origin',
+      referrerPolicy: 'no-referrer',
+    });
+    if (!res.ok || !(res.headers.get('Content-Type') ?? '').includes('application/json')) return {};
+    const body = (await res.json()) as { files?: Record<string, { savedAt?: string }> };
+    const out: Partial<Record<Kind, { snap: Snapshots[Kind]; at: Date }>> = {};
+    for (const kind of KINDS) {
+      const f = body.files?.[kind];
+      if (!f?.savedAt) continue;
+      try {
+        out[kind] = { snap: parseSnapshot(kind, f) as Snapshots[Kind], at: new Date(f.savedAt) };
+      } catch {
+        // A file that fails the checks is ignored; Firestore's copy stays.
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 export function openDashboard(db: Firestore, currentUser: () => User | null, notify: Notify): DashboardTab {
   let view: Dashboard;
 
@@ -60,9 +88,10 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
     const user = currentUser();
     const snaps: Snapshots = {};
     const notes: Partial<Record<Kind, SourceNote>> = {};
-    const [stored, live] = await Promise.all([
+    const [stored, live, saved] = await Promise.all([
       Promise.allSettled(KINDS.map((k) => getDoc(doc(db, DASHBOARD_COLLECTION, k)))),
       user ? Promise.all(LIVE_KINDS.map((k) => fetchLive(k, user, fresh))) : Promise.resolve([] as LiveResult[]),
+      user ? fetchFiles(user) : Promise.resolve({} as Awaited<ReturnType<typeof fetchFiles>>),
     ]);
 
     let failed = 0;
@@ -79,6 +108,16 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
       notes[kind] = { live: false, at: at?.toDate?.() };
     });
     if (failed) notify('Could not read some of the saved dashboard numbers. Are the latest security rules published?', true);
+
+    // The Monday run's copy on the admin service wins when it is newer.
+    for (const kind of KINDS) {
+      const f = saved[kind];
+      if (!f) continue;
+      const at = notes[kind]?.at;
+      if (snaps[kind] && at && at >= f.at) continue;
+      (snaps as Record<Kind, unknown>)[kind] = f.snap;
+      notes[kind] = { live: false, at: f.at };
+    }
 
     const errors: string[] = [];
     for (const r of live) {

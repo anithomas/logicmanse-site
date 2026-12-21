@@ -6,7 +6,9 @@
  *   /api/dashboard/website     live numbers for its Dashboard tab
  *   /api/dashboard/freebies
  *   /api/dashboard/etsy
- *   /api/dashboard/social      YouTube, Pinterest, Facebook, Instagram (social.ts)
+ *   /api/dashboard/social      YouTube, Pinterest, Facebook, Instagram, TikTok (social.ts)
+ *   /api/dashboard/files       weekly snapshot files a scheduled run saved
+ *                              in KV (file:<kind>), for the parts no API gives
  *   POST /api/connect/<net>    starts a network's one-time sign-in
  *   /oauth/<net>/callback      where that sign-in comes back (oauth.ts)
  *
@@ -113,10 +115,40 @@ async function callback(env: Env, network: string, url: URL): Promise<Response> 
   }
 }
 
+const FILE_KINDS = ['website', 'etsy', 'freebies', 'social'] as const;
+const MAX_FILE = 200_000;
+
+/** The weekly snapshot files a scheduled run wrote straight into KV with the
+    Cloudflare API, keyed file:<kind>. Each must be a JSON object with a
+    savedAt time; the page checks every field again before using it. */
+async function files(env: Env): Promise<Response> {
+  const out: Record<string, unknown> = {};
+  for (const kind of FILE_KINDS) {
+    const raw = await env.DASH_KV.get(`file:${kind}`);
+    if (!raw || raw.length > MAX_FILE) continue;
+    try {
+      const o = JSON.parse(raw) as Record<string, unknown>;
+      if (!o || typeof o !== 'object' || Array.isArray(o)) continue;
+      const savedAt = typeof o.savedAt === 'string' && !Number.isNaN(Date.parse(o.savedAt)) ? new Date(o.savedAt).toISOString() : null;
+      if (!savedAt) continue;
+      out[kind] = { ...o, kind, savedAt };
+    } catch {
+      // A broken file is skipped; the dashboard keeps its last good copy.
+    }
+  }
+  return json({ files: out });
+}
+
 async function api(request: Request, env: Env, url: URL): Promise<Response> {
   const c = /^\/api\/connect\/([a-z]+)$/.exec(url.pathname);
   if (c) return connect(request, env, c[1]);
   const m = /^\/api\/dashboard\/([a-z]+)$/.exec(url.pathname);
+  if (m?.[1] === 'files') {
+    if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
+    return (await admin(request, env)) ?? files(env);
+  }
   if (!m || !(m[1] in SOURCES)) return json({ error: 'Not found.' }, 404);
   if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
   const origin = request.headers.get('Origin');

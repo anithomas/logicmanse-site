@@ -693,3 +693,19 @@ test('Connect Etsy: PKCE check code, tokens and the shop ID kept, nothing typed 
   const body = (await stats.json()) as { totals: { metric: string; value: number }[] };
   assert.deepEqual(body.totals, [{ metric: 'Orders', value: 1 }, { metric: 'Revenue (CA$)', value: 5 }]);
 });
+
+test('files: weekly snapshots saved in KV are served to the admin only, broken ones skipped', async () => {
+  const e = env();
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('file:etsy', JSON.stringify({ kind: 'etsy', savedAt: '2026-12-22T12:12:00Z', meta: [], totals: [{ metric: 'Shop visits', value: 40 }], daily: [], listings: [] }));
+  kv.m.set('file:website', '{not json');
+  kv.m.set('file:freebies', JSON.stringify({ items: [] }));
+  assert.equal((await get(e, '/api/dashboard/files')).status, 401, 'needs the admin sign-in');
+  assert.equal((await get(e, '/api/dashboard/files', await token({ sub: 'stranger' }))).status, 403);
+  const res = await get(e, '/api/dashboard/files', await token());
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as { files: Record<string, { savedAt: string; totals: unknown[] }> };
+  assert.deepEqual(Object.keys(body.files), ['etsy']);
+  assert.equal(body.files.etsy.savedAt, '2026-12-22T12:12:00.000Z');
+  assert.deepEqual(body.files.etsy.totals, [{ metric: 'Shop visits', value: 40 }]);
+});
