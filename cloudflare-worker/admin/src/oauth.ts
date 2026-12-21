@@ -93,6 +93,7 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
   //    portfolio without listing it above; the grant names it by ID.
   const ids = new Set<string>(env.FACEBOOK_PAGE_ID ? [env.FACEBOOK_PAGE_ID] : []);
   let granted: string[] = [];
+  let pageError = '';
   if (!list.length || (env.FACEBOOK_PAGE_ID && !list.some((p) => p.id === env.FACEBOOK_PAGE_ID))) {
     const dbg = new URL(`${GRAPH}/debug_token`);
     dbg.searchParams.set('input_token', long.access_token);
@@ -104,8 +105,19 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
     }
     for (const id of ids) {
       if (list.some((p) => p.id === id) || !/^\d{5,25}$/.test(id)) continue;
-      const one = await fetch(`${GRAPH}/${id}?fields=id,name,access_token`, user).then((r) => (r.ok ? r.json() : null)).catch(() => null) as PageRow | null;
+      const r = await fetch(`${GRAPH}/${id}?fields=id,name,access_token`, user).catch(() => null);
+      if (!r) continue;
+      if (!r.ok) {
+        pageError = `${r.status}${await why(r)}`;
+        continue;
+      }
+      const one = (await r.json()) as PageRow;
       if (one?.access_token) list.push({ id: String(one.id), name: one.name, access_token: one.access_token });
+      else pageError = 'Facebook gave the Page without a token for it';
+    }
+    const me = await fetch(`${GRAPH}/me?fields=id`, user).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { id?: string } | null;
+    if (me?.id && env.FACEBOOK_PAGE_ID && me.id === env.FACEBOOK_PAGE_ID) {
+      throw new OAuthError("You were signed in to Facebook as the LogicManse Page itself. On facebook.com, switch back to your own profile (your picture at the top right, then your name), then press Connect again.");
     }
   }
 
@@ -114,7 +126,7 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
     throw new OAuthError(
       list.length
         ? `The sign-in can see ${list.length} Facebook Pages (${list.map((p) => p.name || p.id).join(', ')}); set FACEBOOK_PAGE_ID to the LogicManse one and connect again.`
-        : `The sign-in gave no Facebook Page${ids.size ? ` (tried Page ${[...ids].join(', ')})` : ''}. Permissions Facebook granted: ${granted.length ? granted.join(', ') : 'none listed'}. Connect again and tick your LogicManse Page on Facebook's screen.`,
+        : `The sign-in gave no Facebook Page${ids.size ? ` (tried Page ${[...ids].join(', ')})` : ''}. ${pageError ? ` Asking for that Page answered ${pageError}.` : ''} Permissions Facebook granted: ${granted.length ? granted.join(', ') : 'none listed'}. Connect again and tick your LogicManse Page on Facebook's screen.`,
     );
   }
   await env.DASH_KV.put('meta:page_id', page.id);
