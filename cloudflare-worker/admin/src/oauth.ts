@@ -20,6 +20,8 @@ export type OAuthEnv = {
   FACEBOOK_PAGE_ID?: string;
   TIKTOK_CLIENT_KEY?: string;
   TIKTOK_CLIENT_SECRET?: string;
+  ETSY_API_KEY?: string;
+  ETSY_SHARED_SECRET?: string;
 };
 
 type Provider = {
@@ -36,7 +38,9 @@ type Provider = {
   /** Extra consent-page parameters, if any. */
   extra?(env: OAuthEnv, url: URL): void;
   /** A network-specific code exchange that keeps what it needs itself. */
-  finish?(env: OAuthEnv, code: string): Promise<void>;
+  finish?(env: OAuthEnv, code: string, verifier?: string): Promise<void>;
+  /** Etsy requires PKCE: a one-use verifier kept with the state. */
+  pkce?: boolean;
 };
 
 export const PROVIDERS: Record<string, Provider> = {
@@ -74,7 +78,46 @@ export const PROVIDERS: Record<string, Provider> = {
     clientIdParam: 'client_key',
     credentialsInBody: true,
   },
+  etsy: {
+    label: 'Etsy',
+    authorizeUrl: 'https://www.etsy.com/oauth/connect',
+    tokenUrl: 'https://api.etsy.com/v3/public/oauth/token',
+    scope: 'transactions_r shops_r',
+    clientId: (e) => e.ETSY_API_KEY,
+    clientSecret: (e) => e.ETSY_SHARED_SECRET,
+    pkce: true,
+    finish: etsyFinish,
+  },
 };
+
+const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** Etsy's sign-in: the code and the PKCE verifier become an hour-long access
+    token and a 90-day refresh token (kept under the keys etsy.ts reads), and
+    the shop's ID is looked up and kept so nothing has to be typed in. */
+async function etsyFinish(env: OAuthEnv, code: string, verifier?: string): Promise<void> {
+  if (!verifier) throw new OAuthError('This Etsy sign-in is missing its check code. Start it again from the studio.');
+  const res = await fetch('https://api.etsy.com/v3/public/oauth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', client_id: env.ETSY_API_KEY!, redirect_uri: redirectUri(env, 'etsy'), code, code_verifier: verifier }),
+  });
+  if (!res.ok) throw new OAuthError(`Etsy sign-in answered ${res.status}${await why(res)}.`);
+  const t = (await res.json()) as TokenAnswer;
+  if (!t.access_token || !t.refresh_token) throw new OAuthError('The Etsy sign-in gave no access.');
+  const userId = t.access_token.split('.')[0];
+  if (!/^\d+$/.test(userId)) throw new OAuthError('Etsy gave an access token in an unexpected form.');
+  const shopRes = await fetch(`https://openapi.etsy.com/v3/application/users/${userId}/shops`, {
+    headers: { 'x-api-key': `${env.ETSY_API_KEY}:${env.ETSY_SHARED_SECRET}`, Authorization: `Bearer ${t.access_token}` },
+  });
+  if (!shopRes.ok) throw new OAuthError(`Etsy shop lookup answered ${shopRes.status}${await why(shopRes)}.`);
+  const shop = (await shopRes.json()) as { shop_id?: number; results?: { shop_id?: number }[] };
+  const shopId = shop.shop_id ?? shop.results?.[0]?.shop_id;
+  if (!shopId) throw new OAuthError('This Etsy account has no shop.');
+  await env.DASH_KV.put('etsy:shop_id', String(shopId));
+  await env.DASH_KV.put(kvRefresh('etsy'), t.refresh_token);
+  await env.DASH_KV.put(kvAccess('etsy'), t.access_token, { expirationTtl: Math.max(60, (t.expires_in ?? 3600) - 300) });
+}
 
 export const GRAPH = 'https://graph.facebook.com/v25.0';
 
@@ -188,13 +231,19 @@ export async function startConnect(env: OAuthEnv, network: string): Promise<stri
   const p = configured(env, network);
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   const state = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-  await env.DASH_KV.put(kvState(state), network, { expirationTtl: STATE_SECONDS });
+  const verifier = p.pkce ? b64url(crypto.getRandomValues(new Uint8Array(32))) : '';
+  await env.DASH_KV.put(kvState(state), verifier ? `${network}|${verifier}` : network, { expirationTtl: STATE_SECONDS });
   const url = new URL(p.authorizeUrl);
   url.searchParams.set(p.clientIdParam ?? 'client_id', p.clientId(env)!);
   url.searchParams.set('redirect_uri', redirectUri(env, network));
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('scope', p.scope);
   url.searchParams.set('state', state);
+  if (verifier) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    url.searchParams.set('code_challenge', b64url(digest));
+    url.searchParams.set('code_challenge_method', 'S256');
+  }
   p.extra?.(env, url);
   return url.toString();
 }
@@ -234,11 +283,11 @@ export async function finishConnect(env: OAuthEnv, network: string, url: URL): P
   const state = url.searchParams.get('state') ?? '';
   const code = url.searchParams.get('code') ?? '';
   if (!/^[a-f0-9]{64}$/.test(state)) throw new OAuthError('This sign-in link is not valid.');
-  const owner = await env.DASH_KV.get(kvState(state));
+  const [owner, verifier] = ((await env.DASH_KV.get(kvState(state))) ?? '').split('|');
   if (owner !== network) throw new OAuthError('This sign-in has expired or was already used. Start it again from the studio.');
   await env.DASH_KV.delete(kvState(state));
   if (!code) throw new OAuthError(`${p.label} sign-in was cancelled.`);
-  if (p.finish) await p.finish(env, code);
+  if (p.finish) await p.finish(env, code, verifier);
   else await keep(env, network, await tokenCall(p, env, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(env, network) }));
   return p.label;
 }

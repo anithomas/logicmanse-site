@@ -99,17 +99,17 @@ From `cloudflare-worker/admin/`:
    Read* for logicmanse.ca only. Then `npx wrangler secret put
    CF_ANALYTICS_API_TOKEN` and paste it into that prompt.
 5. **Etsy:** at etsy.com/developers/your-apps, create an app with the callback
-   URL `http://localhost:3003/callback`. Then
-   `npx wrangler secret put ETSY_API_KEY` (the keystring) and
-   `npx wrangler secret put ETSY_SHARED_SECRET`. From the repository root run
-   `uv run tools/dashboard/etsy_authorize.py`: you press Allow on Etsy's own
-   page, and the script saves the sign-in into the Worker's secrets without
-   showing it. Put the shop number it prints into `ETSY_SHOP_ID`.
+   URL `https://admin.logicmanse.ca/oauth/etsy/callback`. Save its keystring as
+   the Worker secret `ETSY_API_KEY` and its shared secret as
+   `ETSY_SHARED_SECRET` (Cloudflare dashboard → logicmanse-admin → Settings →
+   Variables and Secrets). Then press **Connect Etsy** in the Dashboard tab and
+   Allow on Etsy's page; the shop is found by itself. (The older
+   `tools/dashboard/etsy_authorize.py` route still works.)
 6. Deploy as in `docs/ADMIN_SUBDOMAIN.md`. Then open the Dashboard tab: the
    line under the buttons says which parts are live.
 
 If Etsy isn't used for 90 days its sign-in lapses; the tab then says so, and
-step 5's script fixes it. A source that fails shows a message naming it and
+pressing Connect Etsy again fixes it. A source that fails shows a message naming it and
 the dashboard keeps the file's numbers for that part.
 
 ## One-time setup

@@ -647,3 +647,49 @@ test('social: TikTok followers and recent videos, renewed token kept', async () 
   assert.equal(body.daily.find((d) => d.date === today)!.tiktokFollowers, 42);
   assert.equal(kv.m.get('tiktok:refresh_token'), 'tt-refresh-2', 'rotated refresh token is kept');
 });
+
+test('Connect Etsy: PKCE check code, tokens and the shop ID kept, nothing typed in', async () => {
+  const e = { ...env(), ETSY_API_KEY: 'key', ETSY_SHARED_SECRET: 'secret', ETSY_SHOP_ID: '', ETSY_REFRESH_TOKEN: '' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  let challenge = '';
+  upstream['https://api.etsy.com/v3/public/oauth/token'] = async (req) => {
+    const f = new URLSearchParams(await req.text());
+    if (f.get('grant_type') === 'authorization_code') {
+      assert.equal(f.get('client_id'), 'key');
+      assert.equal(f.get('redirect_uri'), 'https://admin.logicmanse.ca/oauth/etsy/callback');
+      const v = f.get('code_verifier')!;
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+      const b = btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      assert.equal(b, challenge, 'verifier matches the challenge');
+      return Response.json({ access_token: '777.etsy-access', refresh_token: '777.etsy-refresh', expires_in: 3600 });
+    }
+    return Response.json({ access_token: '777.etsy-access-2', refresh_token: '777.etsy-refresh-2', expires_in: 3600 });
+  };
+  upstream['https://openapi.etsy.com/v3/application/users/777/shops'] = (req) => {
+    assert.equal(req.headers.get('x-api-key'), 'key:secret');
+    return Response.json({ shop_id: 456, shop_name: 'LogicMansePublications' });
+  };
+  upstream['https://openapi.etsy.com/v3/application/shops/456/receipts'] = () =>
+    Response.json({ results: [{ status: 'Paid', grandtotal: { amount: 500, divisor: 100, currency_code: 'CAD' } }] });
+  const res = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/etsy', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), e);
+  const url = new URL(((await res.json()) as { url: string }).url);
+  assert.equal(url.origin + url.pathname, 'https://www.etsy.com/oauth/connect');
+  assert.equal(url.searchParams.get('client_id'), 'key');
+  assert.equal(url.searchParams.get('scope'), 'transactions_r shops_r');
+  assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+  challenge = url.searchParams.get('code_challenge')!;
+  assert.match(challenge, /^[A-Za-z0-9_-]{43}$/);
+  const back = await get(e, `/oauth/etsy/callback?code=c&state=${url.searchParams.get('state')}`);
+  assert.equal(back.status, 200, await back.clone().text());
+  const html = await back.text();
+  assert.match(html, /Etsy is connected/);
+  assert.ok(!html.includes('etsy-access') && !html.includes('etsy-refresh'));
+  assert.equal(kv.m.get('etsy:shop_id'), '456');
+  assert.equal(kv.m.get('etsy:refresh_token'), '777.etsy-refresh');
+  const stats = await get(e, '/api/dashboard/etsy', await token());
+  assert.equal(stats.status, 200, await stats.clone().text());
+  const body = (await stats.json()) as { totals: { metric: string; value: number }[] };
+  assert.deepEqual(body.totals, [{ metric: 'Orders', value: 1 }, { metric: 'Revenue (CA$)', value: 5 }]);
+});
