@@ -1,4 +1,9 @@
-# Publisher's Studio (/admin/) — setup and security
+# Publisher's Studio — setup and security
+
+> The studio now lives at **https://admin.logicmanse.ca**, behind Cloudflare
+> Access as well (`docs/ADMIN_SUBDOMAIN.md`). Wherever this guide says
+> www.logicmanse.ca/admin/, use that address; add `admin.logicmanse.ca` to
+> Firebase's authorized domains.
 
 The studio at **www.logicmanse.ca/admin/** lets the admin change Etsy prices,
 hide or show titles on the Books page, rename them there, and add brand-new

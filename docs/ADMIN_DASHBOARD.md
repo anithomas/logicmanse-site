@@ -1,9 +1,10 @@
 # Business dashboard in the Publisher's Studio
 
 The business dashboard lives in the Publisher's Studio at
-`www.logicmanse.ca/admin/`, on the **Dashboard** tab (direct link:
-`/admin/#dashboard`). It sits behind the studio's Google sign-in and admin
-check, so only the publisher can open it. It replaces the standalone Claude
+`https://admin.logicmanse.ca`, on the **Dashboard** tab (direct link:
+`https://admin.logicmanse.ca/#dashboard`). It sits behind Cloudflare Access
+and the studio's Google sign-in and admin check, so only the publisher can
+open it (`docs/ADMIN_SUBDOMAIN.md`). It replaces the standalone Claude
 artifact "LogicManse business dashboard" and the old `/admin/dashboard` page,
 which now only forwards to the studio.
 
@@ -53,8 +54,8 @@ Keep snapshot files out of this repository (`.gitignore` already blocks
 
 ## Live numbers
 
-`cloudflare-worker/dashboard-stats/` is a small Cloudflare Worker on
-`www.logicmanse.ca/api/dashboard/*`. When the Dashboard tab opens (or on
+`cloudflare-worker/admin/` is the Cloudflare Worker that serves
+`admin.logicmanse.ca`; its `/api/dashboard/*` answers the live numbers. When the Dashboard tab opens (or on
 **Get fresh numbers**), the page asks it for live numbers and lays them over
 the last loaded file. A part the Worker can't give keeps showing the file.
 
@@ -71,8 +72,8 @@ The Worker checks the token's signature against Google's keys, the project,
 the expiry and a verified Google sign-in, then asks Firestore for
 `admins/{uid}` with that same token, which only the admin list allows. Calls
 from another website are refused. Answers are `no-store`, so no browser keeps
-them. The tests in `cloudflare-worker/dashboard-stats/test/` prove these
-refusals (`cd cloudflare-worker/dashboard-stats && npm install && npm test`).
+them. The tests in `cloudflare-worker/admin/test/` prove these
+refusals (`cd cloudflare-worker/admin && npm install && npm test`).
 
 **Keys.** They live only in the Worker's secrets, which you set yourself with
 `npx wrangler secret put`. They are never in the page, this repository or a
@@ -85,7 +86,7 @@ again. **Get fresh numbers** skips that.
 
 ### Setting up the live numbers (on your own computer)
 
-From `cloudflare-worker/dashboard-stats/`:
+From `cloudflare-worker/admin/`:
 
 1. `npm install`, then `npx wrangler login` (opens Cloudflare in your browser).
 2. `npx wrangler kv namespace create DASH_KV` and put the id it prints into
@@ -104,8 +105,8 @@ From `cloudflare-worker/dashboard-stats/`:
    `uv run tools/dashboard/etsy_authorize.py`: you press Allow on Etsy's own
    page, and the script saves the sign-in into the Worker's secrets without
    showing it. Put the shop number it prints into `ETSY_SHOP_ID`.
-6. `npx wrangler deploy`. Then open the Dashboard tab: the line under the
-   buttons says which parts are live.
+6. Deploy as in `docs/ADMIN_SUBDOMAIN.md`. Then open the Dashboard tab: the
+   line under the buttons says which parts are live.
 
 If Etsy isn't used for 90 days its sign-in lapses; the tab then says so, and
 step 5's script fixes it. A source that fails shows a message naming it and

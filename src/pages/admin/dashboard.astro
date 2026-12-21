@@ -1,19 +1,8 @@
 ---
-// The business dashboard moved into the Publisher's Studio (/admin/,
-// Dashboard tab), behind its Google sign-in and admin check. This address
-// only forwards there, so old bookmarks keep working. It holds no numbers.
+// Old address of the business dashboard. It holds no numbers: it only
+// forwards to the Dashboard tab of the studio on admin.logicmanse.ca.
+import ForwardPage from '../../components/ForwardPage.astro';
+import { ADMIN_ORIGIN } from '../../lib/admin-host';
 ---
 
-<!doctype html>
-<html lang="en-CA">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="referrer" content="no-referrer" />
-    <meta http-equiv="refresh" content="0; url=/admin/#dashboard" />
-    <title>Business Dashboard</title>
-  </head>
-  <body>
-    <p>The dashboard is now in the <a href="/admin/#dashboard">Publisher's Studio</a>.</p>
-  </body>
-</html>
+<ForwardPage to={`${ADMIN_ORIGIN}/#dashboard`} title="Business Dashboard" label="The dashboard is now at" />

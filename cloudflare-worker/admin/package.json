@@ -1,10 +1,10 @@
 {
-  "name": "logicmanse-dashboard-stats",
+  "name": "logicmanse-admin",
   "private": true,
   "version": "1.0.0",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "npm --prefix ../.. run build:admin && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "esbuild test/worker.test.ts --bundle --platform=node --format=esm --outfile=.test-build/worker.test.mjs --log-level=warning && node --test .test-build/worker.test.mjs"
   },

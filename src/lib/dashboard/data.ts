@@ -329,7 +329,7 @@ export function funnel(social: SocialView | null, snaps: Snapshots): FunnelStep[
 
 // ---------------------------------------------------------------- live numbers
 
-/** Sources the live-numbers Worker can answer (cloudflare-worker/dashboard-stats). */
+/** Sources the live-numbers Worker can answer (cloudflare-worker/admin). */
 export const LIVE_KINDS = ['website', 'freebies', 'etsy'] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 

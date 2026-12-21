@@ -23,3 +23,7 @@ node_modules/
 social.json
 *.snapshot.json
 dashboard-snapshots/
+
+# Admin bundle (built by scripts/build-admin.mjs)
+dist-admin/
+cloudflare-worker/admin/public/
