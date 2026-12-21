@@ -51,6 +51,7 @@ export const NAV_LINKS = [
   { label: 'Printing guide', href: '/printing-guide/' },
   { label: 'Contact', href: '/contact/' },
   { label: 'Privacy Policy', href: '/privacy-policy/' },
+  { label: 'Terms of Use', href: '/terms/' },
 ];
 
 export const HEADER_NAV_LINKS = [
