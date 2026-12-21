@@ -121,11 +121,14 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
     }
   }
 
-  const page = env.FACEBOOK_PAGE_ID ? list.find((p) => p.id === env.FACEBOOK_PAGE_ID) : list.length === 1 ? list[0] : undefined;
+  // FACEBOOK_PAGE_ID may hold the Page's profile number from its web address,
+  // which differs from its API ID; when the sign-in grants exactly one Page,
+  // that Page is the one.
+  const page = (env.FACEBOOK_PAGE_ID ? list.find((p) => p.id === env.FACEBOOK_PAGE_ID) : undefined) ?? (list.length === 1 ? list[0] : undefined);
   if (!page) {
     throw new OAuthError(
       list.length
-        ? `The sign-in can see ${list.length} Facebook Pages (${list.map((p) => p.name || p.id).join(', ')}); set FACEBOOK_PAGE_ID to the LogicManse one and connect again.`
+        ? `The sign-in can see ${list.length} Facebook Pages (${list.map((p) => p.name || p.id).join(', ')}); connect again and tick only the LogicManse Page on Facebook's screen.`
         : `The sign-in gave no Facebook Page${ids.size ? ` (tried Page ${[...ids].join(', ')})` : ''}. ${pageError ? ` Asking for that Page answered ${pageError}.` : ''} Permissions Facebook granted: ${granted.length ? granted.join(', ') : 'none listed'}. Connect again and tick your LogicManse Page on Facebook's screen.`,
     );
   }
