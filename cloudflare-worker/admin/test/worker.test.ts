@@ -528,3 +528,25 @@ test('Connect Facebook: Meta own reason is shown when it refuses', async () => {
   assert.match(html, /Facebook sign-in answered 400: Error validating client secret\./);
   assert.ok(!html.includes('wrong'));
 });
+
+test('Connect Facebook: a Page granted through a business portfolio is found by its ID', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  metaUpstream([]);
+  upstream['https://graph.facebook.com/v25.0/debug_token'] = (req) => {
+    assert.equal(new URL(req.url).searchParams.get('access_token'), 'meta-app|meta-secret');
+    return Response.json({ data: { granular_scopes: [{ scope: 'pages_show_list', target_ids: ['123456789'] }, { scope: 'business_management' }] } });
+  };
+  upstream['https://graph.facebook.com/v25.0/123456789'] = (req) => {
+    assert.equal(req.headers.get('Authorization'), 'Bearer long-user');
+    return Response.json({ id: '123456789', name: 'LogicManse', access_token: 'page-token' });
+  };
+  const res = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/meta', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), e);
+  const state = new URL(((await res.json()) as { url: string }).url).searchParams.get('state');
+  const back = await get(e, `/oauth/meta/callback?code=meta-code&state=${state}`);
+  assert.equal(back.status, 200, await back.clone().text());
+  assert.equal(kv.m.get('meta:page_id'), '123456789');
+  assert.equal(kv.m.get('meta:access_token'), 'page-token');
+});
