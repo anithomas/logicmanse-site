@@ -24,6 +24,13 @@ Do steps 1 to 4 **before** the first deploy. The Worker refuses everything until
 step 3's two values are in `wrangler.toml`, so the subdomain is never open,
 even for a moment.
 
+**Done Dec 21:** Zero Trust team `broad-bonus-16db` (set up Dec 20), the
+Access application `LogicManse Admin` for all of admin.logicmanse.ca (24-hour
+sign-in, the "Allow emails" policy), the KV store `logicmanse-admin-DASH_KV`,
+and the old tunnel DNS record for admin.logicmanse.ca removed. Their IDs are
+in `wrangler.toml`. Left for you: step 2 (Google), then switch the app's login
+methods to Google only (step 3), step 4, step 5's two keys.
+
 ### 1. Zero Trust team
 
 Cloudflare dashboard → **Zero Trust**. The first time, choose a team name (for
