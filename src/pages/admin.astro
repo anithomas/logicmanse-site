@@ -1,8 +1,0 @@
----
-// /admin/ on www.logicmanse.ca: the Publisher's Studio moved to its own
-// subdomain behind Cloudflare Access. This page only forwards there.
-import ForwardPage from '../components/ForwardPage.astro';
-import { ADMIN_ORIGIN } from '../lib/admin-host';
----
-
-<ForwardPage to={`${ADMIN_ORIGIN}/`} title="Publisher's Studio" label="The Publisher's Studio has moved to" />
