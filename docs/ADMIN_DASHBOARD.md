@@ -7,6 +7,9 @@ check, so only the publisher can open it. It replaces the standalone Claude
 artifact "LogicManse business dashboard" and the old `/admin/dashboard` page,
 which now only forwards to the studio.
 
+Website, Etsy orders and revenue, and free downloads can come live from
+their sources (see "Live numbers" below); the rest comes from snapshot files.
+
 It shows the same parts as the Claude dashboard: headline numbers, the
 attention-to-sales funnel, social media (share by network, impressions per
 day, followers, best posts, with a 28 / 90 day switch and a click-to-focus
@@ -48,17 +51,65 @@ snapshot, so an older snapshot never shows empty days.
 Keep snapshot files out of this repository (`.gitignore` already blocks
 `social.json`, `*.snapshot.json` and `dashboard-snapshots/`).
 
-## What it can't do that the Claude dashboard could
+## Live numbers
 
-- **Live social numbers.** In Claude, the social charts called Metricool each
-  time the page opened. A web page can't do that without putting the Metricool
-  token in the browser, so here social numbers are as fresh as the last
-  `social.json` loaded. The Cloudflare Worker scaffold in
-  `cloudflare-worker/dashboard-stats/` is the way to make them live later: it
-  would hold the token server-side and would need its own admin check before it
-  answers.
-- **Etsy shop visits and KDP royalties** were never live anywhere: Etsy has no
-  API for shop visits, and Amazon has none for royalties.
+`cloudflare-worker/dashboard-stats/` is a small Cloudflare Worker on
+`www.logicmanse.ca/api/dashboard/*`. When the Dashboard tab opens (or on
+**Get fresh numbers**), the page asks it for live numbers and lays them over
+the last loaded file. A part the Worker can't give keeps showing the file.
+
+| Part | Live from | What stays from the file |
+|---|---|---|
+| Website | Cloudflare Web Analytics, last 30 days | nothing |
+| Free downloads | Cloudflare request analytics, last 14 days (`FREEBIE_DAYS`) | nothing |
+| Etsy | Etsy API: orders and revenue, last 30 days, cancelled and fully refunded left out | shop visits, favourites, daily visits, listing views (Etsy has no API for them) |
+| Social | not live: Metricool's API needs its Advanced plan | everything |
+| KDP royalties | not live: Amazon has no API | not on the page |
+
+**Who can call it.** Every call carries the studio admin's Firebase sign-in.
+The Worker checks the token's signature against Google's keys, the project,
+the expiry and a verified Google sign-in, then asks Firestore for
+`admins/{uid}` with that same token, which only the admin list allows. Calls
+from another website are refused. Answers are `no-store`, so no browser keeps
+them. The tests in `cloudflare-worker/dashboard-stats/test/` prove these
+refusals (`cd cloudflare-worker/dashboard-stats && npm install && npm test`).
+
+**Keys.** They live only in the Worker's secrets, which you set yourself with
+`npx wrangler secret put`. They are never in the page, this repository or a
+chat. The Cloudflare token is read-only. Etsy's sign-in asks only for
+read access to orders and the shop.
+
+**Freshness.** Each source's answer is kept for 15 minutes (`CACHE_SECONDS`)
+in the Worker's KV store, so reloading the page doesn't call every source
+again. **Get fresh numbers** skips that.
+
+### Setting up the live numbers (on your own computer)
+
+From `cloudflare-worker/dashboard-stats/`:
+
+1. `npm install`, then `npx wrangler login` (opens Cloudflare in your browser).
+2. `npx wrangler kv namespace create DASH_KV` and put the id it prints into
+   `wrangler.toml` under `[[kv_namespaces]]`.
+3. In `wrangler.toml`, fill in `CF_ZONE_ID` (logicmanse.ca → Overview, right
+   sidebar) and `CF_WEB_ANALYTICS_SITE_TAG` (Analytics & Logs → Web Analytics
+   → the site → Manage site). Check `account_id` / `CF_ACCOUNT_ID`.
+4. **Cloudflare token:** My Profile → API Tokens → Create Token → Custom
+   token, with *Account › Account Analytics › Read* and *Zone › Analytics ›
+   Read* for logicmanse.ca only. Then `npx wrangler secret put
+   CF_ANALYTICS_API_TOKEN` and paste it into that prompt.
+5. **Etsy:** at etsy.com/developers/your-apps, create an app with the callback
+   URL `http://localhost:3003/callback`. Then
+   `npx wrangler secret put ETSY_API_KEY` (the keystring) and
+   `npx wrangler secret put ETSY_SHARED_SECRET`. From the repository root run
+   `uv run tools/dashboard/etsy_authorize.py`: you press Allow on Etsy's own
+   page, and the script saves the sign-in into the Worker's secrets without
+   showing it. Put the shop number it prints into `ETSY_SHOP_ID`.
+6. `npx wrangler deploy`. Then open the Dashboard tab: the line under the
+   buttons says which parts are live.
+
+If Etsy isn't used for 90 days its sign-in lapses; the tab then says so, and
+step 5's script fixes it. A source that fails shows a message naming it and
+the dashboard keeps the file's numbers for that part.
 
 ## One-time setup
 

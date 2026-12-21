@@ -262,13 +262,17 @@ function emptyRow(body: HTMLElement, cols: number) {
 
 // ---------------------------------------------------------------- the page
 
-type State = { snaps: Snapshots; updated: Partial<Record<keyof Snapshots, Date>>; days: number; focus: Network | null };
+/** Where a part's numbers came from: live from its source, or a loaded file. */
+export type SourceNote = { live: boolean; at?: Date };
+type State = { snaps: Snapshots; notes: Partial<Record<keyof Snapshots, SourceNote>>; days: number; focus: Network | null };
 
-export type Dashboard = { update(snaps: Snapshots, updated: State['updated']): void };
+export type Dashboard = { update(snaps: Snapshots, notes: State['notes']): void };
+
+type Handlers = { onLoadFiles(files: File[]): void; onRefresh(): Promise<void> };
 
 /** Wires the dashboard's controls and draws it. Call once; then update(). */
-export function mountDashboard(onLoadFiles: (files: File[]) => void): Dashboard {
-  const state: State = { snaps: {}, updated: {}, days: 28, focus: null };
+export function mountDashboard({ onLoadFiles, onRefresh }: Handlers): Dashboard {
+  const state: State = { snaps: {}, notes: {}, days: 28, focus: null };
   const root = $('dash-view');
 
   root.querySelectorAll<HTMLButtonElement>('.lm-seg button[data-days]').forEach((b) => {
@@ -285,6 +289,15 @@ export function mountDashboard(onLoadFiles: (files: File[]) => void): Dashboard 
     const files = [...(fileInput.files ?? [])];
     fileInput.value = '';
     if (files.length) onLoadFiles(files);
+  });
+  const refreshBtn = $('dash-refresh') as HTMLButtonElement;
+  refreshBtn.addEventListener('click', async () => {
+    refreshBtn.disabled = true;
+    try {
+      await onRefresh();
+    } finally {
+      refreshBtn.disabled = false;
+    }
   });
 
   const setFocus = (n: Network) => {
@@ -320,10 +333,12 @@ export function mountDashboard(onLoadFiles: (files: File[]) => void): Dashboard 
     }
 
     const fresh: string[] = [];
-    if (social) fresh.push(`Social: ${fmtDay(social.period.from)} to ${fmtDay(social.period.to)}`);
+    if (social) fresh.push(`Social: ${fmtDay(social.period.from)} to ${fmtDay(social.period.to)}, from file`);
     for (const [k, label] of [['website', 'Website'], ['etsy', 'Etsy'], ['freebies', 'Downloads']] as const) {
-      const at = state.updated[k];
-      if (at) fresh.push(`${label} loaded ${d3.timeFormat('%b %-d')(at)}`);
+      const n = state.notes[k];
+      if (!n) continue;
+      if (n.live) fresh.push(`${label}: live${n.at ? `, ${d3.timeFormat('%-I:%M %p')(n.at)}` : ''}${k === 'etsy' ? ' (orders and revenue)' : ''}`);
+      else if (n.at) fresh.push(`${label}: file from ${d3.timeFormat('%b %-d')(n.at)}`);
     }
     setText('dash-fresh', fresh.join(' · '));
 
@@ -416,9 +431,9 @@ export function mountDashboard(onLoadFiles: (files: File[]) => void): Dashboard 
   }
 
   return {
-    update(snaps, updated) {
+    update(snaps, notes) {
       state.snaps = snaps;
-      state.updated = updated;
+      state.notes = notes;
       draw();
     },
   };

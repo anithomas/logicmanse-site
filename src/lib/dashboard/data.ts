@@ -326,3 +326,26 @@ export function funnel(social: SocialView | null, snaps: Snapshots): FunnelStep[
     { step: 'Etsy orders', value: metricOf(snaps.etsy?.totals, 'Orders') },
   ];
 }
+
+// ---------------------------------------------------------------- live numbers
+
+/** Sources the live-numbers Worker can answer (cloudflare-worker/dashboard-stats). */
+export const LIVE_KINDS = ['website', 'freebies', 'etsy'] as const;
+export type LiveKind = (typeof LIVE_KINDS)[number];
+
+/** Lays live numbers over a loaded snapshot: a live total replaces the one
+    with the same name, a live list replaces the stored list only when it
+    has rows, and anything the live source can't give (Etsy shop visits,
+    favourites, the daily chart) stays from the file. */
+export function mergeLive<T extends { meta: Meta[]; totals: MetricRow[] }>(stored: T | undefined, live: T): T {
+  if (!stored) return live;
+  const out = { ...stored } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(live)) {
+    if (k === 'meta' || k === 'totals') continue;
+    if (Array.isArray(v) && v.length) out[k] = v;
+  }
+  const liveNames = new Set(live.totals.map((t) => t.metric));
+  out.totals = [...live.totals, ...stored.totals.filter((t) => !liveNames.has(t.metric))];
+  out.meta = [...live.meta, ...stored.meta.map((m) => ({ ...m, label: `${m.label} (file)` }))];
+  return out as T;
+}
