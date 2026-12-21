@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../data/site';
+
+const LAST_UPDATED = 'December 21, 2026';
+
+// Plain terms of use for the public site, matching what it does: free
+// pages and samples, links out to stores, a contact form. Not a
+// substitute for legal review.
+const sections = [
+  {
+    title: '1. Who We Are',
+    body: `These Terms of Use apply to www.logicmanse.ca, operated by ${SITE.businessName} (${SITE.registrationLine}). By using this site you agree to these terms. If you do not agree, please do not use the site.`,
+  },
+  {
+    title: '2. Using This Site',
+    body: `You may browse this site and download the free samples we offer for your own personal, non-commercial use. Please do not copy, resell or redistribute our books, printables, images or text, or use them to train or build other products, without our written permission.`,
+  },
+  {
+    title: '3. Purchases',
+    body: `Our books and printables are sold through other stores, such as Amazon and Etsy. When you buy there, that store's own terms, prices and refund policy apply, and the purchase is between you and that store.`,
+  },
+  {
+    title: '4. Our Content',
+    body: `All books, printables, images, text and logos on this site belong to ${SITE.businessName} or are used with permission. LogicManse and LogicManse Publications are our names and may not be used without our permission.`,
+  },
+  {
+    title: '5. Links to Other Sites',
+    body: `This site links to stores, social networks and other sites that we do not control. We are not responsible for their content, terms or privacy practices.`,
+  },
+  {
+    title: '6. No Warranty',
+    body: `We work to keep this site accurate and available, but it is provided "as is". Our log books and printables are organizing tools, not professional, medical, legal or financial advice.`,
+  },
+  {
+    title: '7. Limitation of Liability',
+    body: `To the extent the law allows, ${SITE.businessName} is not liable for any indirect or consequential loss arising from your use of this site or its free content.`,
+  },
+  {
+    title: '8. Privacy',
+    body: `How we handle information you send us is described in our Privacy Policy at www.logicmanse.ca/privacy-policy.`,
+  },
+  {
+    title: '9. Governing Law',
+    body: `These terms are governed by the laws of the Province of Ontario and the federal laws of Canada that apply there.`,
+  },
+  {
+    title: '10. Changes and Contact',
+    body: `We may update these terms as the site changes; the date at the top shows the latest version. Questions? Email ${SITE.contactEmail}.`,
+  },
+];
+---
+
+<BaseLayout
+  title="Terms of Use"
+  description="The terms for using www.logicmanse.ca and its free content, from LogicManse Publications."
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-4xl mx-auto px-6 py-20 text-center">
+      <h1 class="fade-in-up font-serif font-bold text-4xl md:text-5xl mb-4 text-white">Terms of Use</h1>
+      <p class="fade-in-up text-lg text-white/80 max-w-2xl mx-auto">Last updated: {LAST_UPDATED}</p>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-3xl mx-auto px-6 py-20 space-y-10">
+      {sections.map((section) => (
+        <div class="fade-in-up">
+          <h2 class="text-2xl font-serif font-bold text-navy mb-3">{section.title}</h2>
+          <p class="text-slate-600 leading-relaxed mb-3">{section.body}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
