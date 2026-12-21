@@ -27,6 +27,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore/lite';
 import { getFirebaseApp } from './firebase';
+import type { DashboardTab } from './dashboard/studio-dashboard';
 import {
   CATALOG_COLLECTION,
   CATEGORIES,
@@ -138,6 +139,7 @@ export function startStudio() {
   let user: User | null = null;
   let rows: Row[] = [];
   let idleTimer = 0;
+  let dashboard: DashboardTab | null = null;
 
   const setGate = (msg: string, bad = false) => {
     gateMsg.textContent = msg;
@@ -148,7 +150,37 @@ export function startStudio() {
     $('studio').hidden = true;
     $('gate').hidden = false;
     $('grid').replaceChildren();
+    // Take the business numbers off the page as soon as the admin leaves.
+    dashboard?.wipe();
+    showTab('shelf');
   };
+
+  // ---------- tabs: Shelf | Dashboard ----------
+
+  // The dashboard's code loads only when its tab first opens, and its
+  // numbers come from Firestore, readable by the admin alone.
+  async function openDashboardTab() {
+    if (!dashboard) {
+      const { openDashboard } = await import('./dashboard/studio-dashboard');
+      dashboard = openDashboard(db, () => user?.uid ?? null, toast);
+    }
+    await dashboard.refresh();
+  }
+
+  function showTab(tab: 'shelf' | 'dashboard') {
+    document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+    $('shelf-view').hidden = tab !== 'shelf';
+    $('dash-view').hidden = tab !== 'dashboard';
+    const hash = tab === 'dashboard' ? '#dashboard' : '';
+    if (window.location.hash !== hash) history.replaceState(null, '', `${window.location.pathname}${hash}`);
+    if (tab === 'dashboard' && user) {
+      openDashboardTab().catch(() => toast('Could not open the dashboard. Please try again.', true));
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]').forEach((b) => {
+    b.addEventListener('click', () => showTab(b.dataset.tab === 'dashboard' ? 'dashboard' : 'shelf'));
+  });
 
   const forget = () => {
     try { localStorage.removeItem(STUDIO_FLAG); } catch { /* storage blocked */ }
@@ -234,6 +266,7 @@ export function startStudio() {
     $('gate').hidden = true;
     $('studio').hidden = false;
     resetIdle();
+    if (window.location.hash === '#dashboard') showTab('dashboard');
     await load();
   });
 

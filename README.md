@@ -10,7 +10,9 @@ compiles down to plain, fast-loading HTML/CSS.
 ## Admin: prices and titles, live
 
 The private Publisher's Studio at `/admin/` changes Etsy prices, hides or
-adds titles on the Books page live, with Google sign-in only. Setup and the
+adds titles on the Books page live, with Google sign-in only. Its Dashboard tab shows
+the business numbers (Etsy, website, social, free downloads), readable by the
+admin alone: [`docs/ADMIN_DASHBOARD.md`](docs/ADMIN_DASHBOARD.md). Setup and the
 security model: [`docs/ADMIN_SETUP.md`](docs/ADMIN_SETUP.md).
 
 ## Before you edit anything

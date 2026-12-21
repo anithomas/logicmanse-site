@@ -18,3 +18,8 @@ node_modules/
 
 # Firebase emulator logs
 *-debug.log
+
+# Dashboard snapshots hold business numbers: never commit them
+social.json
+*.snapshot.json
+dashboard-snapshots/
