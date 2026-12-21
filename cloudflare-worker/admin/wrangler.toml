@@ -61,9 +61,9 @@ YOUTUBE_HANDLE = "@antz311"
 # Pinterest app ID from developers.pinterest.com (not secret; its secret is).
 PINTEREST_APP_ID = ""
 # Meta app ID (Facebook and Instagram), not secret; its secret is.
-META_APP_ID = ""
+META_APP_ID = "29831794256452809"
 # Facebook Login for Business configuration ID, if the Meta app uses one.
-META_CONFIG_ID = ""
+META_CONFIG_ID = "4568621100042588"
 # The LogicManse Facebook Page's ID (only needed if you manage several Pages).
 FACEBOOK_PAGE_ID = ""
 # Your Etsy shop's number (tools/dashboard/etsy_authorize.py prints it).
