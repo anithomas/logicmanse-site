@@ -22,6 +22,9 @@ const otherPair = (await crypto.subtle.generateKey(
   ['sign', 'verify'],
 )) as CryptoKeyPair;
 const jwk = { ...(await crypto.subtle.exportKey('jwk', keyPair.publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' };
+const accessJwk = { ...(await crypto.subtle.exportKey('jwk', otherPair.publicKey)), kid: 'a1', alg: 'RS256', use: 'sig' };
+const AUD = 'a'.repeat(64);
+const TEAM = 'logicmanse';
 
 const b64url = (b: Uint8Array | string) =>
   Buffer.from(typeof b === 'string' ? new TextEncoder().encode(b) : b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -33,6 +36,14 @@ async function token(over: Record<string, unknown> = {}, signer = keyPair.privat
     iss: `https://securetoken.google.com/${PROJECT}`, aud: PROJECT, sub: ADMIN, iat: now - 10, exp: now + 3000, auth_time: now - 10,
     email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...over,
   }));
+  const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signer, new TextEncoder().encode(`${h}.${p}`)));
+  return `${h}.${p}.${b64url(sig)}`;
+}
+
+async function accessToken(over: Record<string, unknown> = {}, signer = otherPair.privateKey) {
+  const now = Math.floor(Date.now() / 1000);
+  const h = b64url(JSON.stringify({ alg: 'RS256', kid: 'a1', typ: 'JWT' }));
+  const p = b64url(JSON.stringify({ iss: `https://${TEAM}.cloudflareaccess.com`, aud: [AUD], exp: now + 3000, nbf: now - 10, email: 'owner@example.com', ...over }));
   const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signer, new TextEncoder().encode(`${h}.${p}`)));
   return `${h}.${p}.${b64url(sig)}`;
 }
@@ -58,7 +69,10 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 
 const env = (): Env => ({
   FIREBASE_PROJECT_ID: PROJECT,
-  SITE_ORIGIN: 'https://www.logicmanse.ca',
+  ADMIN_ORIGIN: 'https://admin.logicmanse.ca',
+  ACCESS_TEAM_DOMAIN: TEAM,
+  ACCESS_AUD: AUD,
+  ASSETS: { fetch: async () => new Response('<!doctype html><p>studio</p>', { headers: { 'Content-Type': 'text/html' } }) } as unknown as Fetcher,
   SITE_HOST: 'www.logicmanse.ca',
   DOWNLOADS_HOST: 'downloads.logicmanse.ca',
   CACHE_SECONDS: '900',
@@ -75,15 +89,20 @@ const env = (): Env => ({
   DASH_KV: new FakeKV() as unknown as KVNamespace,
 });
 
-const get = async (e: Env, path: string, tok?: string, origin?: string) =>
-  worker.fetch(new Request(`https://www.logicmanse.ca${path}`, {
-    headers: { ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(origin ? { Origin: origin } : {}) },
+const get = async (e: Env, path: string, tok?: string, origin?: string, access: string | null = undefined as unknown as string) =>
+  worker.fetch(new Request(`https://admin.logicmanse.ca${path}`, {
+    headers: {
+      ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+      ...(origin ? { Origin: origin } : {}),
+      ...(access === null ? {} : { 'Cf-Access-Jwt-Assertion': access ?? (await accessToken()) }),
+    },
   }), e);
 
 beforeEach(() => {
   calls = [];
   upstream = {
     'https://www.googleapis.com/service_accounts/': () => Response.json({ keys: [jwk] }),
+    [`https://${TEAM}.cloudflareaccess.com/cdn-cgi/access/certs`]: () => Response.json({ keys: [accessJwk] }),
     'https://firestore.googleapis.com/': (req) => {
       const uid = decodeURIComponent(new URL(req.url).pathname.split('/').pop() ?? '');
       return new Response('{}', { status: uid === ADMIN ? 200 : 404 });
@@ -121,9 +140,30 @@ test('no sign-in, a stranger, or another site gets no numbers', async () => {
   upstream['https://api.cloudflare.com/'] = () => Response.json({ data: {} });
   assert.equal((await get(e, '/api/dashboard/website')).status, 401);
   assert.equal((await get(e, '/api/dashboard/website', await token({ sub: 'stranger' }))).status, 403);
-  assert.equal((await get(e, '/api/dashboard/website', await token(), 'https://evil.example')).status, 403);
+  assert.equal((await get(e, '/api/dashboard/website', await token(), 'https://www.logicmanse.ca')).status, 403);
   assert.equal((await get(e, '/api/dashboard/payroll', await token())).status, 404);
   assert.ok(!calls.some((u) => u.startsWith('https://api.cloudflare.com/')), 'no source is called before the admin check passes');
+});
+
+test('nothing is served without Cloudflare Access, the page included', async () => {
+  const e = env();
+  for (const path of ['/', '/api/dashboard/website']) {
+    assert.equal((await get(e, path, await token(), undefined, null)).status, 403, `${path} without Access`);
+    assert.equal((await get(e, path, await token(), undefined, await accessToken({ aud: ['b'.repeat(64)] }))).status, 403);
+    assert.equal((await get(e, path, await token(), undefined, await accessToken({ iss: 'https://other.cloudflareaccess.com' }))).status, 403);
+    assert.equal((await get(e, path, await token(), undefined, await accessToken({ exp: 1 }))).status, 403);
+    assert.equal((await get(e, path, await token(), undefined, await accessToken({}, keyPair.privateKey))).status, 403);
+  }
+  const page = await get(e, '/');
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get('X-Frame-Options'), 'DENY');
+  assert.match(page.headers.get('Cache-Control') ?? '', /no-store/);
+});
+
+test('until Access is set up, the Worker serves nothing', async () => {
+  const e = { ...env(), ACCESS_AUD: '' };
+  assert.equal((await get(e, '/')).status, 503);
+  assert.equal((await get(e, '/api/dashboard/etsy', await token())).status, 503);
 });
 
 // ---------- website ----------

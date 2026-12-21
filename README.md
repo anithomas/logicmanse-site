@@ -9,7 +9,8 @@ compiles down to plain, fast-loading HTML/CSS.
 
 ## Admin: prices and titles, live
 
-The private Publisher's Studio at `/admin/` changes Etsy prices, hides or
+The private Publisher's Studio at https://admin.logicmanse.ca (behind
+Cloudflare Access, see [`docs/ADMIN_SUBDOMAIN.md`](docs/ADMIN_SUBDOMAIN.md)) changes Etsy prices, hides or
 adds titles on the Books page live, with Google sign-in only. Its Dashboard tab shows
 the business numbers (Etsy, website, social, free downloads), readable by the
 admin alone: [`docs/ADMIN_DASHBOARD.md`](docs/ADMIN_DASHBOARD.md). Setup and the

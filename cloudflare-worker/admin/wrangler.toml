@@ -1,6 +1,7 @@
-# Live numbers for the business dashboard in the Publisher's Studio.
-# Setup, step by step: docs/ADMIN_DASHBOARD.md ("Live numbers").
-name = "logicmanse-dashboard-stats"
+# https://admin.logicmanse.ca: the Publisher's Studio, its Dashboard tab and
+# the dashboard's live numbers, behind Cloudflare Access (Google sign-in).
+# Setup, step by step: docs/ADMIN_SUBDOMAIN.md
+name = "logicmanse-admin"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
@@ -8,11 +9,21 @@ compatibility_date = "2026-12-01"
 # Overview (right sidebar) before the first deploy.
 account_id = "f8a9554338e2513315597fb157e05d7f"
 
-# Cloudflare sends only this path on the live domain to the Worker;
-# GitHub Pages keeps serving everything else.
+# Served only on its own subdomain. No *.workers.dev address or preview
+# address, so nothing reaches it except through Cloudflare Access.
+workers_dev = false
+preview_urls = false
 routes = [
-  { pattern = "www.logicmanse.ca/api/dashboard/*", zone_name = "logicmanse.ca" }
+  { pattern = "admin.logicmanse.ca", custom_domain = true }
 ]
+
+# The studio page, scripts and styles, built by `npm run build:admin` in the
+# repository root. Every request runs the Worker first, so the Access check
+# covers the page too, not only the numbers.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
 
 # Holds the Etsy sign-in as it renews, and each source's last answer for
 # CACHE_SECONDS. Create it once with:
@@ -24,8 +35,13 @@ id = "PUT_THE_KV_NAMESPACE_ID_HERE"
 
 # Settings that are not secret.
 [vars]
+# Cloudflare Access, from Zero Trust -> Access -> Applications -> the
+# admin.logicmanse.ca application. Team domain is the part before
+# ".cloudflareaccess.com". Until both are set, the Worker serves nothing.
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
 FIREBASE_PROJECT_ID = "logicmanse-site"
-SITE_ORIGIN = "https://www.logicmanse.ca"
+ADMIN_ORIGIN = "https://admin.logicmanse.ca"
 SITE_HOST = "www.logicmanse.ca"
 DOWNLOADS_HOST = "downloads.logicmanse.ca"
 CACHE_SECONDS = "900"

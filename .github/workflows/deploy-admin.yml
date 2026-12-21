@@ -1,0 +1,57 @@
+name: Deploy admin.logicmanse.ca
+
+# Builds the Publisher's Studio (with its Dashboard tab) and deploys the
+# logicmanse-admin Worker that serves it behind Cloudflare Access.
+# Needs the repository secret CLOUDFLARE_API_TOKEN (see docs/ADMIN_SUBDOMAIN.md);
+# without it this workflow stops at the check step and deploys nothing.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'cloudflare-worker/admin/**'
+      - 'scripts/build-admin.mjs'
+      - 'astro.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-admin.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Check the Cloudflare deploy key is set
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Repository secret CLOUDFLARE_API_TOKEN is not set; see docs/ADMIN_SUBDOMAIN.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the studio
+        run: |
+          npm ci
+          npm run build:admin
+
+      - name: Test and deploy the Worker
+        working-directory: cloudflare-worker/admin
+        run: |
+          npm ci
+          npm test
+          npx wrangler deploy

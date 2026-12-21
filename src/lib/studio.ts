@@ -28,6 +28,7 @@ import {
 } from 'firebase/firestore/lite';
 import { getFirebaseApp } from './firebase';
 import type { DashboardTab } from './dashboard/studio-dashboard';
+import { onPublicSite } from './admin-host';
 import {
   CATALOG_COLLECTION,
   CATEGORIES,
@@ -369,7 +370,7 @@ export function startStudio() {
     // Cover
     const cover =
       draft.coverUrl && PATTERNS.cover.test(draft.coverUrl)
-        ? Object.assign(h('img', { class: 'cover', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }), { src: draft.coverUrl })
+        ? Object.assign(h('img', { class: 'cover', alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }), { src: onPublicSite(draft.coverUrl) })
         : h('div', { class: 'cover blank', text: draft.title.slice(0, 1).toUpperCase() || '✦' });
 
     // Chips

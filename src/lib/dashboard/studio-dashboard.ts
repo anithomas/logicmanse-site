@@ -1,7 +1,7 @@
 // The studio's Dashboard tab: reads the business snapshots from Firestore
 // (admin-only, see firebase/firestore.rules), lays live numbers over them
-// from the dashboard Worker where it is set up (cloudflare-worker/
-// dashboard-stats), and loads new snapshot files the admin picks.
+// from the admin Worker where it is set up (cloudflare-worker/
+// admin), and loads new snapshot files the admin picks.
 // Loaded on demand, the first time the tab opens.
 import { doc, getDoc, serverTimestamp, setDoc, type Firestore, type Timestamp } from 'firebase/firestore/lite';
 import type { User } from 'firebase/auth';
@@ -35,7 +35,7 @@ async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<Li
     const res = await fetch(`${LIVE_PATH}${kind}${fresh ? '?fresh=1' : ''}`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
-      credentials: 'omit',
+      credentials: 'same-origin', // carries the Cloudflare Access session cookie
       referrerPolicy: 'no-referrer',
     });
     const type = res.headers.get('Content-Type') ?? '';

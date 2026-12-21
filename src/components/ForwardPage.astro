@@ -1,0 +1,20 @@
+---
+// A tiny page that only forwards to another address. Holds nothing else.
+interface Props { to: string; title: string; label: string }
+const { to, title, label } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="refresh" content={`0; url=${to}`} />
+    <link rel="canonical" href={to} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <p>{label} <a href={to}>{to}</a></p>
+  </body>
+</html>
