@@ -1,9 +1,8 @@
 # admin.logicmanse.ca: the studio behind Cloudflare Access
 
 The Publisher's Studio and its Dashboard tab live at
-**https://admin.logicmanse.ca**. `www.logicmanse.ca/admin/` and
-`/admin/dashboard/` only forward there, and the public site's build holds no
-studio code at all.
+**https://admin.logicmanse.ca**. The public site has no `/admin/` page and
+holds no studio code at all.
 
 ## How it's locked
 

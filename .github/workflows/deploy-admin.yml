@@ -6,9 +6,7 @@ name: Deploy admin.logicmanse.ca
 # without it this workflow stops at the check step and deploys nothing.
 on:
   push:
-    # claude/admin-subdomain: first upload of admin.logicmanse.ca before the
-    # site side is merged (www /admin keeps working until then).
-    branches: [main, claude/admin-subdomain]
+    branches: [main]
     paths:
       - 'src/**'
       - 'cloudflare-worker/admin/**'
