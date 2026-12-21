@@ -23,7 +23,7 @@ import { mountDashboard, type Dashboard, type SourceNote } from './render';
 export const DASHBOARD_COLLECTION = 'dashboard';
 const LIVE_PATH = '/api/dashboard/';
 /** The only places a Connect button may send the admin. */
-const CONSENT_PAGES = ['https://www.pinterest.com/oauth/', 'https://www.facebook.com/v25.0/dialog/oauth'];
+const CONSENT_PAGES = ['https://www.pinterest.com/oauth/', 'https://www.facebook.com/v25.0/dialog/oauth', 'https://www.tiktok.com/v2/auth/authorize/'];
 
 type Notify = (message: string, bad?: boolean) => void;
 

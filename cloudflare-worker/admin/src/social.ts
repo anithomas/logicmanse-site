@@ -13,6 +13,8 @@
 //              (post_media_view) and reactions; the linked Instagram
 //              professional account's followers and each recent post's
 //              views and total interactions. Stories aren't listed by the API.
+//   TikTok     TikTok API v2 after "Connect TikTok": followers, and each
+//              recent video's views, likes, comments and shares.
 //
 // Follower counts are also kept one row per day in KV, so the followers
 // chart fills in by itself from the day a network is connected.
@@ -290,6 +292,64 @@ export async function instagram(env: SocialEnv): Promise<Part> {
   };
 }
 
+// ---------------------------------------------------------------- TikTok
+
+const TT = 'https://open.tiktokapis.com/v2';
+
+/** TikTok answers 200 with error.code "ok" when all is well. */
+function ttCheck(body: any, label: string) {
+  const code = body?.error?.code;
+  if (code && code !== 'ok') throw new Error(`${label} answered ${clip(code, 60)}${body.error.message ? `: ${clip(body.error.message, 160)}` : ''}.`);
+  return body;
+}
+
+export async function tiktok(env: SocialEnv): Promise<Part> {
+  const token = await accessTokenFor(env, 'tiktok');
+  const auth = { Authorization: `Bearer ${token}` };
+  const u = new URL(`${TT}/user/info/`);
+  u.searchParams.set('fields', 'open_id,display_name,follower_count,video_count');
+  const user = ttCheck(await getJson(u, 'TikTok profile', { headers: auth }), 'TikTok profile')?.data?.user ?? {};
+  const followers = user.follower_count == null ? null : num(user.follower_count);
+
+  const since = Math.floor(daysAgo(WINDOW_DAYS).getTime() / 1000);
+  const posts: Post[] = [];
+  let cursor: number | undefined;
+  for (let i = 0; i < 10; i++) {
+    const l = new URL(`${TT}/video/list/`);
+    l.searchParams.set('fields', 'id,create_time,share_url,title,video_description,view_count,like_count,comment_count,share_count');
+    const page = ttCheck(
+      await getJson(l, 'TikTok videos', {
+        method: 'POST',
+        headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify(cursor ? { max_count: 20, cursor } : { max_count: 20 }),
+      }),
+      'TikTok videos',
+    )?.data ?? {};
+    let older = false;
+    for (const v of page.videos ?? []) {
+      const t = num(v.create_time);
+      if (!v.id || !t) continue;
+      if (t < since) {
+        older = true;
+        continue;
+      }
+      const share = String(v.share_url ?? '');
+      posts.push({
+        date: ymd(new Date(t * 1000)),
+        network: 'TikTok',
+        format: 'Video',
+        impressions: num(v.view_count),
+        interactions: num(v.like_count) + num(v.comment_count) + num(v.share_count),
+        link: /^https:\/\/(www\.|m\.|vm\.)?tiktok\.com\//.test(share) ? share : 'https://www.tiktok.com/',
+        text: clip(v.title || v.video_description, 300),
+      });
+    }
+    if (older || !page.has_more || !page.cursor) break;
+    cursor = num(page.cursor);
+  }
+  return { network: 'TikTok', followers, posts };
+}
+
 // ---------------------------------------------------------------- all
 
 const SOURCES: { network: Network; ready(env: SocialEnv): Promise<boolean>; run(env: SocialEnv): Promise<Part> }[] = [
@@ -297,6 +357,7 @@ const SOURCES: { network: Network; ready(env: SocialEnv): Promise<boolean>; run(
   { network: 'Pinterest', ready: async (e) => !!e.PINTEREST_APP_ID && (await isConnected(e, 'pinterest')), run: pinterest },
   { network: 'Facebook', ready: async (e) => !!e.META_APP_ID && (await isConnected(e, 'meta')), run: facebook },
   { network: 'Instagram', ready: async (e) => !!e.META_APP_ID && (await isConnected(e, 'meta')), run: instagram },
+  { network: 'TikTok', ready: async (e) => !!e.TIKTOK_CLIENT_KEY && (await isConnected(e, 'tiktok')), run: tiktok },
 ];
 
 const emptyDay = (date: string): Day => ({
