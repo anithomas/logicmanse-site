@@ -18,7 +18,7 @@ export const SITE = {
   //     Etsy shop, Pinterest. Use this everywhere else — taglines,
   //     headings, page titles, meta descriptions — so the site matches
   //     what readers already see on the books themselves.
-  businessName: 'Logicmanse Solutions Canada Inc.',
+  businessName: 'LOGICMANSE SOLUTIONS INC.',
   imprintName: 'LogicManse Publications',
   domain: 'www.logicmanse.ca',
   tagline: 'Books Made to Be Used, Not Just Read.',
