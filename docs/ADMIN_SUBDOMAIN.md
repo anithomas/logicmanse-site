@@ -49,7 +49,7 @@ Free plan; that step is yours.
    - Authorized JavaScript origins: `https://<team>.cloudflareaccess.com`
    - Authorized redirect URIs: `https://<team>.cloudflareaccess.com/cdn-cgi/access/callback`
 3. Copy the **Client ID** and **Client secret** straight into Zero Trust →
-   **Settings** → **Authentication** → **Login methods** → **Add new** →
+   **Integrations** → **Identity providers** → **Add new identity provider** →
    **Google**. Save, then press **Test** next to it.
 
 ### 3. The Access application
