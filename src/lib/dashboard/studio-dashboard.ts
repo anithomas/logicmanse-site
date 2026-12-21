@@ -11,6 +11,7 @@ import {
   MAX_JSON,
   detectKind,
   mergeLive,
+  mergeSocialLive,
   parseSnapshot,
   readStored,
   type Kind,
@@ -21,12 +22,14 @@ import { mountDashboard, type Dashboard, type SourceNote } from './render';
 
 export const DASHBOARD_COLLECTION = 'dashboard';
 const LIVE_PATH = '/api/dashboard/';
+/** The only places a Connect button may send the admin. */
+const CONSENT_PAGES = ['https://www.pinterest.com/oauth/'];
 
 type Notify = (message: string, bad?: boolean) => void;
 
 export type DashboardTab = { refresh(fresh?: boolean): Promise<void>; wipe(): void };
 
-type LiveResult = { kind: LiveKind; snap?: Snapshots[LiveKind]; at?: Date; error?: string; notSetUp?: boolean };
+type LiveResult = { kind: LiveKind; snap?: Snapshots[LiveKind]; networks?: string[]; at?: Date; error?: string; notSetUp?: boolean };
 
 /** Asks the Worker for one source's live numbers, as the signed-in admin. */
 async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<LiveResult> {
@@ -41,9 +44,10 @@ async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<Li
     const type = res.headers.get('Content-Type') ?? '';
     // Until the Worker is deployed, GitHub Pages answers this path with its 404 page.
     if (!type.includes('application/json')) return { kind, notSetUp: true };
-    const body = (await res.json()) as { error?: string; fetchedAt?: string };
+    const body = (await res.json()) as { error?: string; fetchedAt?: string; live?: unknown };
     if (!res.ok) return { kind, error: body.error || `answered ${res.status}` };
-    return { kind, snap: parseSnapshot(kind, body) as Snapshots[LiveKind], at: body.fetchedAt ? new Date(body.fetchedAt) : new Date() };
+    const networks = Array.isArray(body.live) ? body.live.filter((n): n is string => typeof n === 'string') : undefined;
+    return { kind, snap: parseSnapshot(kind, body) as Snapshots[LiveKind], networks, at: body.fetchedAt ? new Date(body.fetchedAt) : new Date() };
   } catch (err) {
     return { kind, error: (err as Error).message || 'could not be reached' };
   }
@@ -79,9 +83,10 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
     const errors: string[] = [];
     for (const r of live) {
       if (r.snap) {
-        (snaps as Record<Kind, unknown>)[r.kind] = mergeLive(snaps[r.kind] as never, r.snap as never);
+        (snaps as Record<Kind, unknown>)[r.kind] =
+          r.kind === 'social' ? mergeSocialLive(snaps.social, r.snap as never, r.networks ?? []) : mergeLive(snaps[r.kind] as never, r.snap as never);
         notes[r.kind] = { live: true, at: r.at };
-      } else if (r.error) errors.push(`${r.kind}: ${r.error}`);
+      } else if (r.error && !(r.kind === 'social' && /not connected yet/.test(r.error))) errors.push(`${r.kind}: ${r.error}`);
     }
     if (errors.length) notify(`Live numbers missing for ${errors.join('; ')}. Showing the last loaded file instead.`, true);
     view.update(snaps, notes);
@@ -116,9 +121,31 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
     await refresh();
   }
 
+  /** Sends the admin to a network's own consent page (see oauth.ts in the Worker). */
+  async function connect(network: string) {
+    const user = currentUser();
+    if (!user) return;
+    try {
+      const res = await fetch(`/api/connect/${encodeURIComponent(network)}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+        cache: 'no-store',
+        credentials: 'same-origin',
+        referrerPolicy: 'no-referrer',
+      });
+      const body = (await res.json()) as { url?: string; error?: string };
+      const url = body.url ?? '';
+      if (!res.ok || !CONSENT_PAGES.some((p) => url.startsWith(p))) throw new Error(body.error || `answered ${res.status}`);
+      window.location.assign(url);
+    } catch (err) {
+      notify(`Could not start the ${network} sign-in: ${(err as Error).message}`, true);
+    }
+  }
+
   view = mountDashboard({
     onLoadFiles: (files) => void loadFiles(files),
     onRefresh: () => refresh(true),
+    onConnect: (network) => void connect(network),
   });
   return { refresh, wipe: () => view.update({}, {}) };
 }

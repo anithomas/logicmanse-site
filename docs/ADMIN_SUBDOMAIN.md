@@ -100,3 +100,39 @@ login && npm run deploy`.
 Open https://admin.logicmanse.ca in a private window. Cloudflare's Google page
 should appear first; after it, the studio's own sign-in. Try once with a
 Google account that is not on the list: Cloudflare should refuse it.
+
+## Live social numbers
+
+Each network is connected on its own; the dashboard keeps the weekly social
+file's numbers for any network that isn't connected yet. Keys go only into
+the Worker's secrets (Cloudflare → Workers & Pages → `logicmanse-admin` →
+Settings → Variables and Secrets → Add → type *Secret*).
+
+### YouTube (subscribers, recent videos' views, likes and comments)
+
+1. Google Cloud Console (the `logicmanse-site` project) → **APIs & Services**
+   → **Library** → **YouTube Data API v3** → **Enable**.
+2. **Credentials** → **Create credentials** → **API key**. Edit the key:
+   *API restrictions* → **Restrict key** → only **YouTube Data API v3**. Save.
+3. Add it to the Worker as the secret **`YOUTUBE_API_KEY`**.
+
+The channel is read by its handle, `YOUTUBE_HANDLE` in `wrangler.toml`. The
+daily views chart still comes from the file (that needs YouTube Analytics).
+
+### Pinterest (followers, daily outbound clicks, recent pins' impressions)
+
+1. https://developers.pinterest.com/apps/ → **Connect app** (needs your
+   Pinterest business account). Redirect URI:
+   `https://admin.logicmanse.ca/oauth/pinterest/callback`.
+2. Ask for **Trial access** if Pinterest offers it; reading your own account
+   works with it.
+3. Put the **App ID** in `PINTEREST_APP_ID` in `wrangler.toml` (not secret),
+   and add the **App secret key** to the Worker as the secret
+   **`PINTEREST_APP_SECRET`**.
+4. In the studio's Dashboard tab press **Connect Pinterest** and allow it on
+   Pinterest's own page. The sign-in is kept in the Worker's KV store and
+   renews itself; press the button again if Pinterest ever asks.
+
+The Worker also reads the connected networks once a day (cron in
+`wrangler.toml`), so the followers chart fills in from the day each one is
+connected.

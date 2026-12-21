@@ -6,6 +6,9 @@
  *   /api/dashboard/website     live numbers for its Dashboard tab
  *   /api/dashboard/freebies
  *   /api/dashboard/etsy
+ *   /api/dashboard/social      YouTube and Pinterest so far (social.ts)
+ *   POST /api/connect/<net>    starts a network's one-time sign-in
+ *   /oauth/<net>/callback      where that sign-in comes back (oauth.ts)
  *
  * Two locks, both required:
  *  1. Cloudflare Access in front of the whole subdomain, Google sign-in,
@@ -21,8 +24,10 @@ import { AccessError, requireAccess, type AccessEnv } from './access';
 import { AuthError, requireAdmin } from './auth';
 import { freebies, website, type CfEnv } from './cloudflare';
 import { etsy, type EtsyEnv } from './etsy';
+import { OAuthError, PROVIDERS, finishConnect, startConnect } from './oauth';
+import { social, type SocialEnv } from './social';
 
-export interface Env extends CfEnv, EtsyEnv, AccessEnv {
+export interface Env extends CfEnv, EtsyEnv, AccessEnv, SocialEnv {
   ASSETS: Fetcher;
   FIREBASE_PROJECT_ID: string;
   ADMIN_ORIGIN: string;
@@ -34,6 +39,7 @@ const SOURCES = {
   website: (env: Env) => website(env),
   freebies: (env: Env) => freebies(env, Math.min(30, Math.max(1, Number(env.FREEBIE_DAYS) || 14))),
   etsy: (env: Env) => etsy(env),
+  social: (env: Env) => social(env),
 } as const;
 type Source = keyof typeof SOURCES;
 
@@ -58,19 +64,66 @@ const json = (body: unknown, status = 200) =>
     'Cache-Control': 'no-store, private',
   });
 
+async function admin(request: Request, env: Env): Promise<Response | null> {
+  try {
+    await requireAdmin(request, env.FIREBASE_PROJECT_ID);
+    return null;
+  } catch (err) {
+    if (err instanceof AuthError) return json({ error: err.message }, err.status);
+    return json({ error: 'Could not check your sign-in.' }, 503);
+  }
+}
+
+/** POST /api/connect/<network>: the network's consent page, for the admin only. */
+async function connect(request: Request, env: Env, network: string): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  // A state-changing call: it must come from the studio page itself.
+  if (request.headers.get('Origin') !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
+  if (!(network in PROVIDERS)) return json({ error: 'Not found.' }, 404);
+  const refused = await admin(request, env);
+  if (refused) return refused;
+  try {
+    return json({ url: await startConnect(env, network) });
+  } catch (err) {
+    return json({ error: err instanceof OAuthError ? err.message : 'Could not start the sign-in.' }, 400);
+  }
+}
+
+const page = (title: string, text: string, status = 200) =>
+  withHeaders(
+    new Response(
+      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>` +
+        `<body style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem"><h1 style="font-size:1.4rem">${title}</h1><p>${text}</p><p><a href="/#dashboard">Back to the dashboard</a></p></body>`,
+      { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } },
+    ),
+  );
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** GET /oauth/<network>/callback: behind Cloudflare Access, spends the one-use state. */
+async function callback(env: Env, network: string, url: URL): Promise<Response> {
+  if (!(network in PROVIDERS)) return page('Not found', 'There is nothing here.', 404);
+  try {
+    const label = await finishConnect(env, network, url);
+    await env.DASH_KV.delete('cache:social');
+    return page(`${label} is connected`, `The dashboard will show ${label} numbers the next time you press Get fresh numbers.`);
+  } catch (err) {
+    const msg = err instanceof OAuthError ? err.message : 'The sign-in could not be finished.';
+    return page('Not connected', escapeHtml(msg), 400);
+  }
+}
+
 async function api(request: Request, env: Env, url: URL): Promise<Response> {
+  const c = /^\/api\/connect\/([a-z]+)$/.exec(url.pathname);
+  if (c) return connect(request, env, c[1]);
   const m = /^\/api\/dashboard\/([a-z]+)$/.exec(url.pathname);
   if (!m || !(m[1] in SOURCES)) return json({ error: 'Not found.' }, 404);
   if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
   const origin = request.headers.get('Origin');
   if (origin && origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
 
-  try {
-    await requireAdmin(request, env.FIREBASE_PROJECT_ID);
-  } catch (err) {
-    if (err instanceof AuthError) return json({ error: err.message }, err.status);
-    return json({ error: 'Could not check your sign-in.' }, 503);
-  }
+  const refused = await admin(request, env);
+  if (refused) return refused;
 
   const source = m[1] as Source;
   const cacheKey = `cache:${source}`;
@@ -102,11 +155,23 @@ export default {
     }
 
     if (url.pathname.startsWith('/api/')) return api(request, env, url);
+    const cb = /^\/oauth\/([a-z]+)\/callback$/.exec(url.pathname);
+    if (cb && request.method === 'GET') return callback(env, cb[1], url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return withHeaders(new Response('Method not allowed', { status: 405 }));
 
     // The studio page itself is never cached; hashed scripts and styles may be.
     const res = await env.ASSETS.fetch(request);
     const html = (res.headers.get('Content-Type') ?? '').includes('text/html');
     return withHeaders(res, html ? { 'Cache-Control': 'no-store' } : {});
+  },
+
+  /** Daily: reads the social networks once, so the followers history fills
+      in even on days the dashboard isn't opened. */
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      social(env)
+        .then((body) => env.DASH_KV.put('cache:social', JSON.stringify({ ...body, fetchedAt: new Date().toISOString() }), { expirationTtl: Math.max(60, Number(env.CACHE_SECONDS) || 900) }))
+        .catch(() => undefined),
+    );
   },
 };

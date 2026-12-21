@@ -32,6 +32,10 @@ run_worker_first = true
 binding = "DASH_KV"
 id = "f61e1be952aa4cd8908eba0c7f0b5d80"
 
+# Reads the social networks once a day, so the followers history fills in.
+[triggers]
+crons = ["30 11 * * *"]
+
 # Settings that are not secret.
 [vars]
 # Cloudflare Access, from Zero Trust -> Access -> Applications -> the
@@ -52,6 +56,10 @@ CF_ZONE_ID = "fa5cb031f47ed179081116a3e7784ec8"
 # Web Analytics site tag: Analytics & Logs -> Web Analytics -> the site ->
 # Manage site. Not the same as the Zone ID.
 CF_WEB_ANALYTICS_SITE_TAG = "793e1cd3b8a24afd879db4c329e99e4c"
+# YouTube channel handle for the live social numbers (with its @).
+YOUTUBE_HANDLE = "@antz311"
+# Pinterest app ID from developers.pinterest.com (not secret; its secret is).
+PINTEREST_APP_ID = ""
 # Your Etsy shop's number (tools/dashboard/etsy_authorize.py prints it).
 ETSY_SHOP_ID = ""
 # Freebies on the main site. Files on DOWNLOADS_HOST are found by themselves.
@@ -68,4 +76,8 @@ SITE_FREEBIES = '[{"freebie":"Kindergarten free printables","delivery":"PDF on l
 #   ETSY_API_KEY             Etsy app keystring
 #   ETSY_SHARED_SECRET       Etsy app shared secret
 #   ETSY_REFRESH_TOKEN       Set for you by tools/dashboard/etsy_authorize.py
+#   YOUTUBE_API_KEY          Google Cloud API key limited to YouTube Data API v3
+#   PINTEREST_APP_SECRET     Pinterest app secret key
+#                            (Pinterest's own sign-in is kept in KV after
+#                            "Connect Pinterest" in the studio.)
 # ---------------------------------------------------------------------
