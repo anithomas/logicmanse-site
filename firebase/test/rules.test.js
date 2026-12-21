@@ -176,3 +176,40 @@ test('a new title cannot pose as a built-in, and builtIn cannot flip', async () 
   await assertFails(setDoc(doc(admin(), 'catalog', 'fake'), book(ADMIN, { builtIn: true })));
   await assertFails(updateDoc(doc(admin(), 'catalog', 'leia'), { builtIn: false, updatedAt: serverTimestamp(), updatedBy: ADMIN }));
 });
+
+// ---------- business dashboard snapshots ----------
+
+const snapshot = (uid, over = {}) => ({
+  json: '{"kind":"website","totals":[]}',
+  updatedAt: serverTimestamp(),
+  updatedBy: uid,
+  ...over,
+});
+
+test('only the admin can read the dashboard numbers', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'dashboard', 'website'), { json: '{}', updatedAt: Timestamp.now(), updatedBy: ADMIN });
+  });
+  await assertSucceeds(getDoc(doc(admin(), 'dashboard', 'website')));
+  await assertSucceeds(getDoc(doc(admin(), 'dashboard', 'social')));
+  await assertFails(getDoc(doc(stranger(), 'dashboard', 'website')));
+  await assertFails(getDoc(doc(anon(), 'dashboard', 'website')));
+  await assertFails(getDocs(collection(stranger(), 'dashboard')));
+  await assertFails(getDocs(collection(anon(), 'dashboard')));
+  const unverified = env.authenticatedContext(ADMIN, { ...google('owner@example.com'), email_verified: false }).firestore();
+  await assertFails(getDoc(doc(unverified, 'dashboard', 'website')));
+});
+
+test('only the admin can load dashboard numbers, in the right shape', async () => {
+  await assertSucceeds(setDoc(doc(admin(), 'dashboard', 'social'), snapshot(ADMIN)));
+  await assertFails(setDoc(doc(stranger(), 'dashboard', 'social'), snapshot(STRANGER)));
+  await assertFails(setDoc(doc(anon(), 'dashboard', 'social'), snapshot(STRANGER)));
+  await assertFails(setDoc(doc(admin(), 'dashboard', 'payroll'), snapshot(ADMIN)));
+  await assertFails(setDoc(doc(admin(), 'dashboard', 'social'), { ...snapshot(ADMIN), extra: 1 }));
+  await assertFails(setDoc(doc(admin(), 'dashboard', 'social'), snapshot(ADMIN, { json: 42 })));
+  await assertFails(setDoc(doc(admin(), 'dashboard', 'social'), snapshot(ADMIN, { json: 'x'.repeat(400001) })));
+  await assertFails(setDoc(doc(admin(), 'dashboard', 'social'), snapshot(ADMIN, { updatedBy: STRANGER })));
+  await assertFails(setDoc(doc(admin(), 'dashboard', 'social'), snapshot(ADMIN, { updatedAt: Timestamp.fromDate(new Date('2020-01-01')) })));
+  await assertFails(deleteDoc(doc(stranger(), 'dashboard', 'social')));
+  await assertSucceeds(deleteDoc(doc(admin(), 'dashboard', 'social')));
+});

@@ -1,0 +1,182 @@
+---
+// The business dashboard inside the Publisher's Studio (/admin/, Dashboard
+// tab). Static markup only: it holds no numbers. src/lib/dashboard/render.ts
+// fills it after the admin check, from snapshots kept in Firestore that only
+// the admin can read (see docs/ADMIN_DASHBOARD.md).
+---
+
+<section id="dash-view" class="lm" hidden aria-label="Business dashboard">
+  <header class="lm-hero">
+    <p class="lm-eyebrow">LogicManse Publications · Business dashboard</p>
+    <h2 class="lm-h1">How the business is doing</h2>
+    <p class="lm-lede" id="dash-lede">Loading the latest numbers…</p>
+    <div class="lm-hero-row">
+      <div class="lm-seg" role="group" aria-label="Social media period">
+        <button type="button" data-days="28" aria-pressed="true">Last 28 days</button>
+        <button type="button" data-days="90" aria-pressed="false">Last 90 days</button>
+      </div>
+      <div class="lm-actions">
+        <button type="button" class="ghost-btn" id="dash-load">Load new numbers</button>
+        <input type="file" id="dash-file" accept="application/json,.json" multiple hidden />
+      </div>
+    </div>
+    <p class="lm-muted" id="dash-fresh"></p>
+  </header>
+
+  <section class="lm-kpis" aria-label="Headline numbers">
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--pink)">
+      <span class="lm-label">Social impressions</span>
+      <span class="lm-big" id="kpi-impressions">—</span>
+      <span class="lm-muted"><span id="kpi-interactions">—</span> interactions</span>
+      <div class="lm-spark" id="spark-impressions" aria-hidden="true"></div>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--sky)">
+      <span class="lm-label">Followers, all networks</span>
+      <span class="lm-big" id="kpi-followers">—</span>
+      <span class="lm-muted"><span id="kpi-follower-change">—</span> in the period</span>
+      <div class="lm-spark" id="spark-followers" aria-hidden="true"></div>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--mint)">
+      <span class="lm-label">Website visits</span>
+      <span class="lm-big" id="kpi-site">—</span>
+      <span class="lm-muted">Last 30 days · <span id="kpi-pageviews">—</span> page views</span>
+      <div class="lm-spark" id="spark-sources" aria-hidden="true"></div>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--sun)">
+      <span class="lm-label">Etsy shop visits</span>
+      <span class="lm-big" id="kpi-etsy">—</span>
+      <span class="lm-muted">Last 30 days · <span id="kpi-favorites">—</span> favourites</span>
+      <div class="lm-spark" id="spark-etsy" aria-hidden="true"></div>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--violet)">
+      <span class="lm-label">Etsy revenue</span>
+      <span class="lm-big">CA$<span id="kpi-revenue">—</span></span>
+      <span class="lm-muted">Last 30 days · <span id="kpi-orders">—</span> orders · Amazon not included</span>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--pink)">
+      <span class="lm-label">Pinterest clicks out</span>
+      <span class="lm-big" id="kpi-pins">—</span>
+      <span class="lm-muted">Pin clicks to your site or shop, in the period</span>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <div class="lm-card">
+      <h3>From attention to sales</h3>
+      <p class="lm-muted">Each step and the share that made it to the next. Social is the period picked above; the rest is the last 30 days. Bar lengths use a square-root scale so the small steps stay visible.</p>
+      <div class="lm-chart" id="chart-funnel" style="min-height: 230px"></div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <div class="lm-sechead">
+      <h3 class="lm-h2">Social media</h3>
+      <span class="lm-filter" id="net-filter"></span>
+    </div>
+    <div class="lm-grid2">
+      <div class="lm-card">
+        <h3>Share of impressions</h3>
+        <p class="lm-muted">Point at a slice for details; click a slice or a name to focus on that network.</p>
+        <div class="lm-chart" id="chart-donut" style="min-height: 240px"></div>
+      </div>
+      <div class="lm-card">
+        <h3>Impressions by publish day</h3>
+        <p class="lm-muted">Each bar is the posts published that day, split by network. YouTube shows the channel's daily views.</p>
+        <div class="lm-chart" id="chart-daily"></div>
+      </div>
+    </div>
+    <div class="lm-grid2">
+      <div class="lm-card">
+        <h3>Followers by network</h3>
+        <p class="lm-muted">Latest count, with the change over the period.</p>
+        <div class="lm-chart" id="chart-followers" style="min-height: 180px"></div>
+      </div>
+      <div class="lm-card">
+        <h3>Best posts</h3>
+        <p class="lm-muted">Most interactions in the period.</p>
+        <div class="lm-tablewrap">
+          <table class="lm-table">
+            <thead><tr><th>Date</th><th>Network</th><th>Format</th><th class="n">Impr.</th><th class="n">Inter.</th><th>Post</th></tr></thead>
+            <tbody id="table-posts"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <h3 class="lm-h2">Website</h3>
+    <div class="lm-grid3">
+      <div class="lm-card">
+        <h3>Where visitors came from</h3>
+        <p class="lm-muted">Last 30 days, rounded to tens by Cloudflare</p>
+        <div class="lm-chart" id="chart-refs" style="min-height: 140px"></div>
+      </div>
+      <div class="lm-card">
+        <h3>Most visited pages</h3>
+        <p class="lm-muted">Last 30 days</p>
+        <div class="lm-chart" id="chart-pages" style="min-height: 160px"></div>
+      </div>
+      <div class="lm-card">
+        <h3>Visitors by country</h3>
+        <p class="lm-muted">Last 30 days</p>
+        <div class="lm-chart" id="chart-countries" style="min-height: 140px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <h3 class="lm-h2">Etsy shop</h3>
+    <div class="lm-grid2">
+      <div class="lm-card">
+        <h3>Shop visits per day</h3>
+        <p class="lm-muted">Last 30 days; point at the chart for a day's count</p>
+        <div class="lm-chart" id="chart-etsy"></div>
+      </div>
+      <div class="lm-card">
+        <h3>Views by listing</h3>
+        <p class="lm-muted">Last 30 days</p>
+        <div class="lm-chart" id="chart-listings" style="min-height: 210px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <h3 class="lm-h2">Free downloads</h3>
+    <div class="lm-grid2">
+      <div class="lm-card">
+        <h3>Who is downloading the freebies</h3>
+        <p class="lm-muted">Last 14 days, from Cloudflare. Search-engine and cloud-server crawlers are counted apart from people.</p>
+        <div class="lm-tablewrap">
+          <table class="lm-table">
+            <thead><tr><th>Freebie</th><th>How it's delivered</th><th class="n">People</th><th class="n">Crawlers</th></tr></thead>
+            <tbody id="table-freebies"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="lm-card">
+        <h3>Scanner traffic on downloads.logicmanse.ca</h3>
+        <p class="lm-muted">Last 14 days. Automated scanners probe every website for password and config files; yours has none, so they get "not found".</p>
+        <p class="lm-lede"><b id="fb-scanners">—</b> of the <b id="fb-all">—</b> requests to the downloads address were scanners. Real downloads by people across all freebies: <b id="fb-people">—</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <h3 class="lm-h2">Where these numbers come from</h3>
+    <div class="lm-card">
+      <ul class="lm-sources" id="dash-sources"></ul>
+    </div>
+  </section>
+
+  <section class="lm-section lm-gaps">
+    <h3 class="lm-h2">Not on the page yet</h3>
+    <div class="lm-card">
+      <ul>
+        <li><b>Amazon KDP royalties</b>: Amazon has no API for them. Download the monthly report from KDP to add them.</li>
+        <li><b>Buy-button clicks</b>: Umami has counted them since 13 Dec.</li>
+        <li><b>Email list size</b>: from Hostinger Reach.</li>
+      </ul>
+    </div>
+  </section>
+</section>
