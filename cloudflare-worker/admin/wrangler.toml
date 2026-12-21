@@ -84,7 +84,7 @@ SITE_FREEBIES = '[{"freebie":"Kindergarten free printables","delivery":"PDF on l
 #                            Zone > Analytics > Read (logicmanse.ca only)
 #   ETSY_API_KEY             Etsy app keystring
 #   ETSY_SHARED_SECRET       Etsy app shared secret
-#   ETSY_REFRESH_TOKEN       Set for you by tools/dashboard/etsy_authorize.py
+#   ETSY_REFRESH_TOKEN       Optional; "Connect Etsy" in the studio keeps it in KV
 #   YOUTUBE_API_KEY          Google Cloud API key limited to YouTube Data API v3
 #   PINTEREST_APP_SECRET     Pinterest app secret key
 #   META_APP_SECRET          Meta app secret (Facebook and Instagram)
