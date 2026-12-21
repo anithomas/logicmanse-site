@@ -513,3 +513,18 @@ test('social: Facebook and Instagram posts and followers', async () => {
   assert.equal(t.facebookFollowers, 8);
   assert.equal(t.instagramFollowers, 18);
 });
+
+test('Connect Facebook: Meta own reason is shown when it refuses', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'wrong' };
+  upstream['https://graph.facebook.com/v25.0/oauth/access_token'] = () =>
+    Response.json({ error: { message: 'Error validating client secret.', type: 'OAuthException', code: 1 } }, { status: 400 });
+  const res = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/meta', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), e);
+  const state = new URL(((await res.json()) as { url: string }).url).searchParams.get('state');
+  const back = await get(e, `/oauth/meta/callback?code=c&state=${state}`);
+  assert.equal(back.status, 400);
+  const html = await back.text();
+  assert.match(html, /Facebook sign-in answered 400: Error validating client secret\./);
+  assert.ok(!html.includes('wrong'));
+});

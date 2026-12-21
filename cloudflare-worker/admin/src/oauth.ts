@@ -73,7 +73,7 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
   };
   const call = async (u: URL, what: string) => {
     const res = await fetch(u);
-    if (!res.ok) throw new OAuthError(`Facebook ${what} answered ${res.status}.`);
+    if (!res.ok) throw new OAuthError(`Facebook ${what} answered ${res.status}${await why(res)}.`);
     return (await res.json()) as Record<string, any>;
   };
   const short = await call(q({ client_id: env.META_APP_ID!, client_secret: env.META_APP_SECRET!, redirect_uri: redirectUri(env, 'meta'), code }), 'sign-in');
@@ -82,7 +82,7 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
   pagesUrl.searchParams.set('fields', 'id,name,access_token');
   pagesUrl.searchParams.set('limit', '100');
   const res = await fetch(pagesUrl, { headers: { Authorization: `Bearer ${long.access_token}` } });
-  if (!res.ok) throw new OAuthError(`Facebook Pages list answered ${res.status}.`);
+  if (!res.ok) throw new OAuthError(`Facebook Pages list answered ${res.status}${await why(res)}.`);
   const list = (((await res.json()) as { data?: { id: string; access_token?: string }[] }).data ?? []).filter((p) => p.access_token);
   const page = env.FACEBOOK_PAGE_ID ? list.find((p) => p.id === env.FACEBOOK_PAGE_ID) : list.length === 1 ? list[0] : undefined;
   if (!page) {
@@ -104,6 +104,19 @@ const STATE_SECONDS = 600;
 export const redirectUri = (env: OAuthEnv, network: string) => `${env.ADMIN_ORIGIN}/oauth/${network}/callback`;
 
 export class OAuthError extends Error {}
+
+/** The network's own short reason for a refusal (never a token: these
+    answers carry only an error message), as ": reason", or "". */
+async function why(res: Response): Promise<string> {
+  try {
+    const b = (await res.json()) as { error?: { message?: string } | string; error_description?: string; message?: string };
+    const msg = typeof b.error === 'object' ? b.error?.message : b.error_description ?? b.message ?? (typeof b.error === 'string' ? b.error : '');
+    const clean = String(msg ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    return clean ? `: ${clean}` : '';
+  } catch {
+    return '';
+  }
+}
 
 function configured(env: OAuthEnv, network: string): Provider {
   const p = PROVIDERS[network];
@@ -137,7 +150,7 @@ async function tokenCall(p: Provider, env: OAuthEnv, form: Record<string, string
     headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(form),
   });
-  if (!res.ok) throw new OAuthError(`${p.label} sign-in answered ${res.status}.`);
+  if (!res.ok) throw new OAuthError(`${p.label} sign-in answered ${res.status}${await why(res)}.`);
   return (await res.json()) as TokenAnswer;
 }
 
