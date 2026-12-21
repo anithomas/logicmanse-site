@@ -62,8 +62,9 @@ YOUTUBE_HANDLE = "@antz311"
 PINTEREST_APP_ID = ""
 # Meta app ID (Facebook and Instagram), not secret; its secret is.
 META_APP_ID = "29831794256452809"
-# TikTok developer app client key (not secret); empty until the app exists.
-TIKTOK_CLIENT_KEY = ""
+# TikTok sandbox client key (not secret). Swap for the production key
+# (awphcppunoto2cwi) and its secret once TikTok approves the app.
+TIKTOK_CLIENT_KEY = "sbawg8mztgd05kva5r"
 # Facebook Login for Business configuration ID, if the Meta app uses one.
 META_CONFIG_ID = "4568621100042588"
 # The LogicManse Facebook Page's ID (only needed if you manage several Pages).
