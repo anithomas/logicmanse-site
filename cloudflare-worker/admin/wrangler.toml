@@ -5,8 +5,7 @@ name = "logicmanse-admin"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# Cloudflare account ID: not secret. Confirm it under Workers & Pages ->
-# Overview (right sidebar) before the first deploy.
+# Cloudflare account ID: not secret (read from the dashboard Dec 21).
 account_id = "f8a9554338e2513315597fb157e05d7f"
 
 # Served only on its own subdomain. No *.workers.dev address or preview
@@ -49,10 +48,10 @@ FREEBIE_DAYS = "14"
 CF_ACCOUNT_ID = "f8a9554338e2513315597fb157e05d7f"
 # Zone ID of logicmanse.ca: Cloudflare dashboard -> logicmanse.ca ->
 # Overview, right sidebar, "Zone ID".
-CF_ZONE_ID = ""
+CF_ZONE_ID = "fa5cb031f47ed179081116a3e7784ec8"
 # Web Analytics site tag: Analytics & Logs -> Web Analytics -> the site ->
 # Manage site. Not the same as the Zone ID.
-CF_WEB_ANALYTICS_SITE_TAG = ""
+CF_WEB_ANALYTICS_SITE_TAG = "793e1cd3b8a24afd879db4c329e99e4c"
 # Your Etsy shop's number (tools/dashboard/etsy_authorize.py prints it).
 ETSY_SHOP_ID = ""
 # Freebies on the main site. Files on DOWNLOADS_HOST are found by themselves.
