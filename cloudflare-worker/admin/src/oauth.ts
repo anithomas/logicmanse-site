@@ -92,11 +92,13 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
   // 2. Facebook Login for Business can grant a Page held through a business
   //    portfolio without listing it above; the grant names it by ID.
   const ids = new Set<string>(env.FACEBOOK_PAGE_ID ? [env.FACEBOOK_PAGE_ID] : []);
+  let granted: string[] = [];
   if (!list.length || (env.FACEBOOK_PAGE_ID && !list.some((p) => p.id === env.FACEBOOK_PAGE_ID))) {
     const dbg = new URL(`${GRAPH}/debug_token`);
     dbg.searchParams.set('input_token', long.access_token);
     dbg.searchParams.set('access_token', `${env.META_APP_ID}|${env.META_APP_SECRET}`);
     const d = await fetch(dbg).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { data?: { granular_scopes?: { scope: string; target_ids?: string[] }[] } } | null;
+    granted = (d?.data?.granular_scopes ?? []).map((g) => g.scope);
     for (const g of d?.data?.granular_scopes ?? []) {
       if (['pages_show_list', 'pages_read_engagement', 'read_insights'].includes(g.scope)) for (const id of g.target_ids ?? []) ids.add(String(id));
     }
@@ -112,7 +114,7 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
     throw new OAuthError(
       list.length
         ? `The sign-in can see ${list.length} Facebook Pages (${list.map((p) => p.name || p.id).join(', ')}); set FACEBOOK_PAGE_ID to the LogicManse one and connect again.`
-        : `The sign-in gave no Facebook Page${ids.size ? ` (granted: ${[...ids].join(', ')})` : ''}. Connect again and tick your LogicManse Page on Facebook's screen.`,
+        : `The sign-in gave no Facebook Page${ids.size ? ` (tried Page ${[...ids].join(', ')})` : ''}. Permissions Facebook granted: ${granted.length ? granted.join(', ') : 'none listed'}. Connect again and tick your LogicManse Page on Facebook's screen.`,
     );
   }
   await env.DASH_KV.put('meta:page_id', page.id);
