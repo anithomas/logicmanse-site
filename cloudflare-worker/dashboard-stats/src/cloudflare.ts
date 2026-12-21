@@ -1,0 +1,205 @@
+// Website traffic (Cloudflare Web Analytics) and free downloads (Cloudflare
+// request analytics), read with a read-only API token. Both answer in the
+// same shapes as the dashboard's snapshot files, so the studio page shows
+// them exactly as it shows a loaded file.
+
+const GRAPHQL = 'https://api.cloudflare.com/client/v4/graphql';
+
+export type CfEnv = {
+  CF_ANALYTICS_API_TOKEN: string;
+  CF_ACCOUNT_ID: string;
+  CF_ZONE_ID: string;
+  CF_WEB_ANALYTICS_SITE_TAG: string;
+  SITE_HOST: string;
+  DOWNLOADS_HOST: string;
+  SITE_FREEBIES: string;
+};
+
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+const daysAgo = (n: number, from = new Date()) => new Date(from.getTime() - n * 86_400_000);
+
+async function graphql<T>(env: CfEnv, query: string, variables: Record<string, unknown>): Promise<T> {
+  const res = await fetch(GRAPHQL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.CF_ANALYTICS_API_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (!res.ok) throw new Error(`Cloudflare answered ${res.status}.`);
+  const body = (await res.json()) as { data?: T; errors?: { message?: string }[] | null };
+  if (body.errors?.length) throw new Error(`Cloudflare: ${body.errors.map((e) => e.message ?? 'error').join('; ').slice(0, 300)}`);
+  if (!body.data) throw new Error('Cloudflare sent no data.');
+  return body.data;
+}
+
+// ---------------------------------------------------------------- website
+
+type RumRow = { count: number; sum: { visits: number }; dimensions?: Record<string, string> };
+
+const WEBSITE_QUERY = `
+query Website($account: string!, $site: string!, $host: string!, $from: Date!, $to: Date!) {
+  viewer {
+    accounts(filter: { accountTag: $account }) {
+      total: rumPageloadEventsAdaptiveGroups(limit: 1, filter: { siteTag: $site, date_geq: $from, date_leq: $to }) {
+        count
+        sum { visits }
+      }
+      www: rumPageloadEventsAdaptiveGroups(limit: 1, filter: { siteTag: $site, date_geq: $from, date_leq: $to, requestHost: $host }) {
+        count
+        sum { visits }
+      }
+      referrers: rumPageloadEventsAdaptiveGroups(limit: 8, orderBy: [sum_visits_DESC], filter: { siteTag: $site, date_geq: $from, date_leq: $to }) {
+        count
+        sum { visits }
+        dimensions { refererHost }
+      }
+      pages: rumPageloadEventsAdaptiveGroups(limit: 8, orderBy: [sum_visits_DESC], filter: { siteTag: $site, date_geq: $from, date_leq: $to }) {
+        count
+        sum { visits }
+        dimensions { requestPath }
+      }
+      countries: rumPageloadEventsAdaptiveGroups(limit: 8, orderBy: [sum_visits_DESC], filter: { siteTag: $site, date_geq: $from, date_leq: $to }) {
+        count
+        sum { visits }
+        dimensions { countryName }
+      }
+    }
+  }
+}`;
+
+const REFERRER_NAMES: [RegExp, string][] = [
+  [/(^|\.)google\./, 'Google search'],
+  [/(^|\.)bing\.com$/, 'Bing search'],
+  [/(^|\.)duckduckgo\.com$/, 'DuckDuckGo'],
+  [/(^|\.)instagram\.com$/, 'Instagram'],
+  [/(^|\.)facebook\.com$|(^|\.)fb\.com$/, 'Facebook'],
+  [/(^|\.)pinterest\./, 'Pinterest'],
+  [/(^|\.)tiktok\.com$/, 'TikTok'],
+  [/(^|\.)youtube\.com$/, 'YouTube'],
+  [/chatgpt\.com$|openai\.com$/, 'ChatGPT'],
+  [/(^|\.)etsy\.com$/, 'Etsy'],
+];
+
+export function referrerName(host: string, siteHost: string): string {
+  const h = (host || '').toLowerCase();
+  if (!h || h === siteHost || h.endsWith(`.${siteHost.replace(/^www\./, '')}`) || h === siteHost.replace(/^www\./, '')) return 'Direct (no referrer)';
+  return REFERRER_NAMES.find(([re]) => re.test(h))?.[1] ?? h;
+}
+
+export async function website(env: CfEnv) {
+  if (!env.CF_ANALYTICS_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_WEB_ANALYTICS_SITE_TAG) {
+    throw new Error('Website numbers are not set up yet (Cloudflare token, account or site tag missing).');
+  }
+  const to = new Date();
+  const from = daysAgo(29, to);
+  type Out = { viewer: { accounts: { total: RumRow[]; www: RumRow[]; referrers: RumRow[]; pages: RumRow[]; countries: RumRow[] }[] } };
+  const data = await graphql<Out>(env, WEBSITE_QUERY, {
+    account: env.CF_ACCOUNT_ID,
+    site: env.CF_WEB_ANALYTICS_SITE_TAG,
+    host: env.SITE_HOST,
+    from: ymd(from),
+    to: ymd(to),
+  });
+  const a = data.viewer.accounts[0];
+  if (!a) throw new Error('Cloudflare found no account for the website numbers.');
+
+  // Group referrers again after naming them, since several hosts share a name.
+  const refs = new Map<string, number>();
+  for (const r of a.referrers) {
+    const name = referrerName(r.dimensions?.refererHost ?? '', env.SITE_HOST);
+    refs.set(name, (refs.get(name) ?? 0) + r.sum.visits);
+  }
+  return {
+    kind: 'website',
+    meta: [{ label: 'Source', value: `Cloudflare Web Analytics, live, ${ymd(from)} to ${ymd(to)}.` }],
+    totals: [
+      { metric: 'Visits', value: a.total[0]?.sum.visits ?? 0 },
+      { metric: 'Page views', value: a.total[0]?.count ?? 0 },
+      { metric: 'Visits to www', value: a.www[0]?.sum.visits ?? 0 },
+    ],
+    referrers: [...refs].map(([source, visits]) => ({ source, visits })).sort((x, y) => y.visits - x.visits),
+    pages: a.pages.map((r) => ({ path: r.dimensions?.requestPath || '/', visits: r.sum.visits })),
+    countries: a.countries.map((r) => ({ country: r.dimensions?.countryName || 'Unknown', visits: r.sum.visits })),
+  };
+}
+
+// ---------------------------------------------------------------- free downloads
+
+type HttpRow = { count: number; dimensions: { clientRequestHTTPHost: string; clientRequestPath: string; edgeResponseStatus: number; userAgent: string } };
+
+const FREEBIES_QUERY = `
+query Freebies($zone: string!, $since: Time!, $until: Time!, $hosts: [string!]) {
+  viewer {
+    zones(filter: { zoneTag: $zone }) {
+      rows: httpRequestsAdaptiveGroups(
+        limit: 5000
+        filter: { datetime_geq: $since, datetime_lt: $until, clientRequestHTTPHost_in: $hosts }
+      ) {
+        count
+        dimensions { clientRequestHTTPHost clientRequestPath edgeResponseStatus userAgent }
+      }
+    }
+  }
+}`;
+
+const CRAWLER = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|python|curl|wget|go-http|java\/|okhttp|axios|node-fetch|scrapy|semrush|ahrefs|petal|yandex|baidu|bytespider|gpt|claude|perplexity|^$/i;
+
+export const isCrawler = (ua: string) => CRAWLER.test(ua ?? '');
+
+type FreebieConf = { freebie: string; delivery: string; host: string; path: string };
+
+/** Counts downloads of each freebie over the last `days` days. A file on
+    the downloads address that is not in SITE_FREEBIES still shows, under
+    its file name, so a new freebie is never missed. */
+export async function freebies(env: CfEnv, days: number) {
+  if (!env.CF_ANALYTICS_API_TOKEN || !env.CF_ZONE_ID) {
+    throw new Error('Download numbers are not set up yet (Cloudflare token or zone missing).');
+  }
+  let conf: FreebieConf[] = [];
+  try {
+    conf = JSON.parse(env.SITE_FREEBIES || '[]') as FreebieConf[];
+  } catch {
+    throw new Error('SITE_FREEBIES in wrangler.toml is not valid JSON.');
+  }
+  const until = new Date();
+  const since = daysAgo(days, until);
+  const hosts = [...new Set([env.DOWNLOADS_HOST, ...conf.map((c) => c.host)].filter(Boolean))];
+  type Out = { viewer: { zones: { rows: HttpRow[] }[] } };
+  const data = await graphql<Out>(env, FREEBIES_QUERY, { zone: env.CF_ZONE_ID, since: since.toISOString(), until: until.toISOString(), hosts });
+  const rows = data.viewer.zones[0]?.rows ?? [];
+
+  const items = new Map<string, { freebie: string; delivery: string; downloads: number; crawlers: number }>();
+  for (const c of conf) items.set(`${c.host}${c.path}`, { freebie: c.freebie, delivery: c.delivery, downloads: 0, crawlers: 0 });
+
+  let all = 0;
+  let scanners = 0;
+  for (const r of rows) {
+    const d = r.dimensions;
+    const onDownloads = d.clientRequestHTTPHost === env.DOWNLOADS_HOST;
+    if (onDownloads) {
+      all += r.count;
+      if (d.edgeResponseStatus === 404 || d.edgeResponseStatus === 403) scanners += r.count;
+    }
+    const ok = d.edgeResponseStatus === 200 || d.edgeResponseStatus === 206 || d.edgeResponseStatus === 304;
+    if (!ok) continue;
+    const key = `${d.clientRequestHTTPHost}${d.clientRequestPath}`;
+    let item = items.get(key);
+    if (!item) {
+      if (!onDownloads || d.clientRequestPath === '/' || d.clientRequestPath.endsWith('/')) continue;
+      item = { freebie: decodeURIComponent(d.clientRequestPath.split('/').pop() ?? d.clientRequestPath), delivery: `File on ${env.DOWNLOADS_HOST}`, downloads: 0, crawlers: 0 };
+      items.set(key, item);
+    }
+    if (isCrawler(d.userAgent)) item.crawlers += r.count;
+    else item.downloads += r.count;
+  }
+  const list = [...items.values()];
+  return {
+    kind: 'freebies',
+    meta: [{ label: 'Source', value: `Cloudflare request analytics, live, last ${days} days. "People" means requests whose browser doesn't look like a crawler.` }],
+    items: list,
+    totals: [
+      { metric: 'People downloads', value: list.reduce((s, i) => s + i.downloads, 0) },
+      { metric: 'All requests', value: all },
+      { metric: 'Scanner requests', value: scanners },
+    ],
+  };
+}

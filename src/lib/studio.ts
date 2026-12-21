@@ -162,7 +162,7 @@ export function startStudio() {
   async function openDashboardTab() {
     if (!dashboard) {
       const { openDashboard } = await import('./dashboard/studio-dashboard');
-      dashboard = openDashboard(db, () => user?.uid ?? null, toast);
+      dashboard = openDashboard(db, () => user, toast);
     }
     await dashboard.refresh();
   }

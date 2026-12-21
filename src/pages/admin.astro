@@ -275,6 +275,8 @@ const CSP = [
       .lm-seg button { border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; }
       .lm-seg button[aria-pressed="true"] { background: #fff; color: var(--ink); }
       .lm-muted { color: var(--muted); font-size: 13px; }
+      .lm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .lm-actions button:disabled { opacity: .55; cursor: wait; }
       .lm-kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
       .lm-card { background: var(--lm-panel); border: 1px solid var(--line); border-radius: 22px; padding: 20px; min-width: 0; position: relative; }
       .lm-kpi { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }

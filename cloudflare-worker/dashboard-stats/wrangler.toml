@@ -1,60 +1,56 @@
+# Live numbers for the business dashboard in the Publisher's Studio.
+# Setup, step by step: docs/ADMIN_DASHBOARD.md ("Live numbers").
 name = "logicmanse-dashboard-stats"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# Cloudflare account ID — not secret, same for every project on this
-# account. Confirm it under Cloudflare dashboard -> Workers & Pages ->
+# Cloudflare account ID: not secret. Confirm it under Workers & Pages ->
 # Overview (right sidebar) before the first deploy.
 account_id = "f8a9554338e2513315597fb157e05d7f"
 
-# This makes the Worker answer requests at this exact path on the live
-# domain — GitHub Pages still serves everything else, Cloudflare only
-# routes this one path to the Worker.
-#
-# IMPORTANT: the Cloudflare Access application that gates /admin/* must
-# ALSO list this path, or anyone who finds the URL can call it directly
-# without signing in. See ../../docs/ADMIN_DASHBOARD.md step 2.
+# Cloudflare sends only this path on the live domain to the Worker;
+# GitHub Pages keeps serving everything else.
 routes = [
-  { pattern = "www.logicmanse.ca/api/dashboard-stats", zone_name = "logicmanse.ca" }
+  { pattern = "www.logicmanse.ca/api/dashboard/*", zone_name = "logicmanse.ca" }
 ]
 
-# Non-secret configuration. Real credentials go in via `wrangler secret
-# put <NAME>` (see docs/ADMIN_DASHBOARD.md) — never in this file, never
-# committed, never pasted into chat.
+# Holds the Etsy sign-in as it renews, and each source's last answer for
+# CACHE_SECONDS. Create it once with:
+#   npx wrangler kv namespace create DASH_KV
+# and put the id it prints below.
+[[kv_namespaces]]
+binding = "DASH_KV"
+id = "PUT_THE_KV_NAMESPACE_ID_HERE"
+
+# Settings that are not secret.
 [vars]
-METRICOOL_BRAND_ID = "7582300"
-# Metricool's API also requires your Metricool *userId* (different from
-# the brand/blog ID above) — find it in the browser URL when a brand is
-# open in app.metricool.com, then fill it in here.
-METRICOOL_USER_ID = ""
-
-# Cloudflare Web Analytics "site tag" for logicmanse.ca (Cloudflare
-# dashboard -> Analytics & Logs -> Web Analytics -> your site -> Settings).
-# This is NOT the same as the Zone ID.
+FIREBASE_PROJECT_ID = "logicmanse-site"
+SITE_ORIGIN = "https://www.logicmanse.ca"
+SITE_HOST = "www.logicmanse.ca"
+DOWNLOADS_HOST = "downloads.logicmanse.ca"
+CACHE_SECONDS = "900"
+FREEBIE_DAYS = "14"
+CF_ACCOUNT_ID = "f8a9554338e2513315597fb157e05d7f"
+# Zone ID of logicmanse.ca: Cloudflare dashboard -> logicmanse.ca ->
+# Overview, right sidebar, "Zone ID".
+CF_ZONE_ID = ""
+# Web Analytics site tag: Analytics & Logs -> Web Analytics -> the site ->
+# Manage site. Not the same as the Zone ID.
 CF_WEB_ANALYTICS_SITE_TAG = ""
-
-# Numeric Etsy shop_id for the LogicManse Publications shop (Etsy API ->
-# findShops, or visible in your shop's own API calls once the app is set
-# up — docs/ADMIN_DASHBOARD.md step 4 covers this).
+# Your Etsy shop's number (tools/dashboard/etsy_authorize.py prints it).
 ETSY_SHOP_ID = ""
-
-# Cloudflare Access application details, so this Worker can double-check
-# a request was actually authenticated (defense in depth, in case the
-# Access path list is ever misconfigured). From the Access application's
-# "Overview" tab after you create it (step 1 in the doc).
-ACCESS_TEAM_DOMAIN = ""   # e.g. "logicmanse" if your team domain is logicmanse.cloudflareaccess.com
-ACCESS_AUD = ""           # the application's Audience (AUD) tag
+# Freebies on the main site. Files on DOWNLOADS_HOST are found by themselves.
+SITE_FREEBIES = '[{"freebie":"Kindergarten free printables","delivery":"PDF on logicmanse.ca","host":"www.logicmanse.ca","path":"/leia-kindergarten-workbook/LeiaKindergartenFreePrintables_Workbook.pdf"}]'
 
 # ---------------------------------------------------------------------
-# Secrets — set each with:  wrangler secret put <NAME>
-# (typed directly into the wrangler prompt, never written to a file or
-# pasted into chat with Claude):
+# Secrets: set each one with   npx wrangler secret put <NAME>
+# and paste the value into that prompt only. Never into this file, a
+# commit, or a chat.
 #
-#   METRICOOL_USER_TOKEN     Metricool -> Settings -> API
-#   CF_ANALYTICS_API_TOKEN   Cloudflare -> My Profile -> API Tokens
-#                            (scope: Account.Web Analytics:Read, or
-#                            Zone.Analytics:Read — see docs)
-#   ETSY_API_KEY             Etsy Developer app's keystring
-#   ETSY_CLIENT_SECRET       Etsy Developer app's shared secret
-#   ETSY_REFRESH_TOKEN       From the one-time OAuth consent (step 4)
+#   CF_ANALYTICS_API_TOKEN   Cloudflare API token, read-only:
+#                            Account > Account Analytics > Read and
+#                            Zone > Analytics > Read (logicmanse.ca only)
+#   ETSY_API_KEY             Etsy app keystring
+#   ETSY_SHARED_SECRET       Etsy app shared secret
+#   ETSY_REFRESH_TOKEN       Set for you by tools/dashboard/etsy_authorize.py
 # ---------------------------------------------------------------------
