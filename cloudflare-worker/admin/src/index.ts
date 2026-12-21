@@ -6,7 +6,7 @@
  *   /api/dashboard/website     live numbers for its Dashboard tab
  *   /api/dashboard/freebies
  *   /api/dashboard/etsy
- *   /api/dashboard/social      YouTube and Pinterest so far (social.ts)
+ *   /api/dashboard/social      YouTube, Pinterest, Facebook, Instagram (social.ts)
  *   POST /api/connect/<net>    starts a network's one-time sign-in
  *   /oauth/<net>/callback      where that sign-in comes back (oauth.ts)
  *

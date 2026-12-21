@@ -8,11 +8,16 @@
 //   Pinterest  Pinterest API v5 after "Connect Pinterest" in the studio:
 //              followers, daily outbound clicks, and each recent pin's
 //              impressions and engagements.
+//   Facebook   Graph API with the Page's own token, after "Connect Facebook
+//   Instagram  and Instagram": Page followers and each recent post's views
+//              (post_media_view) and reactions; the linked Instagram
+//              professional account's followers and each recent post's
+//              views and total interactions. Stories aren't listed by the API.
 //
 // Follower counts are also kept one row per day in KV, so the followers
 // chart fills in by itself from the day a network is connected.
 
-import { accessTokenFor, isConnected, type OAuthEnv } from './oauth';
+import { GRAPH, accessTokenFor, isConnected, type OAuthEnv } from './oauth';
 
 export type SocialEnv = OAuthEnv & {
   YOUTUBE_API_KEY?: string;
@@ -199,11 +204,99 @@ export async function pinterest(env: SocialEnv): Promise<Part> {
   return { network: 'Pinterest', followers, posts, outbound };
 }
 
+// ---------------------------------------------------------------- Facebook and Instagram
+
+async function graph(path: string, params: Record<string, string>, token: string, label: string): Promise<any> {
+  const u = new URL(`${GRAPH}/${path}`);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  return getJson(u, label, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+const MAX_ITEMS = 60;
+const sinceUnix = () => String(Math.floor(daysAgo(WINDOW_DAYS).getTime() / 1000));
+
+/** One insights call per item, a few at a time. A failing item counts 0. */
+async function insightsFor<T>(items: T[], fn: (x: T) => Promise<Record<string, number>>): Promise<Record<string, number>[]> {
+  const out: Record<string, number>[] = [];
+  for (let i = 0; i < items.length; i += 6) {
+    const got = await Promise.all(items.slice(i, i + 6).map((x) => fn(x).catch(() => ({}))));
+    out.push(...got);
+  }
+  return out;
+}
+
+/** {data:[{name, values:[{value}]}]} -> {name: number}; object values are summed. */
+function insightValues(res: any): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const m of res?.data ?? []) {
+    const v = m?.values?.[0]?.value ?? m?.total_value?.value;
+    out[m.name] = v && typeof v === 'object' ? Object.values(v).reduce((a: number, b) => a + num(b), 0) : num(v);
+  }
+  return out;
+}
+
+const FB_FORMAT: Record<string, string> = { added_video: 'Video', added_photos: 'Image', shared_story: 'Image', mobile_status_update: 'Image', created_note: 'Image' };
+
+export async function facebook(env: SocialEnv): Promise<Part> {
+  const token = await accessTokenFor(env, 'meta');
+  const pageId = await env.DASH_KV.get('meta:page_id');
+  if (!pageId) throw new Error('Facebook is not connected yet.');
+  const page = await graph(pageId, { fields: 'followers_count' }, token, 'Facebook Page');
+  const posts = await graph(`${pageId}/posts`, { fields: 'id,created_time,message,permalink_url,status_type', since: sinceUnix(), limit: String(MAX_ITEMS) }, token, 'Facebook posts');
+  const items: any[] = (posts.data ?? []).slice(0, MAX_ITEMS);
+  const stats = await insightsFor(items, async (p) =>
+    insightValues(await graph(`${p.id}/insights`, { metric: 'post_media_view,post_reactions_by_type_total,post_clicks' }, token, 'Facebook post insights')),
+  );
+  return {
+    network: 'Facebook',
+    followers: page.followers_count == null ? null : num(page.followers_count),
+    posts: items.map((p, i) => ({
+      date: String(p.created_time).slice(0, 10),
+      network: 'Facebook' as const,
+      format: FB_FORMAT[p.status_type] ?? 'Post',
+      impressions: stats[i].post_media_view ?? 0,
+      interactions: (stats[i].post_reactions_by_type_total ?? 0) + (stats[i].post_clicks ?? 0),
+      link: /^https:\/\/(www\.)?facebook\.com\//.test(p.permalink_url ?? '') ? p.permalink_url : `https://www.facebook.com/${encodeURIComponent(p.id)}`,
+      text: clip(p.message, 300),
+    })),
+  };
+}
+
+const IG_FORMAT = (m: any) =>
+  m.media_product_type === 'REELS' ? 'Reel' : m.media_type === 'CAROUSEL_ALBUM' ? 'Carousel' : m.media_type === 'VIDEO' ? 'Video' : 'Image';
+
+export async function instagram(env: SocialEnv): Promise<Part> {
+  const token = await accessTokenFor(env, 'meta');
+  const pageId = await env.DASH_KV.get('meta:page_id');
+  if (!pageId) throw new Error('Instagram is not connected yet.');
+  const page = await graph(pageId, { fields: 'instagram_business_account{id,followers_count}' }, token, 'Instagram account');
+  const ig = page.instagram_business_account;
+  if (!ig?.id) throw new Error('No Instagram professional account is linked to the Facebook Page.');
+  const media = await graph(`${ig.id}/media`, { fields: 'id,timestamp,caption,permalink,media_type,media_product_type', since: sinceUnix(), limit: String(MAX_ITEMS) }, token, 'Instagram posts');
+  const items: any[] = (media.data ?? []).filter((m: any) => String(m.timestamp).slice(0, 10) >= ymd(daysAgo(WINDOW_DAYS))).slice(0, MAX_ITEMS);
+  const stats = await insightsFor(items, async (m) => insightValues(await graph(`${m.id}/insights`, { metric: 'views,total_interactions', period: 'lifetime' }, token, 'Instagram post insights')));
+  return {
+    network: 'Instagram',
+    followers: ig.followers_count == null ? null : num(ig.followers_count),
+    posts: items.map((m, i) => ({
+      date: String(m.timestamp).slice(0, 10),
+      network: 'Instagram' as const,
+      format: IG_FORMAT(m),
+      impressions: stats[i].views ?? 0,
+      interactions: stats[i].total_interactions ?? 0,
+      link: /^https:\/\/(www\.)?instagram\.com\//.test(m.permalink ?? '') ? m.permalink : 'https://www.instagram.com/',
+      text: clip(m.caption, 300),
+    })),
+  };
+}
+
 // ---------------------------------------------------------------- all
 
 const SOURCES: { network: Network; ready(env: SocialEnv): Promise<boolean>; run(env: SocialEnv): Promise<Part> }[] = [
   { network: 'YouTube', ready: async (e) => !!e.YOUTUBE_API_KEY, run: youtube },
   { network: 'Pinterest', ready: async (e) => !!e.PINTEREST_APP_ID && (await isConnected(e, 'pinterest')), run: pinterest },
+  { network: 'Facebook', ready: async (e) => !!e.META_APP_ID && (await isConnected(e, 'meta')), run: facebook },
+  { network: 'Instagram', ready: async (e) => !!e.META_APP_ID && (await isConnected(e, 'meta')), run: instagram },
 ];
 
 const emptyDay = (date: string): Day => ({

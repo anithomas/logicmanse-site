@@ -12,6 +12,12 @@ export type OAuthEnv = {
   ADMIN_ORIGIN: string;
   PINTEREST_APP_ID?: string;
   PINTEREST_APP_SECRET?: string;
+  META_APP_ID?: string;
+  META_APP_SECRET?: string;
+  /** Facebook Login for Business configuration, if the app uses one. */
+  META_CONFIG_ID?: string;
+  /** Which Facebook Page to read when the sign-in can see several. */
+  FACEBOOK_PAGE_ID?: string;
 };
 
 type Provider = {
@@ -21,6 +27,10 @@ type Provider = {
   scope: string;
   clientId(env: OAuthEnv): string | undefined;
   clientSecret(env: OAuthEnv): string | undefined;
+  /** Extra consent-page parameters, if any. */
+  extra?(env: OAuthEnv, url: URL): void;
+  /** A network-specific code exchange that keeps what it needs itself. */
+  finish?(env: OAuthEnv, code: string): Promise<void>;
 };
 
 export const PROVIDERS: Record<string, Provider> = {
@@ -32,7 +42,59 @@ export const PROVIDERS: Record<string, Provider> = {
     clientId: (e) => e.PINTEREST_APP_ID,
     clientSecret: (e) => e.PINTEREST_APP_SECRET,
   },
+  meta: {
+    label: 'Facebook and Instagram',
+    authorizeUrl: 'https://www.facebook.com/v25.0/dialog/oauth',
+    tokenUrl: 'https://graph.facebook.com/v25.0/oauth/access_token',
+    scope: 'pages_show_list,pages_read_engagement,read_insights,instagram_basic,instagram_manage_insights,business_management',
+    clientId: (e) => e.META_APP_ID,
+    clientSecret: (e) => e.META_APP_SECRET,
+    extra: (e, url) => {
+      // Facebook Login for Business names its permissions in a configuration.
+      if (e.META_CONFIG_ID) {
+        url.searchParams.delete('scope');
+        url.searchParams.set('config_id', e.META_CONFIG_ID);
+      }
+    },
+    finish: metaFinish,
+  },
 };
+
+export const GRAPH = 'https://graph.facebook.com/v25.0';
+
+/** Facebook's sign-in: the code becomes a short user token, then a 60-day
+    one, and from that the Page's own token, which does not expire. Only the
+    Page token and the Page's ID are kept. */
+async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
+  const q = (params: Record<string, string>) => {
+    const u = new URL(`${GRAPH}/oauth/access_token`);
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+    return u;
+  };
+  const call = async (u: URL, what: string) => {
+    const res = await fetch(u);
+    if (!res.ok) throw new OAuthError(`Facebook ${what} answered ${res.status}.`);
+    return (await res.json()) as Record<string, any>;
+  };
+  const short = await call(q({ client_id: env.META_APP_ID!, client_secret: env.META_APP_SECRET!, redirect_uri: redirectUri(env, 'meta'), code }), 'sign-in');
+  const long = await call(q({ grant_type: 'fb_exchange_token', client_id: env.META_APP_ID!, client_secret: env.META_APP_SECRET!, fb_exchange_token: short.access_token }), 'long sign-in');
+  const pagesUrl = new URL(`${GRAPH}/me/accounts`);
+  pagesUrl.searchParams.set('fields', 'id,name,access_token');
+  pagesUrl.searchParams.set('limit', '100');
+  const res = await fetch(pagesUrl, { headers: { Authorization: `Bearer ${long.access_token}` } });
+  if (!res.ok) throw new OAuthError(`Facebook Pages list answered ${res.status}.`);
+  const list = (((await res.json()) as { data?: { id: string; access_token?: string }[] }).data ?? []).filter((p) => p.access_token);
+  const page = env.FACEBOOK_PAGE_ID ? list.find((p) => p.id === env.FACEBOOK_PAGE_ID) : list.length === 1 ? list[0] : undefined;
+  if (!page) {
+    throw new OAuthError(
+      list.length
+        ? `The sign-in can see ${list.length} Facebook Pages; set FACEBOOK_PAGE_ID to the LogicManse one and connect again.`
+        : 'The sign-in gave no Facebook Page. Connect again and tick your LogicManse Page on Facebook\'s screen.',
+    );
+  }
+  await env.DASH_KV.put('meta:page_id', page.id);
+  await env.DASH_KV.put(kvAccess('meta'), page.access_token!);
+}
 
 export const kvRefresh = (network: string) => `${network}:refresh_token`;
 export const kvAccess = (network: string) => `${network}:access_token`;
@@ -62,6 +124,7 @@ export async function startConnect(env: OAuthEnv, network: string): Promise<stri
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('scope', p.scope);
   url.searchParams.set('state', state);
+  p.extra?.(env, url);
   return url.toString();
 }
 
@@ -95,7 +158,8 @@ export async function finishConnect(env: OAuthEnv, network: string, url: URL): P
   if (owner !== network) throw new OAuthError('This sign-in has expired or was already used. Start it again from the studio.');
   await env.DASH_KV.delete(kvState(state));
   if (!code) throw new OAuthError(`${p.label} sign-in was cancelled.`);
-  await keep(env, network, await tokenCall(p, env, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(env, network) }));
+  if (p.finish) await p.finish(env, code);
+  else await keep(env, network, await tokenCall(p, env, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(env, network) }));
   return p.label;
 }
 
