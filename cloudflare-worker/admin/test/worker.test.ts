@@ -86,6 +86,7 @@ const env = (): Env => ({
   ETSY_SHARED_SECRET: 'secret',
   ETSY_REFRESH_TOKEN: 'refresh-0',
   ETSY_SHOP_ID: '123',
+  YOUTUBE_HANDLE: '@antz311',
   DASH_KV: new FakeKV() as unknown as KVNamespace,
 });
 
@@ -275,4 +276,140 @@ test('Etsy: renewed sign-in is kept, cancelled orders are left out', async () =>
   kv.m.delete('cache:etsy');
   await get(e, '/api/dashboard/etsy', await token());
   assert.equal(refreshes, 2);
+});
+
+// ---------- social: YouTube and Pinterest ----------
+
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+const recent = new Date(Date.now() - 5 * 86_400_000).toISOString();
+const old = new Date(Date.now() - 200 * 86_400_000).toISOString();
+
+function youtubeUpstream() {
+  upstream['https://www.googleapis.com/youtube/v3/channels'] = (req) => {
+    const u = new URL(req.url);
+    assert.equal(u.searchParams.get('forHandle'), '@antz311');
+    assert.equal(u.searchParams.get('key'), 'yt-key');
+    return Response.json({ items: [{ statistics: { subscriberCount: '15' }, contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] });
+  };
+  upstream['https://www.googleapis.com/youtube/v3/playlistItems'] = () =>
+    Response.json({ items: [
+      { contentDetails: { videoId: 'v1', videoPublishedAt: recent } },
+      { contentDetails: { videoId: 'v0', videoPublishedAt: old } },
+    ] });
+  upstream['https://www.googleapis.com/youtube/v3/videos'] = (req) => {
+    assert.equal(new URL(req.url).searchParams.get('id'), 'v1');
+    return Response.json({ items: [{ id: 'v1', snippet: { title: 'Blue jackal' }, statistics: { viewCount: '40', likeCount: '3', commentCount: '1' } }] });
+  };
+}
+
+function pinterestUpstream() {
+  let tokenCalls = 0;
+  upstream['https://api.pinterest.com/v5/oauth/token'] = async (req) => {
+    tokenCalls++;
+    assert.equal(req.headers.get('Authorization'), `Basic ${btoa('pin-app:pin-secret')}`);
+    const form = new URLSearchParams(await req.text());
+    if (form.get('grant_type') === 'authorization_code') {
+      assert.equal(form.get('redirect_uri'), 'https://admin.logicmanse.ca/oauth/pinterest/callback');
+      return Response.json({ access_token: 'pin-access-1', refresh_token: 'pin-refresh-1', expires_in: 2592000 });
+    }
+    assert.equal(form.get('refresh_token'), 'pin-refresh-0');
+    return Response.json({ access_token: 'pin-access-2', expires_in: 2592000 });
+  };
+  const authed = (h: (req: Request) => Response) => (req: Request) => {
+    assert.match(req.headers.get('Authorization') ?? '', /^Bearer pin-access-/);
+    return h(req);
+  };
+  upstream['https://api.pinterest.com/v5/user_account/analytics/top_pins'] = authed(() =>
+    Response.json({ pins: [{ pin_id: 'p1', metrics: { IMPRESSION: 120, ENGAGEMENT: 9 } }] }));
+  upstream['https://api.pinterest.com/v5/user_account/analytics'] = authed(() =>
+    Response.json({ all: { daily_metrics: [
+      { date: '2026-12-19', data_status: 'READY', metrics: { OUTBOUND_CLICK: 2 } },
+      { date: '2026-12-20', data_status: 'PROCESSING', metrics: { OUTBOUND_CLICK: 9 } },
+    ] } }));
+  upstream['https://api.pinterest.com/v5/user_account'] = authed(() => Response.json({ follower_count: 31 }));
+  upstream['https://api.pinterest.com/v5/pins'] = authed(() =>
+    Response.json({ items: [{ id: 'p1', created_at: recent, title: 'Leia pin' }, { id: 'p0', created_at: old }], bookmark: null }));
+  return () => tokenCalls;
+}
+
+test('social: YouTube and Pinterest come back live in the snapshot shape', async () => {
+  const e = { ...env(), YOUTUBE_API_KEY: 'yt-key', PINTEREST_APP_ID: 'pin-app', PINTEREST_APP_SECRET: 'pin-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('pinterest:refresh_token', 'pin-refresh-0');
+  youtubeUpstream();
+  const tokenCalls = pinterestUpstream();
+  const res = await get(e, '/api/dashboard/social', await token());
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  for (const secret of ['yt-key', 'pin-secret', 'pin-access', 'pin-refresh']) assert.ok(!text.includes(secret), `${secret} not in the answer`);
+  const body = JSON.parse(text) as { kind: string; live: string[]; daily: Record<string, unknown>[]; posts: Record<string, unknown>[] };
+  assert.equal(body.kind, 'social');
+  assert.deepEqual(body.live, ['YouTube', 'Pinterest']);
+  assert.deepEqual(body.posts.map((p) => [p.network, p.impressions, p.interactions]), [['YouTube', 40, 4], ['Pinterest', 120, 9]]);
+  assert.equal(body.posts[0].link, 'https://www.youtube.com/watch?v=v1');
+  const t = body.daily.find((d) => d.date === today)!;
+  assert.equal(t.youtubeSubscribers, 15);
+  assert.equal(t.pinterestFollowers, 31);
+  assert.equal(t.instagramFollowers, null);
+  assert.equal(body.daily.find((d) => d.date === '2026-12-19')?.pinterestOutboundClicks, 2);
+  assert.ok(!body.daily.some((d) => d.date === '2026-12-20' && d.pinterestOutboundClicks === 9), 'days still processing are left out');
+  assert.equal(tokenCalls(), 1);
+  assert.equal(kv.m.get('pinterest:access_token'), 'pin-access-2');
+  assert.deepEqual(JSON.parse(kv.m.get('social:followers')!)[today], { youtubeSubscribers: 15, pinterestFollowers: 31 });
+});
+
+test('social: one network failing still shows the other; none set up is an error', async () => {
+  const e = { ...env(), YOUTUBE_API_KEY: 'yt-key', PINTEREST_APP_ID: 'pin-app', PINTEREST_APP_SECRET: 'pin-secret' };
+  (e.DASH_KV as unknown as FakeKV).m.set('pinterest:refresh_token', 'pin-refresh-0');
+  pinterestUpstream();
+  upstream['https://www.googleapis.com/youtube/v3/'] = () => Response.json({ error: { message: 'API key not valid' } }, { status: 400 });
+  const res = await get(e, '/api/dashboard/social', await token());
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as { live: string[]; meta: { label: string; value: string }[] };
+  assert.deepEqual(body.live, ['Pinterest']);
+  assert.match(body.meta.find((m) => m.label === 'Not live this time')!.value, /YouTube channel answered 400: API key not valid/);
+
+  const none = await get(env(), '/api/dashboard/social', await token());
+  assert.equal(none.status, 502);
+  assert.match(await none.text(), /No social network is connected yet/);
+});
+
+test('Connect Pinterest: admin only, from the studio only, one-use state', async () => {
+  const e = { ...env(), PINTEREST_APP_ID: 'pin-app', PINTEREST_APP_SECRET: 'pin-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  pinterestUpstream();
+  const post = async (tok?: string, origin?: string) =>
+    worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/pinterest', {
+      method: 'POST',
+      headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), ...(tok ? { Authorization: `Bearer ${tok}` } : {}), ...(origin ? { Origin: origin } : {}) },
+    }), e);
+  assert.equal((await post(await token())).status, 403, 'no Origin');
+  assert.equal((await post(await token(), 'https://evil.example')).status, 403);
+  assert.equal((await post(undefined, 'https://admin.logicmanse.ca')).status, 401);
+  assert.equal((await post(await token({ sub: 'stranger' }), 'https://admin.logicmanse.ca')).status, 403);
+  const ok = await post(await token(), 'https://admin.logicmanse.ca');
+  assert.equal(ok.status, 200);
+  const url = new URL(((await ok.json()) as { url: string }).url);
+  assert.equal(url.origin + url.pathname, 'https://www.pinterest.com/oauth/');
+  assert.equal(url.searchParams.get('client_id'), 'pin-app');
+  assert.equal(url.searchParams.get('scope'), 'user_accounts:read,pins:read,boards:read');
+  const state = url.searchParams.get('state')!;
+  assert.match(state, /^[a-f0-9]{64}$/);
+
+  assert.equal((await get(e, `/oauth/pinterest/callback?code=c&state=${'0'.repeat(64)}`)).status, 400, 'unknown state');
+  assert.equal((await get(e, `/oauth/pinterest/callback?code=c&state=${state}`, undefined, undefined, null)).status, 403, 'no Access');
+  const back = await get(e, `/oauth/pinterest/callback?code=c&state=${state}`);
+  assert.equal(back.status, 200);
+  const html = await back.text();
+  assert.match(html, /Pinterest is connected/);
+  assert.ok(!html.includes('pin-access') && !html.includes('pin-refresh'));
+  assert.equal(kv.m.get('pinterest:refresh_token'), 'pin-refresh-1');
+  assert.equal((await get(e, `/oauth/pinterest/callback?code=c&state=${state}`)).status, 400, 'state is one-use');
+
+  const bare = { ...env() };
+  const notSet = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/pinterest', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), bare);
+  assert.equal(notSet.status, 400);
+  assert.match(await notSet.text(), /Pinterest is not set up yet/);
 });

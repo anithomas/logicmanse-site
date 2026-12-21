@@ -34,7 +34,7 @@ from pathlib import Path
 
 REDIRECT = "http://localhost:3003/callback"
 SCOPES = "transactions_r shops_r"
-WORKER_DIR = Path(__file__).resolve().parents[2] / "cloudflare-worker" / "dashboard-stats"
+WORKER_DIR = Path(__file__).resolve().parents[2] / "cloudflare-worker" / "admin"
 
 
 def b64url(b: bytes) -> str:
@@ -117,7 +117,7 @@ def main() -> None:
         cwd=WORKER_DIR, input=refresh, text=True, shell=sys.platform == "win32",
     )
     if done.returncode != 0:
-        sys.exit("wrangler could not save it. Run `npx wrangler login` in cloudflare-worker/dashboard-stats, then run this script again.")
+        sys.exit("wrangler could not save it. Run `npx wrangler login` in cloudflare-worker/admin, then run this script again.")
     print(f"\nSaved. Put this in wrangler.toml as ETSY_SHOP_ID: {shop_id}")
 
 

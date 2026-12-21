@@ -330,7 +330,7 @@ export function funnel(social: SocialView | null, snaps: Snapshots): FunnelStep[
 // ---------------------------------------------------------------- live numbers
 
 /** Sources the live-numbers Worker can answer (cloudflare-worker/admin). */
-export const LIVE_KINDS = ['website', 'freebies', 'etsy'] as const;
+export const LIVE_KINDS = ['website', 'freebies', 'etsy', 'social'] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];
 
 /** Lays live numbers over a loaded snapshot: a live total replaces the one
@@ -348,4 +348,25 @@ export function mergeLive<T extends { meta: Meta[]; totals: MetricRow[] }>(store
   out.totals = [...live.totals, ...stored.totals.filter((t) => !liveNames.has(t.metric))];
   out.meta = [...live.meta, ...stored.meta.map((m) => ({ ...m, label: `${m.label} (file)` }))];
   return out as T;
+}
+
+/** Lays live social numbers over the loaded file, one network at a time:
+    for each network that answered live, its posts replace the file's posts
+    and its follower counts fill in the days they cover; every other
+    network, and the YouTube daily views chart, stay from the file. */
+export function mergeSocialLive(stored: SocialSnap | undefined, live: SocialSnap, liveNetworks: readonly string[]): SocialSnap {
+  const nets = new Set(liveNetworks.filter((n) => (NETWORKS as readonly string[]).includes(n)));
+  const base: SocialSnap = stored ?? { meta: [], daily: [], posts: [], youtube: [] };
+  const days = new Map(base.daily.map((r) => [r.date, { ...r }]));
+  for (const r of live.daily) {
+    const d = days.get(r.date) ?? { ...r, instagramFollowers: null, facebookFollowers: null, tiktokFollowers: null, youtubeSubscribers: null, pinterestFollowers: null, pinterestOutboundClicks: null };
+    for (const [k, v] of Object.entries(r)) if (k !== 'date' && v != null) (d as Record<string, unknown>)[k] = v;
+    days.set(r.date, d);
+  }
+  return {
+    meta: [...live.meta, ...base.meta.map((m) => ({ ...m, label: `${m.label} (file)` }))],
+    daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    posts: [...base.posts.filter((p) => !nets.has(p.network)), ...live.posts.filter((p) => nets.has(p.network))],
+    youtube: live.youtube.length ? live.youtube : base.youtube,
+  };
 }

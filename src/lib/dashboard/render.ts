@@ -268,10 +268,10 @@ type State = { snaps: Snapshots; notes: Partial<Record<keyof Snapshots, SourceNo
 
 export type Dashboard = { update(snaps: Snapshots, notes: State['notes']): void };
 
-type Handlers = { onLoadFiles(files: File[]): void; onRefresh(): Promise<void> };
+type Handlers = { onLoadFiles(files: File[]): void; onRefresh(): Promise<void>; onConnect(network: string): void };
 
 /** Wires the dashboard's controls and draws it. Call once; then update(). */
-export function mountDashboard({ onLoadFiles, onRefresh }: Handlers): Dashboard {
+export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers): Dashboard {
   const state: State = { snaps: {}, notes: {}, days: 28, focus: null };
   const root = $('dash-view');
 
@@ -281,6 +281,10 @@ export function mountDashboard({ onLoadFiles, onRefresh }: Handlers): Dashboard 
       state.days = Number(b.dataset.days) || 28;
       draw();
     });
+  });
+
+  root.querySelectorAll<HTMLButtonElement>('button[data-connect]').forEach((b) => {
+    b.addEventListener('click', () => onConnect(b.dataset.connect ?? ''));
   });
 
   const fileInput = $('dash-file') as HTMLInputElement;
