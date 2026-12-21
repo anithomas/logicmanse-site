@@ -60,6 +60,12 @@ CF_WEB_ANALYTICS_SITE_TAG = "793e1cd3b8a24afd879db4c329e99e4c"
 YOUTUBE_HANDLE = "@antz311"
 # Pinterest app ID from developers.pinterest.com (not secret; its secret is).
 PINTEREST_APP_ID = ""
+# Meta app ID (Facebook and Instagram), not secret; its secret is.
+META_APP_ID = ""
+# Facebook Login for Business configuration ID, if the Meta app uses one.
+META_CONFIG_ID = ""
+# The LogicManse Facebook Page's ID (only needed if you manage several Pages).
+FACEBOOK_PAGE_ID = ""
 # Your Etsy shop's number (tools/dashboard/etsy_authorize.py prints it).
 ETSY_SHOP_ID = ""
 # Freebies on the main site. Files on DOWNLOADS_HOST are found by themselves.
@@ -78,6 +84,7 @@ SITE_FREEBIES = '[{"freebie":"Kindergarten free printables","delivery":"PDF on l
 #   ETSY_REFRESH_TOKEN       Set for you by tools/dashboard/etsy_authorize.py
 #   YOUTUBE_API_KEY          Google Cloud API key limited to YouTube Data API v3
 #   PINTEREST_APP_SECRET     Pinterest app secret key
+#   META_APP_SECRET          Meta app secret (Facebook and Instagram)
 #                            (Pinterest's own sign-in is kept in KV after
 #                            "Connect Pinterest" in the studio.)
 # ---------------------------------------------------------------------

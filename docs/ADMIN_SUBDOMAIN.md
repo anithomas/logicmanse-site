@@ -136,3 +136,30 @@ daily views chart still comes from the file (that needs YouTube Analytics).
 The Worker also reads the connected networks once a day (cron in
 `wrangler.toml`), so the followers chart fills in from the day each one is
 connected.
+
+### Facebook and Instagram (one Meta app, one sign-in)
+
+Needs the LogicManse Facebook Page, with the Instagram account switched to a
+professional (Business or Creator) account and linked to that Page.
+
+1. https://developers.facebook.com/apps/ → **Create app**. Use case:
+   **Other**, then app type **Business**. Name it `LogicManse Dashboard`.
+2. Add the product **Facebook Login for Business**. Under its **Settings**,
+   add the redirect URI `https://admin.logicmanse.ca/oauth/meta/callback`.
+   If it asks for a **Configuration**, create one with a *User access
+   token* and these permissions, and put its ID in `META_CONFIG_ID`:
+   `pages_show_list`, `pages_read_engagement`, `read_insights`,
+   `instagram_basic`, `instagram_manage_insights`, `business_management`.
+3. Leave the app in **Development** mode: as its admin you can use these
+   permissions on your own Page without Meta's app review.
+4. **App settings → Basic**: put the **App ID** in `META_APP_ID` in
+   `wrangler.toml` (not secret), and add the **App secret** to the Worker as
+   the secret **`META_APP_SECRET`**.
+5. In the studio press **Connect Facebook and Instagram**, pick the
+   LogicManse Page (and its Instagram account) on Facebook's screen and
+   allow it. Only the Page's own token is kept, which doesn't expire unless
+   you change your Facebook password or remove the app.
+
+What comes in: Page followers and each recent post's views and reactions
+plus clicks; Instagram followers and each recent post's views and total
+interactions. Stories aren't listed by Meta's API, so they stay from the file.

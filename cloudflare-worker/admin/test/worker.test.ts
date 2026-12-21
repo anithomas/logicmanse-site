@@ -413,3 +413,103 @@ test('Connect Pinterest: admin only, from the studio only, one-use state', async
   assert.equal(notSet.status, 400);
   assert.match(await notSet.text(), /Pinterest is not set up yet/);
 });
+
+// ---------- social: Facebook and Instagram (one Meta sign-in) ----------
+
+function metaUpstream(pages = [{ id: 'page1', name: 'LogicManse', access_token: 'page-token' }]) {
+  const G = 'https://graph.facebook.com/v25.0';
+  upstream[`${G}/oauth/access_token`] = (req) => {
+    const u = new URL(req.url);
+    assert.equal(u.searchParams.get('client_secret'), 'meta-secret');
+    if (u.searchParams.get('grant_type') === 'fb_exchange_token') {
+      assert.equal(u.searchParams.get('fb_exchange_token'), 'short-user');
+      return Response.json({ access_token: 'long-user', expires_in: 5184000 });
+    }
+    assert.equal(u.searchParams.get('code'), 'meta-code');
+    assert.equal(u.searchParams.get('redirect_uri'), 'https://admin.logicmanse.ca/oauth/meta/callback');
+    return Response.json({ access_token: 'short-user' });
+  };
+  upstream[`${G}/me/accounts`] = (req) => {
+    assert.equal(req.headers.get('Authorization'), 'Bearer long-user');
+    return Response.json({ data: pages });
+  };
+  const page = (h: (u: URL) => Response) => (req: Request) => {
+    assert.equal(req.headers.get('Authorization'), 'Bearer page-token');
+    return h(new URL(req.url));
+  };
+  upstream[`${G}/page1/posts`] = page(() => Response.json({ data: [{ id: 'page1_10', created_time: recent, message: 'New book!', permalink_url: 'https://www.facebook.com/page1/posts/10', status_type: 'added_video' }] }));
+  upstream[`${G}/page1_10/insights`] = page((u) => {
+    assert.equal(u.searchParams.get('metric'), 'post_media_view,post_reactions_by_type_total,post_clicks');
+    return Response.json({ data: [
+      { name: 'post_media_view', values: [{ value: 250 }] },
+      { name: 'post_reactions_by_type_total', values: [{ value: { like: 4, love: 2 } }] },
+      { name: 'post_clicks', values: [{ value: 3 }] },
+    ] });
+  });
+  upstream[`${G}/page1`] = page((u) => u.searchParams.get('fields') === 'followers_count'
+    ? Response.json({ followers_count: 8 })
+    : Response.json({ instagram_business_account: { id: 'ig1', followers_count: 18 } }));
+  upstream[`${G}/ig1/media`] = page(() => Response.json({ data: [
+    { id: 'm1', timestamp: recent, caption: 'Reel', permalink: 'https://www.instagram.com/reel/abc/', media_type: 'VIDEO', media_product_type: 'REELS' },
+    { id: 'm0', timestamp: old, caption: 'Old', permalink: 'https://www.instagram.com/p/old/', media_type: 'IMAGE', media_product_type: 'FEED' },
+  ] }));
+  upstream[`${G}/m1/insights`] = page(() => Response.json({ data: [{ name: 'views', values: [{ value: 900 }] }, { name: 'total_interactions', values: [{ value: 31 }] }] }));
+}
+
+test('Connect Facebook and Instagram: keeps only the Page token and Page ID', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  metaUpstream();
+  const res = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/meta', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), e);
+  const url = new URL(((await res.json()) as { url: string }).url);
+  assert.equal(url.origin + url.pathname, 'https://www.facebook.com/v25.0/dialog/oauth');
+  assert.match(url.searchParams.get('scope')!, /read_insights/);
+  const back = await get(e, `/oauth/meta/callback?code=meta-code&state=${url.searchParams.get('state')}`);
+  assert.equal(back.status, 200);
+  assert.match(await back.text(), /Facebook and Instagram is connected/);
+  assert.equal(kv.m.get('meta:page_id'), 'page1');
+  assert.equal(kv.m.get('meta:access_token'), 'page-token');
+  assert.ok(![...kv.m.values()].some((v) => v.includes('user')), 'user tokens are not kept');
+
+  const cfg = { ...e, META_CONFIG_ID: 'cfg1' };
+  const r2 = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/meta', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), cfg);
+  const u2 = new URL(((await r2.json()) as { url: string }).url);
+  assert.equal(u2.searchParams.get('config_id'), 'cfg1');
+  assert.equal(u2.searchParams.get('scope'), null);
+});
+
+test('Connect Facebook: several Pages need FACEBOOK_PAGE_ID', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  metaUpstream([{ id: 'page1', name: 'A', access_token: 'page-token' }, { id: 'page2', name: 'B', access_token: 'other' }]);
+  const start = async (x: Env) => new URL(((await (await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/meta', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), x)).json()) as { url: string }).url).searchParams.get('state');
+  const bad = await get(e, `/oauth/meta/callback?code=meta-code&state=${await start(e)}`);
+  assert.equal(bad.status, 400);
+  assert.match(await bad.text(), /2 Facebook Pages/);
+  const e2 = { ...e, FACEBOOK_PAGE_ID: 'page1' };
+  assert.equal((await get(e2, `/oauth/meta/callback?code=meta-code&state=${await start(e2)}`)).status, 200);
+  assert.equal((e2.DASH_KV as unknown as FakeKV).m.get('meta:access_token'), 'page-token');
+});
+
+test('social: Facebook and Instagram posts and followers', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:page_id', 'page1');
+  kv.m.set('meta:access_token', 'page-token');
+  metaUpstream();
+  const res = await get(e, '/api/dashboard/social', await token());
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.ok(!text.includes('page-token') && !text.includes('meta-secret'));
+  const body = JSON.parse(text) as { live: string[]; posts: Record<string, unknown>[]; daily: Record<string, unknown>[] };
+  assert.deepEqual(body.live, ['Facebook', 'Instagram']);
+  assert.deepEqual(body.posts.map((p) => [p.network, p.format, p.impressions, p.interactions]), [['Facebook', 'Video', 250, 9], ['Instagram', 'Reel', 900, 31]]);
+  const t = body.daily.find((d) => d.date === today)!;
+  assert.equal(t.facebookFollowers, 8);
+  assert.equal(t.instagramFollowers, 18);
+});
