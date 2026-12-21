@@ -550,3 +550,20 @@ test('Connect Facebook: a Page granted through a business portfolio is found by 
   assert.equal(kv.m.get('meta:page_id'), '123456789');
   assert.equal(kv.m.get('meta:access_token'), 'page-token');
 });
+
+test('Connect Facebook: a mismatched FACEBOOK_PAGE_ID falls back to the only granted Page', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret', FACEBOOK_PAGE_ID: '61594783539838' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  metaUpstream([{ id: 'page9', name: 'Logicmanse Publications', access_token: 'page-token' }]);
+  upstream['https://graph.facebook.com/v25.0/debug_token'] = () => Response.json({ data: { granular_scopes: [] } });
+  upstream['https://graph.facebook.com/v25.0/61594783539838'] = () => Response.json({ error: { message: 'Unsupported get request.' } }, { status: 400 });
+  upstream['https://graph.facebook.com/v25.0/me'] = () => Response.json({ id: 'user1' });
+  const res = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/meta', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), e);
+  const state = new URL(((await res.json()) as { url: string }).url).searchParams.get('state');
+  const back = await get(e, `/oauth/meta/callback?code=meta-code&state=${state}`);
+  assert.equal(back.status, 200, await back.clone().text());
+  assert.equal(kv.m.get('meta:page_id'), 'page9');
+  assert.equal(kv.m.get('meta:access_token'), 'page-token');
+});
