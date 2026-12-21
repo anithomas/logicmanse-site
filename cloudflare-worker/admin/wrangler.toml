@@ -30,15 +30,15 @@ run_worker_first = true
 # and put the id it prints below.
 [[kv_namespaces]]
 binding = "DASH_KV"
-id = "PUT_THE_KV_NAMESPACE_ID_HERE"
+id = "f61e1be952aa4cd8908eba0c7f0b5d80"
 
 # Settings that are not secret.
 [vars]
 # Cloudflare Access, from Zero Trust -> Access -> Applications -> the
 # admin.logicmanse.ca application. Team domain is the part before
 # ".cloudflareaccess.com". Until both are set, the Worker serves nothing.
-ACCESS_TEAM_DOMAIN = ""
-ACCESS_AUD = ""
+ACCESS_TEAM_DOMAIN = "broad-bonus-16db"
+ACCESS_AUD = "fdf7fa3855ead3483d4f275677cc03470cdf79c445a90622fc1c022255c2f4b9"
 FIREBASE_PROJECT_ID = "logicmanse-site"
 ADMIN_ORIGIN = "https://admin.logicmanse.ca"
 SITE_HOST = "www.logicmanse.ca"
