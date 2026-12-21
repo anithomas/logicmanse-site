@@ -18,6 +18,8 @@ export type OAuthEnv = {
   META_CONFIG_ID?: string;
   /** Which Facebook Page to read when the sign-in can see several. */
   FACEBOOK_PAGE_ID?: string;
+  TIKTOK_CLIENT_KEY?: string;
+  TIKTOK_CLIENT_SECRET?: string;
 };
 
 type Provider = {
@@ -27,6 +29,10 @@ type Provider = {
   scope: string;
   clientId(env: OAuthEnv): string | undefined;
   clientSecret(env: OAuthEnv): string | undefined;
+  /** The consent page's name for the app ID (TikTok calls it client_key). */
+  clientIdParam?: string;
+  /** TikTok wants the app ID and secret in the form body, not a Basic header. */
+  credentialsInBody?: boolean;
   /** Extra consent-page parameters, if any. */
   extra?(env: OAuthEnv, url: URL): void;
   /** A network-specific code exchange that keeps what it needs itself. */
@@ -57,6 +63,16 @@ export const PROVIDERS: Record<string, Provider> = {
       }
     },
     finish: metaFinish,
+  },
+  tiktok: {
+    label: 'TikTok',
+    authorizeUrl: 'https://www.tiktok.com/v2/auth/authorize/',
+    tokenUrl: 'https://open.tiktokapis.com/v2/oauth/token/',
+    scope: 'user.info.basic,user.info.stats,video.list',
+    clientId: (e) => e.TIKTOK_CLIENT_KEY,
+    clientSecret: (e) => e.TIKTOK_CLIENT_SECRET,
+    clientIdParam: 'client_key',
+    credentialsInBody: true,
   },
 };
 
@@ -147,6 +163,8 @@ export class OAuthError extends Error {}
 
 /** The network's own short reason for a refusal (never a token: these
     answers carry only an error message), as ": reason", or "". */
+const clip = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+
 async function why(res: Response): Promise<string> {
   try {
     const b = (await res.json()) as { error?: { message?: string } | string; error_description?: string; message?: string };
@@ -172,7 +190,7 @@ export async function startConnect(env: OAuthEnv, network: string): Promise<stri
   const state = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
   await env.DASH_KV.put(kvState(state), network, { expirationTtl: STATE_SECONDS });
   const url = new URL(p.authorizeUrl);
-  url.searchParams.set('client_id', p.clientId(env)!);
+  url.searchParams.set(p.clientIdParam ?? 'client_id', p.clientId(env)!);
   url.searchParams.set('redirect_uri', redirectUri(env, network));
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('scope', p.scope);
@@ -184,14 +202,23 @@ export async function startConnect(env: OAuthEnv, network: string): Promise<stri
 type TokenAnswer = { access_token?: string; refresh_token?: string; expires_in?: number };
 
 async function tokenCall(p: Provider, env: OAuthEnv, form: Record<string, string>): Promise<TokenAnswer> {
-  const basic = btoa(`${p.clientId(env)}:${p.clientSecret(env)}`);
-  const res = await fetch(p.tokenUrl, {
-    method: 'POST',
-    headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(form),
-  });
+  const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
+  const body = new URLSearchParams(form);
+  if (p.credentialsInBody) {
+    body.set('client_key', p.clientId(env)!);
+    body.set('client_secret', p.clientSecret(env)!);
+  } else {
+    headers.Authorization = `Basic ${btoa(`${p.clientId(env)}:${p.clientSecret(env)}`)}`;
+  }
+  const res = await fetch(p.tokenUrl, { method: 'POST', headers, body });
   if (!res.ok) throw new OAuthError(`${p.label} sign-in answered ${res.status}${await why(res)}.`);
-  return (await res.json()) as TokenAnswer;
+  const t = (await res.json()) as TokenAnswer & { error?: unknown; error_description?: string };
+  // TikTok can refuse with a 200 and an error in the body.
+  if (!t.access_token && t.error) {
+    const msg = clip(t.error_description || (typeof t.error === 'string' ? t.error : ''));
+    throw new OAuthError(`${p.label} sign-in was refused${msg ? `: ${msg}` : ''}.`);
+  }
+  return t;
 }
 
 async function keep(env: OAuthEnv, network: string, t: TokenAnswer) {

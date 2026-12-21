@@ -163,3 +163,22 @@ professional (Business or Creator) account and linked to that Page.
 What comes in: Page followers and each recent post's views and reactions
 plus clicks; Instagram followers and each recent post's views and total
 interactions. Stories aren't listed by Meta's API, so they stay from the file.
+
+### TikTok (followers, recent videos' views, likes, comments, shares)
+
+1. On developers.tiktok.com, sign in with the LogicManse TikTok account and
+   create an app (Manage apps). Website: https://logicmanse.ca. Privacy
+   policy: https://logicmanse.ca/privacy-policy.
+2. Add **Login Kit** (and **Display API** if it is listed separately). Tick
+   the scopes `user.info.basic`, `user.info.stats` and `video.list`.
+3. Login Kit redirect URI: `https://admin.logicmanse.ca/oauth/tiktok/callback`.
+4. Until TikTok approves the app, use its **Sandbox**: add the LogicManse
+   TikTok account as a target user. The sandbox has its own client key and
+   secret, and works for that account straight away.
+5. Put the **client key** in `wrangler.toml` as `TIKTOK_CLIENT_KEY` (not a
+   secret). Save the **client secret** as the Worker secret
+   `TIKTOK_CLIENT_SECRET` (Workers & Pages → logicmanse-admin → Settings →
+   Variables and Secrets → Add → Secret).
+6. In the studio's Dashboard tab, press **Connect TikTok**. The access token
+   lasts a day and renews itself from the refresh token (a year), which
+   TikTok may replace on each renewal; the new one is kept.

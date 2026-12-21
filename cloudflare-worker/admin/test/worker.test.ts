@@ -567,3 +567,83 @@ test('Connect Facebook: a mismatched FACEBOOK_PAGE_ID falls back to the only gra
   assert.equal(kv.m.get('meta:page_id'), 'page9');
   assert.equal(kv.m.get('meta:access_token'), 'page-token');
 });
+
+function tiktokUpstream() {
+  const nowSec = Math.floor(Date.now() / 1000);
+  upstream['https://open.tiktokapis.com/v2/oauth/token/'] = async (req) => {
+    assert.equal(req.headers.get('Authorization'), null, 'TikTok takes the key in the body');
+    const f = new URLSearchParams(await req.text());
+    assert.equal(f.get('client_key'), 'tt-key');
+    assert.equal(f.get('client_secret'), 'tt-secret');
+    if (f.get('grant_type') === 'authorization_code') {
+      assert.equal(f.get('redirect_uri'), 'https://admin.logicmanse.ca/oauth/tiktok/callback');
+      return Response.json({ access_token: 'tt-access', refresh_token: 'tt-refresh-1', expires_in: 86400, open_id: 'o1', scope: 'user.info.basic,user.info.stats,video.list' });
+    }
+    assert.equal(f.get('refresh_token'), 'tt-refresh-1');
+    return Response.json({ access_token: 'tt-access-2', refresh_token: 'tt-refresh-2', expires_in: 86400 });
+  };
+  upstream['https://open.tiktokapis.com/v2/user/info/'] = (req) => {
+    assert.ok(req.headers.get('Authorization')?.startsWith('Bearer tt-access'));
+    return Response.json({ data: { user: { open_id: 'o1', display_name: 'LogicManse', follower_count: 42, video_count: 3 } }, error: { code: 'ok', message: '' } });
+  };
+  upstream['https://open.tiktokapis.com/v2/video/list/'] = async (req) => {
+    assert.equal(req.method, 'POST');
+    const b = (await req.json()) as { cursor?: number };
+    if (!b.cursor) return Response.json({ data: { videos: [
+      { id: 'v1', create_time: nowSec - 3 * 86400, share_url: 'https://www.tiktok.com/@logicmanse/video/v1', title: 'Leia colours', view_count: 500, like_count: 20, comment_count: 3, share_count: 2 },
+    ], cursor: 1700000000000, has_more: true }, error: { code: 'ok' } });
+    return Response.json({ data: { videos: [
+      { id: 'v2', create_time: nowSec - 10 * 86400, share_url: 'javascript:alert(1)', video_description: 'Second', view_count: 40, like_count: 1, comment_count: 0, share_count: 0 },
+      { id: 'v0', create_time: nowSec - 200 * 86400, share_url: 'https://www.tiktok.com/@logicmanse/video/v0', title: 'Old', view_count: 9, like_count: 0, comment_count: 0, share_count: 0 },
+    ], cursor: 1600000000000, has_more: true }, error: { code: 'ok' } });
+  };
+}
+
+test('Connect TikTok: client_key on the consent page, key in the body, refresh kept', async () => {
+  const e = { ...env(), TIKTOK_CLIENT_KEY: 'tt-key', TIKTOK_CLIENT_SECRET: 'tt-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  tiktokUpstream();
+  const res = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/tiktok', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), e);
+  const url = new URL(((await res.json()) as { url: string }).url);
+  assert.equal(url.origin + url.pathname, 'https://www.tiktok.com/v2/auth/authorize/');
+  assert.equal(url.searchParams.get('client_key'), 'tt-key');
+  assert.equal(url.searchParams.get('client_id'), null);
+  assert.equal(url.searchParams.get('scope'), 'user.info.basic,user.info.stats,video.list');
+  const back = await get(e, `/oauth/tiktok/callback?code=tt-code&state=${url.searchParams.get('state')}`);
+  assert.equal(back.status, 200, await back.clone().text());
+  const html = await back.text();
+  assert.match(html, /TikTok is connected/);
+  assert.ok(!html.includes('tt-access') && !html.includes('tt-secret'));
+  assert.equal(kv.m.get('tiktok:refresh_token'), 'tt-refresh-1');
+
+  // A refused sign-in that answers 200 still shows TikTok's reason.
+  upstream['https://open.tiktokapis.com/v2/oauth/token/'] = () => Response.json({ error: 'invalid_request', error_description: 'Redirect URI mismatch.', log_id: 'x' });
+  const r2 = await worker.fetch(new Request('https://admin.logicmanse.ca/api/connect/tiktok', {
+    method: 'POST', headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), Authorization: `Bearer ${await token()}`, Origin: 'https://admin.logicmanse.ca' },
+  }), e);
+  const s2 = new URL(((await r2.json()) as { url: string }).url).searchParams.get('state');
+  const bad = await get(e, `/oauth/tiktok/callback?code=c&state=${s2}`);
+  assert.equal(bad.status, 400);
+  assert.match(await bad.text(), /TikTok sign-in was refused: Redirect URI mismatch\./);
+});
+
+test('social: TikTok followers and recent videos, renewed token kept', async () => {
+  const e = { ...env(), TIKTOK_CLIENT_KEY: 'tt-key', TIKTOK_CLIENT_SECRET: 'tt-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('tiktok:refresh_token', 'tt-refresh-1');
+  tiktokUpstream();
+  const res = await get(e, '/api/dashboard/social', await token());
+  assert.equal(res.status, 200, await res.clone().text());
+  const text = await res.text();
+  assert.ok(!text.includes('tt-access') && !text.includes('tt-secret'));
+  const body = JSON.parse(text) as { live: string[]; posts: Record<string, unknown>[]; daily: Record<string, unknown>[] };
+  assert.deepEqual(body.live, ['TikTok']);
+  assert.deepEqual(body.posts.map((p) => [p.format, p.impressions, p.interactions, p.link]), [
+    ['Video', 500, 25, 'https://www.tiktok.com/@logicmanse/video/v1'],
+    ['Video', 40, 1, 'https://www.tiktok.com/'],
+  ]);
+  assert.equal(body.daily.find((d) => d.date === today)!.tiktokFollowers, 42);
+  assert.equal(kv.m.get('tiktok:refresh_token'), 'tt-refresh-2', 'rotated refresh token is kept');
+});

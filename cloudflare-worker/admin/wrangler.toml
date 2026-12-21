@@ -62,6 +62,8 @@ YOUTUBE_HANDLE = "@antz311"
 PINTEREST_APP_ID = ""
 # Meta app ID (Facebook and Instagram), not secret; its secret is.
 META_APP_ID = "29831794256452809"
+# TikTok developer app client key (not secret); empty until the app exists.
+TIKTOK_CLIENT_KEY = ""
 # Facebook Login for Business configuration ID, if the Meta app uses one.
 META_CONFIG_ID = "4568621100042588"
 # The LogicManse Facebook Page's ID (only needed if you manage several Pages).
@@ -85,6 +87,7 @@ SITE_FREEBIES = '[{"freebie":"Kindergarten free printables","delivery":"PDF on l
 #   YOUTUBE_API_KEY          Google Cloud API key limited to YouTube Data API v3
 #   PINTEREST_APP_SECRET     Pinterest app secret key
 #   META_APP_SECRET          Meta app secret (Facebook and Instagram)
+#   TIKTOK_CLIENT_SECRET     TikTok app client secret
 #                            (Pinterest's own sign-in is kept in KV after
 #                            "Connect Pinterest" in the studio.)
 # ---------------------------------------------------------------------
