@@ -695,7 +695,7 @@ export const BOOKS: Book[] = [
     companion: {
       name: 'the digital rental tracker',
       blurb:
-        'A 17-tab spreadsheet mirroring every section of the book, with a year-end ROI dashboard that totals itself.',
+        'An 18-tab spreadsheet mirroring every section of the book, with a year-end ROI dashboard that totals itself.',
     },
     theme: 'forest',
     companionOffer: {
