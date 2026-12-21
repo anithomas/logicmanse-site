@@ -78,18 +78,41 @@ async function metaFinish(env: OAuthEnv, code: string): Promise<void> {
   };
   const short = await call(q({ client_id: env.META_APP_ID!, client_secret: env.META_APP_SECRET!, redirect_uri: redirectUri(env, 'meta'), code }), 'sign-in');
   const long = await call(q({ grant_type: 'fb_exchange_token', client_id: env.META_APP_ID!, client_secret: env.META_APP_SECRET!, fb_exchange_token: short.access_token }), 'long sign-in');
+  const user = { headers: { Authorization: `Bearer ${long.access_token}` } };
+  type PageRow = { id: string; name?: string; access_token?: string };
+
+  // 1. Pages the person manages directly.
   const pagesUrl = new URL(`${GRAPH}/me/accounts`);
   pagesUrl.searchParams.set('fields', 'id,name,access_token');
   pagesUrl.searchParams.set('limit', '100');
-  const res = await fetch(pagesUrl, { headers: { Authorization: `Bearer ${long.access_token}` } });
+  const res = await fetch(pagesUrl, user);
   if (!res.ok) throw new OAuthError(`Facebook Pages list answered ${res.status}${await why(res)}.`);
-  const list = (((await res.json()) as { data?: { id: string; access_token?: string }[] }).data ?? []).filter((p) => p.access_token);
+  const list: PageRow[] = (((await res.json()) as { data?: PageRow[] }).data ?? []).filter((p) => p.access_token);
+
+  // 2. Facebook Login for Business can grant a Page held through a business
+  //    portfolio without listing it above; the grant names it by ID.
+  const ids = new Set<string>(env.FACEBOOK_PAGE_ID ? [env.FACEBOOK_PAGE_ID] : []);
+  if (!list.length || (env.FACEBOOK_PAGE_ID && !list.some((p) => p.id === env.FACEBOOK_PAGE_ID))) {
+    const dbg = new URL(`${GRAPH}/debug_token`);
+    dbg.searchParams.set('input_token', long.access_token);
+    dbg.searchParams.set('access_token', `${env.META_APP_ID}|${env.META_APP_SECRET}`);
+    const d = await fetch(dbg).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { data?: { granular_scopes?: { scope: string; target_ids?: string[] }[] } } | null;
+    for (const g of d?.data?.granular_scopes ?? []) {
+      if (['pages_show_list', 'pages_read_engagement', 'read_insights'].includes(g.scope)) for (const id of g.target_ids ?? []) ids.add(String(id));
+    }
+    for (const id of ids) {
+      if (list.some((p) => p.id === id) || !/^\d{5,25}$/.test(id)) continue;
+      const one = await fetch(`${GRAPH}/${id}?fields=id,name,access_token`, user).then((r) => (r.ok ? r.json() : null)).catch(() => null) as PageRow | null;
+      if (one?.access_token) list.push({ id: String(one.id), name: one.name, access_token: one.access_token });
+    }
+  }
+
   const page = env.FACEBOOK_PAGE_ID ? list.find((p) => p.id === env.FACEBOOK_PAGE_ID) : list.length === 1 ? list[0] : undefined;
   if (!page) {
     throw new OAuthError(
       list.length
-        ? `The sign-in can see ${list.length} Facebook Pages; set FACEBOOK_PAGE_ID to the LogicManse one and connect again.`
-        : 'The sign-in gave no Facebook Page. Connect again and tick your LogicManse Page on Facebook\'s screen.',
+        ? `The sign-in can see ${list.length} Facebook Pages (${list.map((p) => p.name || p.id).join(', ')}); set FACEBOOK_PAGE_ID to the LogicManse one and connect again.`
+        : `The sign-in gave no Facebook Page${ids.size ? ` (granted: ${[...ids].join(', ')})` : ''}. Connect again and tick your LogicManse Page on Facebook's screen.`,
     );
   }
   await env.DASH_KV.put('meta:page_id', page.id);
