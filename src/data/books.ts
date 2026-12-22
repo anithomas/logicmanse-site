@@ -20,7 +20,7 @@
 // than written fresh, so the site and the books can't drift apart.
 // ----------------------------------------------------------------
 
-import { REACH_FORMS } from './site';
+import { BOOK_LINKS, REACH_FORMS } from './site';
 
 // The cookbook's cooking video (Masala Dosa, from the book). Swap for a
 // cooking playlist or channel once there are more recipe videos.
@@ -671,13 +671,27 @@ export const BOOKS: Book[] = [
     category: 'Log Book',
     title: 'Rental Property Record Book',
     tagline:
-      'Built for a landlord managing 1–6 properties, not a property-management firm — 109 undated pages for a full year of real use.',
+      'A printable rental property tracker for a landlord with 1–6 properties, not a property-management firm — 111 undated pages for a full year of real use.',
     description:
-      'A record book for a landlord with 1–6 properties, not a property-management firm — rent tracking, tenant & lease logs, maintenance, a mileage log, a vendor directory, and a portfolio-wide annual summary built for tax time.',
+      'A rental property tracker and landlord binder for 1–6 properties, not a property-management firm — a rent ledger, tenant & lease logs, maintenance, a mileage log, a vendor directory, income and expense pages, and a portfolio-wide annual summary for tax time (T776 in Canada, Schedule E in the US).',
     // 109 is the interior; the Etsy print-at-home PDF is 111 because it
     // adds the two cover pages, and its listing title says so. Spell out
     // both here so a buyer clicking through doesn't meet a new number.
-    specs: '8.5" × 11" · 109-page interior (111-page printable) · undated',
+    specs: '8.5" × 11" · 111-page printable (109-page paperback interior) · undated',
+    editions: [
+      {
+        label: 'Printable download',
+        format: '5 files: 111-page book in US Letter and A4, 41 reprintable sheets in Letter and A4, and the 18-tab spreadsheet',
+        href: BOOK_LINKS.rentalLog.etsy,
+        kind: 'digital',
+      },
+      {
+        label: 'Paperback',
+        format: '8.5" × 11" · 109-page interior · undated',
+        href: BOOK_LINKS.rentalLog.amazon.com,
+        kind: 'print',
+      },
+    ],
     cover: '/rental-management-log/cover-front.jpg',
     coverAlt: 'Rental Property Record Book cover',
     interior: '/rental-management-log/interior-page.jpg',
@@ -695,7 +709,7 @@ export const BOOKS: Book[] = [
     companion: {
       name: 'the digital rental tracker',
       blurb:
-        'An 18-tab spreadsheet mirroring every section of the book, with a year-end ROI dashboard that totals itself.',
+        'An 18-tab spreadsheet mirroring every section of the book, with a year-end ROI dashboard that totals itself. Free by email, and included in the Etsy download.',
     },
     theme: 'forest',
     companionOffer: {
@@ -744,7 +758,7 @@ export const BOOKS: Book[] = [
       },
       {
         q: 'Is it dated, and does it come as a paper book or a digital file?',
-        a: 'It is undated, so you can start in any month. It comes as a paperback from Amazon or a printable PDF from Etsy, and there is a free spreadsheet version you can get by email to keep alongside it.',
+        a: 'It is undated, so you can start in any month. It comes as a paperback from Amazon or an instant download from Etsy. The download has five files: the 111-page book in US Letter and A4, 41 reprintable sheets in both sizes, and the 18-tab spreadsheet. The spreadsheet is also free by email if you want to try it first.',
       },
     ],
   },
