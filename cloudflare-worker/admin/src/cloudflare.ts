@@ -85,6 +85,47 @@ export function referrerName(host: string, siteHost: string): string {
   return REFERRER_NAMES.find(([re]) => re.test(h))?.[1] ?? h;
 }
 
+// ---------------------------------------------------------------- buy-button clicks
+// The site's pages send a tiny POST to /c/<store>/<book>/ when a Buy button
+// is pressed (src/layouts/BaseLayout.astro). Nothing answers it on purpose:
+// Cloudflare logs every request at its edge, so the count is simply the
+// number of those POSTs. No cookie, no IP kept, nothing stored by us.
+
+const CLICKS_QUERY = `
+query Clicks($zone: string!, $since: Time!, $until: Time!, $host: string!) {
+  viewer {
+    zones(filter: { zoneTag: $zone }) {
+      rows: httpRequestsAdaptiveGroups(
+        limit: 2000
+        filter: { datetime_geq: $since, datetime_lt: $until, clientRequestHTTPHost: $host, clientRequestHTTPMethodName: "POST", clientRequestPath_like: "/c/%" }
+      ) {
+        count
+        dimensions { clientRequestPath userAgent }
+      }
+    }
+  }
+}`;
+
+const CLICK_PATH = /^\/c\/(etsy|amazon)\/([A-Za-z0-9-]{1,60})\/?$/;
+
+/** Clicks per book and store over the last 30 days. Only well-formed paths
+    from browsers that don't look like crawlers count, so a stranger posting
+    to made-up addresses changes nothing on the page. */
+export async function buyClicks(env: CfEnv): Promise<{ book: string; store: string; clicks: number }[]> {
+  const until = new Date();
+  const since = daysAgo(30, until);
+  type Out = { viewer: { zones: { rows: { count: number; dimensions: { clientRequestPath: string; userAgent: string } }[] }[] } };
+  const data = await graphql<Out>(env, CLICKS_QUERY, { zone: env.CF_ZONE_ID, since: since.toISOString(), until: until.toISOString(), host: env.SITE_HOST });
+  const tally = new Map<string, number>();
+  for (const r of data.viewer.zones[0]?.rows ?? []) {
+    const m = CLICK_PATH.exec(r.dimensions.clientRequestPath);
+    if (!m || isCrawler(r.dimensions.userAgent)) continue;
+    const key = `${m[1]}/${m[2]}`;
+    tally.set(key, (tally.get(key) ?? 0) + r.count);
+  }
+  return [...tally].map(([k, clicks]) => ({ store: k.split('/')[0], book: k.split('/')[1], clicks })).sort((a, b) => b.clicks - a.clicks);
+}
+
 export async function website(env: CfEnv) {
   if (!env.CF_ANALYTICS_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_WEB_ANALYTICS_SITE_TAG) {
     throw new Error('Website numbers are not set up yet (Cloudflare token, account or site tag missing).');
@@ -108,6 +149,8 @@ export async function website(env: CfEnv) {
     const name = referrerName(r.dimensions?.refererHost ?? '', env.SITE_HOST);
     refs.set(name, (refs.get(name) ?? 0) + r.sum.visits);
   }
+  // Optional: the click numbers must never break the rest of the page.
+  const clicks = env.CF_ZONE_ID ? await buyClicks(env).catch(() => []) : [];
   return {
     kind: 'website',
     meta: [{ label: 'Source', value: `Cloudflare Web Analytics, live, ${ymd(from)} to ${ymd(to)}.` }],
@@ -119,6 +162,7 @@ export async function website(env: CfEnv) {
     referrers: [...refs].map(([source, visits]) => ({ source, visits })).sort((x, y) => y.visits - x.visits),
     pages: a.pages.map((r) => ({ path: r.dimensions?.requestPath || '/', visits: r.sum.visits })),
     countries: a.countries.map((r) => ({ country: r.dimensions?.countryName || 'Unknown', visits: r.sum.visits })),
+    clicks,
   };
 }
 

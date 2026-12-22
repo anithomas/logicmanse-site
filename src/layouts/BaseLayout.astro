@@ -99,6 +99,27 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
          attributes on the buttons (see BuyButtons.astro). -->
     <script defer src="https://cloud.umami.is/script.js" data-website-id="ed8c7888-21b4-4cbb-8712-6f8041b0688f" data-domains="www.logicmanse.ca"></script>
 
+    <!-- Buy-button click count, kept in our own Cloudflare numbers (the
+         admin dashboard). On a click of a Buy button it sends an empty POST
+         to /c/<store>/<book>/; nothing is stored or answered, Cloudflare
+         just logs that the address was requested. It sends no cookie, no
+         name, nothing about you. Skipped when the visitor used "Don't
+         count me" (/dont-count-me/). -->
+    <script is:inline>
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a[data-umami-event="buy-click"]');
+        if (!a) return;
+        try {
+          if (localStorage.getItem('umami.disabled') === '1') return;
+          var store = String(a.getAttribute('data-umami-event-store') || '');
+          var book = String(a.getAttribute('data-umami-event-book') || '');
+          if (!/^(etsy|amazon)$/.test(store) || !/^[A-Za-z0-9-]{1,60}$/.test(book)) return;
+          var url = '/c/' + store + '/' + book + '/';
+          if (!(navigator.sendBeacon && navigator.sendBeacon(url))) fetch(url, { method: 'POST', keepalive: true });
+        } catch (err) { /* counting must never get in the way of the click */ }
+      }, true);
+    </script>
+
     <!-- Runs before first paint so the scroll-driven progress bar and parallax
          is in place immediately. Visitors who ask for reduced motion never
          get the "motion" class and see the plain static layout instead. -->

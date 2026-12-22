@@ -21,6 +21,8 @@ export type WebsiteSnap = {
   referrers: { source: string; visits: number }[];
   pages: { path: string; visits: number }[];
   countries: { country: string; visits: number }[];
+  /** Buy-button clicks per book and store, last 30 days. */
+  clicks: { book: string; store: string; clicks: number }[];
 };
 export type EtsySnap = {
   meta: Meta[];
@@ -137,6 +139,7 @@ export function parseSnapshot(kind: Kind, o: unknown): Snapshots[Kind] {
         referrers: rows(o, 'referrers', kind, (r, at) => ({ source: str(r.source, `${at} source`, 120), visits: num(r.visits, `${at} visits`) })),
         pages: rows(o, 'pages', kind, (r, at) => ({ path: str(r.path, `${at} path`, 300), visits: num(r.visits, `${at} visits`) })),
         countries: rows(o, 'countries', kind, (r, at) => ({ country: str(r.country, `${at} country`, 80), visits: num(r.visits, `${at} visits`) }), false),
+        clicks: rows(o, 'clicks', kind, (r, at) => ({ book: str(r.book, `${at} book`, 80), store: str(r.store, `${at} store`, 20), clicks: num(r.clicks, `${at} clicks`) }), false),
       } satisfies WebsiteSnap;
     case 'etsy':
       return {
