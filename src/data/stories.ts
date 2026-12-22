@@ -113,12 +113,15 @@ export const STORIES: Story[] = [
     newest, so this just reverses the list. */
 export const STORIES_NEWEST_FIRST = [...STORIES].reverse();
 
+/** Videos YouTube holds no full-size still for (that address answers 404). */
+const NO_MAXRES = new Set(['2vskwaX34-o']);
+
 /** YouTube's own thumbnail CDN — always matches whatever thumbnail is
     live on the video, with no separate image to keep in sync. Not every
     video has a maxres still; the StoryCard component falls back to
     hqdefault (which every video has) if this one 404s. */
 export const youtubeThumb = (id: string, size: 'maxresdefault' | 'hqdefault' = 'maxresdefault') =>
-  `https://img.youtube.com/vi/${id}/${size}.jpg`;
+  `https://img.youtube.com/vi/${id}/${NO_MAXRES.has(id) ? 'hqdefault' : size}.jpg`;
 
 export const youtubeWatch = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 

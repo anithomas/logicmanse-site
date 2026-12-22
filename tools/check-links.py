@@ -32,6 +32,9 @@ SKIP_SCHEMES = ('#', 'mailto:', 'tel:', 'data:', 'javascript:', 'blob:')
 SKIP_REL = {'preconnect', 'dns-prefetch'}
 # Bot walls: they return 403/400/429 or a login redirect to any script.
 UNVERIFIABLE_HOSTS = ('etsy.com', 'facebook.com', 'instagram.com', 'tiktok.com')
+# These let requests from GitHub's servers time out. Only a timeout is excused:
+# a 404 from them still counts as broken.
+TIMEOUT_HOSTS = ('canada.ca',)
 # Transient statuses: rate limits / bot checks, not proof a page is gone.
 SOFT_STATUSES = {429, 503}
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
@@ -124,6 +127,8 @@ def check_external(url: str) -> tuple[str, str]:
         time.sleep(2 * (attempt + 1))
     if last in SOFT_STATUSES:
         return 'unverifiable', f'{last} (rate-limited / bot check)'
+    if last == 'TimeoutError' and host.endswith(TIMEOUT_HOSTS):
+        return 'unverifiable', 'timed out; host ignores automated checks'
     return 'broken', str(last)
 
 

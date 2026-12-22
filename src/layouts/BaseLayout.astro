@@ -62,7 +62,8 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
     <title>{title} | {SITE.imprintName}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, follow" />}
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {/* The "page not found" page has no address of its own, so it gets no canonical link. */}
+    {!Astro.url.pathname.startsWith('/404') && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
 
     <!-- Pinterest domain claim. Pinterest fetches the root URL and looks
          for this tag, so it lives in the shared layout rather than on one
