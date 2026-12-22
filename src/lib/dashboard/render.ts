@@ -252,6 +252,16 @@ function td(text: string, cls?: string) {
   return c;
 }
 
+type Tracked = { label: string; kind: string; path: string };
+function readTracked(): Tracked[] {
+  try {
+    const v = JSON.parse(document.getElementById('tracked-pages')?.textContent ?? '[]');
+    return Array.isArray(v) ? v.filter((t) => t && typeof t.path === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 function emptyRow(body: HTMLElement, cols: number) {
   const tr = document.createElement('tr');
   const c = td(NO_DATA, 'lm-muted');
@@ -398,7 +408,20 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
     // ----- website, Etsy, downloads
     const w = snaps.website;
     hbars($('chart-refs'), (w?.referrers ?? []).map((r) => ({ label: r.source, v: r.visits })), COLORS.mint, 'Visits');
-    hbars($('chart-pages'), (w?.pages ?? []).map((r) => ({ label: r.path, v: r.visits })), COLORS.mint, 'Visits');
+    hbars($('chart-pages'), (w?.pages ?? []).slice(0, 8).map((r) => ({ label: r.path, v: r.visits })), COLORS.mint, 'Visits');
+    // Every book and series page, in shelf order, with its 30-day visits
+    // (0 when Cloudflare lists none, so a page nobody found still shows).
+    const tracked = readTracked();
+    const bookBody = $('table-bookpages');
+    bookBody.replaceChildren();
+    if (tracked.length) {
+      const seen = new Map((w?.pages ?? []).map((r) => [r.path, r.visits]));
+      for (const t of tracked) {
+        const tr = document.createElement('tr');
+        tr.append(td(t.label), td(t.kind), td(t.path), td(w ? fmtN(seen.get(t.path) ?? 0) : NO_DATA, 'n'));
+        bookBody.append(tr);
+      }
+    } else emptyRow(bookBody, 4);
     hbars($('chart-countries'), (w?.countries ?? []).map((r) => ({ label: r.country, v: r.visits })), COLORS.mint, 'Visits');
     etsyArea($('chart-etsy'), snaps.etsy?.daily ?? []);
     hbars($('chart-listings'), (snaps.etsy?.listings ?? []).map((r) => ({ label: r.listing, v: r.views })), COLORS.sun, 'Views');

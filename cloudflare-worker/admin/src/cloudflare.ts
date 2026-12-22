@@ -52,7 +52,7 @@ query Website($account: string!, $site: string!, $host: string!, $from: Date!, $
         sum { visits }
         dimensions { refererHost }
       }
-      pages: rumPageloadEventsAdaptiveGroups(limit: 8, orderBy: [sum_visits_DESC], filter: { siteTag: $site, date_geq: $from, date_leq: $to }) {
+      pages: rumPageloadEventsAdaptiveGroups(limit: 100, orderBy: [sum_visits_DESC], filter: { siteTag: $site, date_geq: $from, date_leq: $to }) {
         count
         sum { visits }
         dimensions { requestPath }
