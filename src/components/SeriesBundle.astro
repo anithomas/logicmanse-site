@@ -1,0 +1,41 @@
+---
+// "Buy the set" offer for a series sold together on Etsy. Shows nothing until
+// the series has a `bundle` in src/data/books.ts. The saving is worked out from
+// the single prices, and is left out if the bundle is not actually cheaper.
+import { bookByKey } from '../data/books';
+import type { BookSeries } from '../data/books';
+import { BOOK_LINKS, etsyPriceLabel } from '../data/site';
+
+interface Props {
+  series: BookSeries;
+}
+const { series } = Astro.props;
+const bundle = series.bundle;
+const singles = series.books.map((key) => Number(BOOK_LINKS[key].etsyPrice));
+const separate = singles.every((n) => n > 0) ? singles.reduce((a, b) => a + b, 0) : 0;
+const saving = bundle?.price && separate ? separate - Number(bundle.price) : 0;
+const titles = series.books.map((key) => bookByKey(key).title).join(' + ');
+---
+
+{bundle?.etsy && (
+  <div class="rounded-xl border-2 border-forest bg-white p-6 text-center max-w-2xl mx-auto">
+    <p class="font-serif font-bold text-navy text-xl mb-1">Buy the set as printables</p>
+    <p class="text-slate-600 text-sm mb-3">{titles}</p>
+    {bundle.price && (
+      <p class="text-navy font-semibold mb-4">
+        {etsyPriceLabel(bundle.price)}
+        {saving > 0.005 && <span class="text-forest"> · save {etsyPriceLabel(saving.toFixed(2))}</span>}
+      </p>
+    )}
+    <a
+      href={bundle.etsy}
+      rel="noopener"
+      data-umami-event="buy-click"
+      data-umami-event-store="etsy"
+      data-umami-event-book={`bundle-${series.slug}`}
+      class="inline-block rounded-lg px-6 py-3 bg-forest hover:bg-forest-light text-white font-bold transition-colors"
+    >
+      Buy the set on Etsy &rarr;
+    </a>
+  </div>
+)}

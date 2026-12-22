@@ -8,6 +8,8 @@ import BaseLayout from './BaseLayout.astro';
 import BookFaq from '../components/BookFaq.astro';
 import { faqJsonLd } from '../data/faq-jsonld';
 import CTAButton from '../components/CTAButton.astro';
+import LandlordBookComparison from '../components/LandlordBookComparison.astro';
+import SeriesBundle from '../components/SeriesBundle.astro';
 import { bookByKey, coverThumb, seriesBadge } from '../data/books';
 import type { BookSeries } from '../data/books';
 
@@ -44,7 +46,7 @@ const paragraphs = series.description
           {series.title}
         </h1>
         <p class="fade-in-up text-lg text-white/85 mb-8 leading-relaxed max-w-xl">{series.tagline}</p>
-        <p class="fade-in-up text-xs uppercase tracking-wide text-white/50 mb-8">{series.specs}</p>
+        <p class="fade-in-up text-xs uppercase tracking-wide text-white/70 mb-8">{series.specs}</p>
         <div class="fade-in-up">
           <CTAButton href="#books" variant="outline">{seeLabel}</CTAButton>
         </div>
@@ -114,6 +116,13 @@ const paragraphs = series.description
       </div>
     </div>
   </section>
+
+  {/* The landlord set shows its comparison here, which carries the bundle offer. */}
+  {series.key === 'landlordRecordLibrary' ? (
+    <LandlordBookComparison showSeries={false} />
+  ) : series.bundle && (
+    <section class="bg-white"><div class="px-6 py-12"><SeriesBundle series={series} /></div></section>
+  )}
 
   {series.faq && series.faq.length > 0 && <BookFaq faq={series.faq} heading="Questions About the Series" />}
 

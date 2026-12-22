@@ -74,6 +74,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 | Where each book is sold | `site.ts` → `BOOK_LINKS` (an empty string means "coming soon"; the buttons switch on automatically) |
 | Free-companion sign-up forms | `site.ts` → `REACH_FORMS` |
 | Seasonal banners (dated, swap by themselves) | `site.ts` → `SEASONAL_BANNERS` |
+| Etsy bundles ("Buy the set") | `src/data/books.ts` → `bundle` on a series; update with the prices in `site.ts` |
 | Social profiles | `site.ts` → `SOCIAL_LINKS` |
 | Under-construction banner and watermark | `site.ts` → `SITE_UNDER_CONSTRUCTION` (currently `false`) |
 | Everything about a book | `books.ts` → `BOOKS` (home shelf and `/books/` list read `SHELF`) |

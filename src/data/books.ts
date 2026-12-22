@@ -221,6 +221,12 @@ export interface BookSeries {
       planned so far. Adds "Book N coming" to the count badge. Omit for a
       series that is complete. */
   plannedCount?: number;
+  /** The Etsy listing that sells the set together. Leave this out until that
+      listing is live: the series page and both landlord book pages show the
+      offer only when it is set. `price` is Canadian dollars, as text ("6.99").
+      Etsy-only: never describe it as an Amazon bundle. The page works out the
+      saving from `etsyPrice` in site.ts, so update both when a price changes. */
+  bundle?: { etsy: string; price: string };
   /** Volumes announced but not yet written or on sale — shown on the
       series page as quiet "Coming next" cards (not links). Drop an entry
       here and add the real book's key to `books` once it exists. */
@@ -252,7 +258,7 @@ export const SERIES: BookSeries[] = [
       { q: "Do I need both books?", a: "Not always. The Complete Heart Health Log Book is the full record for home; the Pocket Companion is the slim book that goes to appointments. Many people start with the log book and add the pocket book once they find themselves carrying notes to the doctor." },
       { q: "Do they give medical advice?", a: "No. Neither book contains medical guidance, target ranges, dosages or warning signs. Every number is filled in by you, from what your own care team has told you." },
       { q: "Are they large print?", a: "Yes, both books are large print throughout." },
-      { q: "Can I buy them as printables?", a: "Yes. Both are on Etsy as instant downloads, and both are on Amazon as paperbacks. Each book’s page links to both." },
+      { q: "Can I buy them as printables?", a: "Yes. Both are on Etsy as instant downloads, singly or as a set, and both are on Amazon as paperbacks. Each book’s page links to both." },
     ],
     slug: 'heart-health-library',
     productHref: '/books/heart-health-library/',
@@ -269,6 +275,8 @@ Both books share the same promise: every field is something you fill in yourself
 Used together, they cover the whole territory: nothing falls through the gap between an appointment and the record that's supposed to be waiting for you when you get home.`,
     specs: '2-book series · 118-page home record + 48-page pocket companion',
     books: ['heartHealth', 'heartHealthPocket'],
+    // Etsy bundle, live and priced as shown on 2026-12-22.
+    bundle: { etsy: 'https://www.etsy.com/ca/listing/4645899082/heart-health-log-book-pocket-companion', price: '5.49' },
   },
   {
     // Added 2026-11-11, restructured the same evening per the owner: ONE
@@ -302,6 +310,8 @@ Used together, they cover the whole territory: nothing falls through the gap bet
 Grade 1 is next: the same map and the same friends, with bigger numbers, first words to read and new challenges in every land.`,
     specs: 'Coloring & activity book + Kindergarten workbook · ages 4–8 · Grade 1 coming',
     books: ['leia', 'leiaKindergarten'],
+    // Etsy bundle, live and priced as shown on 2026-12-22.
+    bundle: { etsy: 'https://www.etsy.com/ca/listing/4645925686/dog-coloring-book-kindergarten-workbook', price: '6.99' },
     plannedCount: 3,
     upcoming: [
       {
@@ -311,10 +321,8 @@ Grade 1 is next: the same map and the same friends, with bigger numbers, first w
     ],
   },
   {
-    // Added 2026-12-22 at the owner's request. The NAME is a proposal from
-    // the project thread ("The Landlord Record Library", echoing "The Heart
-    // Health Library") and is not yet confirmed — change `title` here and the
-    // page and cards follow. This is a website series only: whether Amazon
+    // Added 2026-12-22 at the owner's request; he confirmed the two books are
+    // a series. Change `title` here and the page and cards follow. This is a website series only: whether Amazon
     // accepts these two as a KDP series is still open, so no copy on the
     // site may say they are an Amazon series.
     key: 'landlordRecordLibrary',
@@ -322,7 +330,7 @@ Grade 1 is next: the same map and the same friends, with bigger numbers, first w
       { q: "Do I need both books?", a: "Not always. The Rental Property Record Book covers the running of a rental: rent, tenants, leases, expenses and the yearly summary. The Renovation & Repair Record Book covers the jobs: quotes, permits, budgets and materials. A landlord who renovates or repairs will likely want both." },
       { q: "How many properties does each book hold?", a: "The Rental Property Record Book is built for 1 to 6 properties. The Renovation & Repair Record Book holds up to 4 properties, with room for five projects each." },
       { q: "Do they give tax or legal advice?", a: "No. Both books are for keeping your own records, and every number is one you enter. Take them to your accountant at tax time." },
-      { q: "Can I buy them as printables?", a: "Yes. Both are on Etsy as instant downloads, and both are on Amazon as paperbacks. Each book’s page links to both." },
+      { q: "Can I buy them as printables?", a: "Yes. Both are on Etsy as instant downloads, singly or as a set, and both are on Amazon as paperbacks. Each book’s page links to both." },
     ],
     slug: 'landlord-record-library',
     productHref: '/books/landlord-record-library/',
@@ -339,6 +347,8 @@ Both books share one promise: every field is something you fill in yourself. Not
 Used together, the rental book tells you how each property is doing, and the renovation book tells you what you have put into it.`,
     specs: '2-book series · 111-page rental record + 108-page renovation & repair record',
     books: ['rentalLog', 'renovationLog'],
+    // Etsy bundle, live and priced as shown on 2026-12-22.
+    bundle: { etsy: 'https://www.etsy.com/ca/listing/4645929365/landlord-record-book-bundle-rental', price: '6.99' },
   },
 ];
 
