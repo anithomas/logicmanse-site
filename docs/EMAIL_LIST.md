@@ -6,7 +6,7 @@ The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 ## Rules
 - 5-page samples: direct PDF download, no email. They are the advert.
 - Companion spreadsheets: a Reach form, email first, the download link is emailed.
-- Every sample has an optional "Join the free list" link (hidden until `REACH_FORMS.newsletter` is set in `src/data/site.ts`).
+- Every sample has an optional "Join the free list" link (Reach form "Free pages list", `REACH_FORMS.newsletter` in `src/data/site.ts`; clear it to hide the link).
 - Direct downloads still open with no email: the kindergarten workbook printables and the Heart Health ID cards. Decide per file whether to gate them (needs a new Reach form each).
 
 ## Turn on the optional list (about 5 minutes, in Reach)

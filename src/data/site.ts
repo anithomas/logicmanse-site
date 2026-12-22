@@ -227,7 +227,7 @@ export const REACH_FORMS = {
   // The optional "new free pages by email" list shown under every free sample.
   // Empty until the form exists in Reach (setup: docs/EMAIL_LIST.md); the
   // opt-in block stays hidden while it is empty.
-  newsletter: '',
+  newsletter: 'https://reach-forms.hostingerusercontent.com/form/25efe75b-e13f-470e-85ac-a39c7815b1fc',
 } as const;
 
 // Official social profiles, shown in the footer.
