@@ -252,7 +252,7 @@ function td(text: string, cls?: string) {
   return c;
 }
 
-type Tracked = { label: string; kind: string; path: string };
+type Tracked = { key?: string; label: string; kind: string; path: string };
 function readTracked(): Tracked[] {
   try {
     const v = JSON.parse(document.getElementById('tracked-pages')?.textContent ?? '[]');
@@ -422,6 +422,25 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
         bookBody.append(tr);
       }
     } else emptyRow(bookBody, 4);
+    // Buy-button clicks by book and store; titles added in the studio
+    // (not in the tracked list) show under their own id.
+    const clickBody = $('table-clicks');
+    clickBody.replaceChildren();
+    const clicks = w?.clicks ?? [];
+    if (w && clicks.length) {
+      const names = new Map(tracked.map((t) => [t.key ?? '', t.label]));
+      const byBook = new Map<string, { etsy: number; amazon: number }>();
+      for (const c of clicks) {
+        const row = byBook.get(c.book) ?? { etsy: 0, amazon: 0 };
+        if (c.store === 'etsy' || c.store === 'amazon') row[c.store] += c.clicks;
+        byBook.set(c.book, row);
+      }
+      [...byBook].sort((a, b) => b[1].etsy + b[1].amazon - (a[1].etsy + a[1].amazon)).forEach(([book, n]) => {
+        const tr = document.createElement('tr');
+        tr.append(td(names.get(book) ?? book), td(fmtN(n.etsy), 'n'), td(fmtN(n.amazon), 'n'), td(fmtN(n.etsy + n.amazon), 'n'));
+        clickBody.append(tr);
+      });
+    } else emptyRow(clickBody, 4);
     hbars($('chart-countries'), (w?.countries ?? []).map((r) => ({ label: r.country, v: r.visits })), COLORS.mint, 'Visits');
     etsyArea($('chart-etsy'), snaps.etsy?.daily ?? []);
     hbars($('chart-listings'), (snaps.etsy?.listings ?? []).map((r) => ({ label: r.listing, v: r.views })), COLORS.sun, 'Views');

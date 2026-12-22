@@ -175,9 +175,18 @@ test('website numbers come back in the snapshot shape, cached, never stored by t
   const e = env();
   let hits = 0;
   upstream['https://api.cloudflare.com/client/v4/graphql'] = async (req) => {
-    hits++;
-    const body = (await req.json()) as { variables: Record<string, unknown> };
+    const body = (await req.json()) as { query: string; variables: Record<string, unknown> };
     assert.equal(req.headers.get('Authorization'), 'Bearer cf-token');
+    if (body.query.includes('Clicks(')) {
+      // Buy-button clicks: made-up paths and crawlers must not be counted.
+      const row = (count: number, clientRequestPath: string, userAgent: string) => ({ count, dimensions: { clientRequestPath, userAgent } });
+      const ua = 'Mozilla/5.0 (iPhone)';
+      return Response.json({ data: { viewer: { zones: [{ rows: [
+        row(4, '/c/etsy/leia/', ua), row(2, '/c/amazon/leia/', ua), row(1, '/c/etsy/leia', ua),
+        row(50, '/c/etsy/leia/', 'Googlebot/2.1'), row(9, '/c/paypal/leia/', ua), row(7, '/c/etsy/<script>/', ua), row(3, '/c/etsy/', ua),
+      ] }] } } });
+    }
+    hits++;
     assert.equal(body.variables.site, 'site');
     return Response.json({ data: { viewer: { accounts: [{
       total: [rum(190, 390)],
@@ -193,6 +202,10 @@ test('website numbers come back in the snapshot shape, cached, never stored by t
   assert.match(res.headers.get('Cache-Control') ?? '', /no-store/);
   const body = (await res.json()) as { totals: { metric: string; value: number }[]; referrers: { source: string; visits: number }[] };
   assert.deepEqual(body.totals.map((t) => t.value), [190, 390, 180]);
+  assert.deepEqual((body as unknown as { clicks: unknown[] }).clicks, [
+    { store: 'etsy', book: 'leia', clicks: 5 },
+    { store: 'amazon', book: 'leia', clicks: 2 },
+  ]);
   assert.deepEqual(body.referrers[0], { source: 'Direct (no referrer)', visits: 155 });
   assert.ok(body.referrers.some((r) => r.source === 'Instagram' && r.visits === 20));
   assert.ok(body.referrers.some((r) => r.source === 'Google search'));

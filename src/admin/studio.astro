@@ -43,8 +43,8 @@ const seedJson = JSON.stringify(seed).replace(/</g, '\\u003c');
 const seriesOf = JSON.stringify(Object.fromEntries(SERIES.flatMap((s) => s.books.map((k) => [k, s.title])))).replace(/</g, '\\u003c');
 // Every book page and series page, for the dashboard's page-visits table.
 const trackedJson = JSON.stringify([
-  ...BOOKS.map((b) => ({ label: b.title, kind: 'Book', path: b.productHref })),
-  ...SERIES.map((s) => ({ label: s.title, kind: 'Series', path: s.productHref })),
+  ...BOOKS.map((b) => ({ key: b.key, label: b.title, kind: 'Book', path: b.productHref })),
+  ...SERIES.map((s) => ({ key: `bundle-${s.slug}`, label: `${s.title} (bundle)`, kind: 'Series', path: s.productHref })),
 ]).replace(/</g, '\\u003c');
 // Etsy bundle link -> its series page, so a bundle added in the studio can open it.
 const bundlePages = JSON.stringify(Object.fromEntries(SERIES.filter((s) => s.bundle).map((s) => [s.bundle!.etsy, onPublicSite(s.productHref)]))).replace(/</g, '\\u003c');

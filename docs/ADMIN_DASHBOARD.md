@@ -65,6 +65,7 @@ the last loaded file. A part the Worker can't give keeps showing the file.
 | Free downloads | Cloudflare request analytics, last 14 days (`FREEBIE_DAYS`) | nothing |
 | Etsy | Etsy API: orders and revenue, last 30 days, cancelled and fully refunded left out | shop visits, favourites, daily visits, listing views (Etsy has no API for them) |
 | Social | not live: Metricool's API needs its Advanced plan | everything |
+| Buy-button clicks | Cloudflare request analytics, last 30 days: the site posts to `/c/<store>/<book>/` when a Buy button is pressed (BaseLayout), the Worker counts those POSTs (`buyClicks`), ignoring crawlers and paths that don't match | nothing (shown in the Website source) |
 | KDP royalties | not live: Amazon has no API | not on the page |
 
 **Who can call it.** Every call carries the studio admin's Firebase sign-in.
