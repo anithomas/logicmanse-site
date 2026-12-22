@@ -1,0 +1,81 @@
+---
+// Side-by-side help for choosing between the two landlord books. Shown on
+// both product pages and in the landlord tax-records guide. Facts and prices
+// come from the book records and BOOK_LINKS, so edit them there.
+import { bookBySlug, coverThumb } from '../data/books';
+import { BOOK_LINKS, etsyPriceLabel } from '../data/site';
+
+interface Props {
+  /** Slug of the book whose page this sits on, marked "You are here". */
+  current?: string;
+  /** Link to the guide. Off when this is shown on the guide itself. */
+  showGuide?: boolean;
+}
+const { current, showGuide = true } = Astro.props;
+
+const books = [
+  { book: bookBySlug('rental-property-record-book'), pick: 'You want rent, tenants and tax-time totals in one place.' },
+  { book: bookBySlug('renovation-repair-record-book'), pick: 'You are hiring contractors or planning repairs and upgrades.' },
+];
+
+const ROWS: { label: string; values: [string, string] }[] = [
+  { label: 'Properties', values: ['Up to 6, two units each', 'Up to 4, five projects each'] },
+  { label: 'Tracks', values: ['Rent, leases, deposits, mileage, income and expenses', 'Quotes, permits, budgets, materials, before-and-after photos'] },
+  { label: 'Repairs', values: ['A line for each job', 'Full detail for each project'] },
+  { label: 'At tax time', values: ['Yearly summary of income and expenses', 'Capital improvements log'] },
+  { label: 'Free spreadsheet', values: ['18 tabs', '18 tabs'] },
+];
+---
+
+<section id="compare" class="bg-white border-t border-slate-200 scroll-mt-20">
+  <div class="max-w-4xl mx-auto px-6 py-14 md:py-16">
+    <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy text-center mb-3">Which landlord book do you need?</h2>
+    <p class="text-slate-600 text-center max-w-2xl mx-auto mb-10">
+      One covers the day-to-day. The other covers the projects. If you rent out property and renovate it, they work side by side.
+    </p>
+
+    <div class="grid gap-6 md:grid-cols-2">
+      {books.map(({ book, pick }, col) => {
+        const price = etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice);
+        return (
+          <article class="flex flex-col rounded-xl border border-slate-200 bg-slate-50 p-6">
+            <div class="flex gap-4 items-start mb-5">
+              <img src={coverThumb(book)} alt="" width="480" height="621" loading="lazy" decoding="async" class="w-20 h-auto rounded shadow shrink-0" />
+              <div>
+                <h3 class="font-serif font-bold text-navy text-lg leading-snug mb-2">{book.title}</h3>
+                <p class="text-sm text-slate-700"><strong>Choose it if:</strong> {pick}</p>
+              </div>
+            </div>
+            <dl class="text-sm divide-y divide-slate-200 border-y border-slate-200 mb-5">
+              {ROWS.map((row) => (
+                <div class="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5">
+                  <dt class="font-semibold text-navy">{row.label}</dt>
+                  <dd class="text-slate-700">{row.values[col]}</dd>
+                </div>
+              ))}
+            </dl>
+            <div class="mt-auto flex flex-wrap items-center justify-between gap-3">
+              {price && (
+                <p class="text-sm font-semibold text-navy">
+                  Printable <span data-catalog-price={book.key}>{price}</span> on Etsy
+                </p>
+              )}
+              {current === book.slug ? (
+                <span class="text-sm font-semibold text-slate-600">You are here</span>
+              ) : (
+                <a href={book.productHref} class="text-sm font-semibold text-forest underline underline-offset-2 py-2">See this book &rarr;</a>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    {showGuide && (
+      <p class="text-center text-slate-600 mt-8">
+        Filing in Canada? Read our free guide:
+        <a href="/guides/landlord-tax-records/" class="text-forest font-semibold underline underline-offset-2">what records to keep for your T776</a>.
+      </p>
+    )}
+  </div>
+</section>

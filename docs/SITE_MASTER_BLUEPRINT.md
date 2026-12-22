@@ -73,6 +73,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 | Header / footer nav | `site.ts` → `HEADER_NAV_LINKS`, `NAV_LINKS` |
 | Where each book is sold | `site.ts` → `BOOK_LINKS` (an empty string means "coming soon"; the buttons switch on automatically) |
 | Free-companion sign-up forms | `site.ts` → `REACH_FORMS` |
+| Seasonal banners (dated, swap by themselves) | `site.ts` → `SEASONAL_BANNERS` |
 | Social profiles | `site.ts` → `SOCIAL_LINKS` |
 | Under-construction banner and watermark | `site.ts` → `SITE_UNDER_CONSTRUCTION` (currently `false`) |
 | Everything about a book | `books.ts` → `BOOKS` (home shelf and `/books/` list read `SHELF`) |
@@ -96,6 +97,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 | `/familytablefavorites-vol1/` | `familytablefavorites-vol1.astro` | Printed-QR landing page for the cookbook |
 | `/about/` | `about.astro` | Brand story, banner image |
 | `/contact/` | `contact.astro` | Hostinger Reach contact form embed (replaced an unconfigured Formspree form) |
+| `/guides/landlord-tax-records/` | `guides/landlord-tax-records.astro` | Free guide: records for Form T776. Re-check against the CRA pages it lists every January |
 | `/privacy-policy/` | `privacy-policy.astro` | Privacy policy |
 | `/thank-you/` | `thank-you.astro` | Post-submit confirmation (not indexed) |
 | `*.html` stubs | `public/LeiaColoringBook.html` etc. | Redirect the exact printed no-slash URL to the page above |

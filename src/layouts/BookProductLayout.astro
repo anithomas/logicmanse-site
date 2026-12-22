@@ -19,6 +19,7 @@ import PromoVideo from '../components/PromoVideo.astro';
 import { BOOK_LINKS, ETSY_SHOP_URL, etsyPriceLabel } from '../data/site';
 import BookFaq from '../components/BookFaq.astro';
 import FreeSample from '../components/FreeSample.astro';
+import LandlordBookComparison from '../components/LandlordBookComparison.astro';
 import { sampleFor } from '../data/samples';
 import { faqJsonLd } from '../data/faq-jsonld';
 import { bookBySlug, coverThumb } from '../data/books';
@@ -244,9 +245,12 @@ const faqLd = faqJsonLd(book.faq);
 
   {book.faq && book.faq.length > 0 && <BookFaq faq={book.faq} />}
 
+  {(book.key === 'rentalLog' || book.key === 'renovationLog') && <LandlordBookComparison current={book.slug} />}
+
   <!-- ============ SERIES: a sibling title, linked both ways. Optional,
        see `related` in books.ts. ============ -->
-  {book.related && relatedBook && (
+  {/* The two landlord books show the comparison above instead. */}
+  {book.related && relatedBook && book.key !== 'rentalLog' && book.key !== 'renovationLog' && (
     <section class="bg-slate-50 border-t border-slate-200">
       <div class="max-w-3xl mx-auto px-6 py-12 md:py-14">
         <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-600 mb-4">{book.related.eyebrow ?? 'Also in this series'}</p>

@@ -49,6 +49,7 @@ export const NAV_LINKS = [
   { label: 'Meet Leia', href: '/leia/' },
   { label: 'Questions', href: '/faq/' },
   { label: 'Printing guide', href: '/printing-guide/' },
+  { label: 'Landlord tax records', href: '/guides/landlord-tax-records/' },
   { label: 'Contact', href: '/contact/' },
   { label: 'Privacy Policy', href: '/privacy-policy/' },
   { label: 'Terms of Use', href: '/terms/' },
@@ -249,19 +250,30 @@ export const SOCIAL_LINKS = [
 ] as const;
 
 // ----------------------------------------------------------------
-// Seasonal banner — one slim line above the header on every page.
-// Set `endsAt` to when it should disappear (Toronto time). It is hidden
-// automatically after that, even if the site isn't rebuilt. Set the whole
-// constant to null to remove it.
+// Seasonal banners — one slim line above the header on every page.
+// Each shows between `startsAt` and `endsAt` (Toronto time) and swaps
+// automatically, even if the site isn't rebuilt. Keep the dates from
+// overlapping; if they do, the first match wins. Empty the list to show none.
 // ----------------------------------------------------------------
-export const SEASONAL_BANNER: {
+export const SEASONAL_BANNERS: {
   text: string;
   linkText: string;
   href: string;
+  startsAt: string;
   endsAt: string;
-} | null = {
-  text: 'Last-minute gift? Every title comes as an instant download, ready to print tonight.',
-  linkText: 'Find a gift in two taps',
-  href: '/gift-finder/',
-  endsAt: '2026-12-26T00:00:00-05:00',
-};
+}[] = [
+  {
+    text: 'Last-minute gift? Every title comes as an instant download, ready to print tonight.',
+    linkText: 'Find a gift in two taps',
+    href: '/gift-finder/',
+    startsAt: '2026-12-01T00:00:00-05:00',
+    endsAt: '2026-12-26T00:00:00-05:00',
+  },
+  {
+    text: 'Start the year organized: record books for rentals, renovations and heart health.',
+    linkText: 'See the log books',
+    href: '/books/#log-books',
+    startsAt: '2026-12-26T00:00:00-05:00',
+    endsAt: '2027-02-01T00:00:00-05:00',
+  },
+];

@@ -7,7 +7,7 @@ import Footer from '../components/Footer.astro';
 import ConstructionBanner from '../components/ConstructionBanner.astro';
 import WatermarkOverlay from '../components/WatermarkOverlay.astro';
 import CatalogLive from '../components/CatalogLive.astro';
-import { SITE, SITE_UNDER_CONSTRUCTION, SOCIAL_LINKS, SEASONAL_BANNER } from '../data/site';
+import { SITE, SITE_UNDER_CONSTRUCTION, SOCIAL_LINKS, SEASONAL_BANNERS } from '../data/site';
 import type { BookTheme } from '../data/books';
 import '../styles/global.css';
 
@@ -25,6 +25,12 @@ interface Props {
   theme?: BookTheme;
 }
 const { title, description, image = '/about/brand-hero.jpg', noindex = false, theme, jsonLd } = Astro.props;
+
+// Banners that have not ended yet, and the one that is live at build time
+// (what visitors without JavaScript see).
+const buildTime = Date.now();
+const seasonal = SEASONAL_BANNERS.filter((b) => buildTime < Date.parse(b.endsAt));
+const activeBanner = seasonal.find((b) => buildTime >= Date.parse(b.startsAt));
 
 // og:image must be absolute — Pinterest, Facebook and iMessage all reject
 // a relative path and fall back to no preview at all, which is what this
@@ -105,23 +111,30 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
     <div id="scroll-progress" aria-hidden="true"></div>
     {SITE_UNDER_CONSTRUCTION && <ConstructionBanner />}
     {SITE_UNDER_CONSTRUCTION && <WatermarkOverlay />}
-    {SEASONAL_BANNER && Date.now() < Date.parse(SEASONAL_BANNER.endsAt) && (
+    {seasonal.map((b) => (
       <div
-        id="seasonal-banner"
-        data-ends={SEASONAL_BANNER.endsAt}
-        class="bg-forest text-white text-sm text-center px-4 py-2"
+        class="seasonal-banner bg-forest text-white text-sm text-center px-4 py-2"
+        data-starts={b.startsAt}
+        data-ends={b.endsAt}
+        hidden={b !== activeBanner}
       >
-        {SEASONAL_BANNER.text}{' '}
-        <a href={SEASONAL_BANNER.href} class="font-semibold underline underline-offset-2 hover:text-white/80">
-          {SEASONAL_BANNER.linkText} &rarr;
+        {b.text}{' '}
+        <a href={b.href} class="font-semibold underline underline-offset-2 hover:text-white/80">
+          {b.linkText} &rarr;
         </a>
       </div>
+    ))}
+    {seasonal.length > 0 && (
       <script is:inline>
-        // Hide the banner once its end time has passed, even if the site
-        // hasn't been rebuilt since.
+        // Show the banner whose dates include today, so it changes on time
+        // even if the site hasn't been rebuilt since.
         (function () {
-          var el = document.getElementById('seasonal-banner');
-          if (el && Date.now() >= Date.parse(el.dataset.ends)) el.remove();
+          var now = Date.now(), shown = false;
+          document.querySelectorAll('.seasonal-banner').forEach(function (el) {
+            var on = !shown && now >= Date.parse(el.dataset.starts) && now < Date.parse(el.dataset.ends);
+            el.hidden = !on;
+            if (on) shown = true;
+          });
         })();
       </script>
     )}

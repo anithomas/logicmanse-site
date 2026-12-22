@@ -1,0 +1,193 @@
+---
+// Free guide: what a Canadian landlord should keep for Form T776.
+// Every tax statement here was checked against the CRA pages in SOURCES on
+// CHECKED. Re-check them each January before tax season, then update CHECKED.
+// Keep it to record-keeping: no advice on what a reader should claim.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CTAButton from '../../components/CTAButton.astro';
+import LandlordBookComparison from '../../components/LandlordBookComparison.astro';
+import { SITE } from '../../data/site';
+import { faqJsonLd } from '../../data/faq-jsonld';
+
+const CHECKED = '22 December 2026';
+const TITLE = 'What Records Should a Landlord Keep for a T776?';
+const DESCRIPTION =
+  'A plain checklist for Canadian landlords: what to keep for Form T776, how long to keep it, and the vehicle and repair records people miss.';
+const CRA = 'https://www.canada.ca/en/revenue-agency/services/';
+const SOURCES = [
+  { label: 'Guide T4036, Rental Income', href: `${CRA}forms-publications/publications/t4036/rental-income.html` },
+  { label: 'Rental expenses you can deduct', href: `${CRA}tax/businesses/topics/rental-income/completing-form-t776-statement-real-estate-rentals/rental-expenses-you-deduct.html` },
+  { label: 'Current expenses or capital expenses', href: `${CRA}tax/businesses/topics/rental-income/current-expenses-capital-expenses.html` },
+  { label: 'How long to keep your records', href: `${CRA}tax/businesses/topics/keeping-records/where-keep-your-records-long-request-permission-destroy-them-early.html` },
+];
+
+const CHECKLIST = [
+  { t: 'Rent received', d: 'Every payment, by unit and month, with the lease behind it.' },
+  { t: 'Receipts and invoices', d: 'One for every expense, marked with the property it belongs to.' },
+  { t: 'Mortgage statements', d: 'The yearly statement that separates interest from principal.' },
+  { t: 'Property tax and insurance bills', d: 'Including policies that cover more than one year.' },
+  { t: 'Contractor quotes and invoices', d: 'With a note on what was done: a repair, or an upgrade.' },
+  { t: 'A driving log', d: 'Rental kilometres, total kilometres for the year, and vehicle costs.' },
+  { t: 'Purchase papers', d: 'What you paid for the property, the legal fees, and the land transfer tax.' },
+];
+
+// T776 line numbers and names as listed by the CRA.
+const LINES = [
+  { line: '8521', name: 'Advertising', keep: 'Listing fees and ad receipts' },
+  { line: '8690', name: 'Insurance', keep: 'Policy and premium bill' },
+  { line: '8710', name: 'Interest and bank charges', keep: 'Mortgage and loan statements' },
+  { line: '8860', name: 'Professional fees', keep: 'Legal and accounting invoices' },
+  { line: '8871', name: 'Management and administration', keep: 'Property manager statements' },
+  { line: '8960', name: 'Repairs and maintenance', keep: 'Invoices, receipts and a note on the work' },
+  { line: '9180', name: 'Property taxes', keep: 'Municipal tax bills' },
+  { line: '9220', name: 'Utilities', keep: 'Bills you paid, not the tenant' },
+  { line: '9281', name: 'Motor vehicle', keep: 'Driving log and vehicle receipts' },
+];
+
+const FAQ = [
+  {
+    q: 'How long do I have to keep rental records in Canada?',
+    a: 'Generally six years from the end of the last tax year they relate to. If you file a return late, it is six years from the date you file. Keep records about buying, improving and selling the property for longer, because they matter when you sell.',
+  },
+  {
+    q: 'Do I send my receipts with my tax return?',
+    a: 'No. Keep them in case the CRA asks to see them. Without receipts or other documents, the CRA may disallow all or part of an expense.',
+  },
+  {
+    q: 'Can I deduct my mortgage payments?',
+    a: 'Only the interest part. Principal repayments cannot be deducted, which is why the yearly statement that separates the two is worth keeping.',
+  },
+  {
+    q: 'Can I pay myself for work I do on the property?',
+    a: 'You cannot deduct the value of your own labour. Keep the receipts for the materials you buy.',
+  },
+];
+
+const url = new URL('/guides/landlord-tax-records/', Astro.site).href;
+const publisher = { '@type': 'Organization', name: SITE.imprintName, url: new URL('/', Astro.site).href };
+const jsonLd = [
+  {
+    '@type': 'Article',
+    headline: TITLE,
+    description: DESCRIPTION,
+    url,
+    inLanguage: 'en-CA',
+    dateModified: '2026-12-22',
+    author: publisher,
+    publisher,
+  },
+  faqJsonLd(FAQ)!,
+];
+---
+
+<BaseLayout title={TITLE} description={DESCRIPTION} image="/rental-management-log/cover-front.jpg" jsonLd={jsonLd}>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 md:py-16">
+      <p class="uppercase tracking-widest text-sm font-semibold mb-3 text-[#8fd1ae]">Free guide for Canadian landlords</p>
+      <h1 class="font-serif font-bold text-3xl md:text-5xl leading-tight text-white mb-4">{TITLE}</h1>
+      <p class="text-lg text-white/85 leading-relaxed">
+        Keep a record of every rent payment, and a receipt for every expense, for at least six years.
+        Here is the full list, and the two records landlords most often wish they had kept.
+      </p>
+      <p class="text-sm text-white/70 mt-5">Checked against CRA pages on {CHECKED}. General information, not tax advice.</p>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-3xl mx-auto px-6 py-12 md:py-14">
+      <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-6">The checklist</h2>
+      <ul class="space-y-4">
+        {CHECKLIST.map((c) => (
+          <li class="flex gap-4">
+            <span aria-hidden="true" class="shrink-0 mt-1 w-5 h-5 rounded border-2 border-forest"></span>
+            <p class="text-slate-700 leading-relaxed"><strong class="text-navy">{c.t}.</strong> {c.d}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div class="mt-10 rounded-xl bg-slate-50 border border-slate-200 p-6 text-center">
+        <p class="font-serif font-bold text-navy text-lg mb-2">Want the pages ready to fill in?</p>
+        <p class="text-slate-600 mb-5">Print five real pages from our Rental Property Record Book, including the rent tracker and annual summary. Free, no email needed.</p>
+        <CTAButton href="/books/rental-property-record-book/#free-sample">Get the free pages</CTAButton>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-slate-50 border-y border-slate-200">
+    <div class="max-w-3xl mx-auto px-6 py-12 md:py-14">
+      <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-3">Match your receipts to the form</h2>
+      <p class="text-slate-600 leading-relaxed mb-6">Form T776 groups expenses into lines. Sorting receipts the same way during the year saves hours in spring. These are the common ones.</p>
+      <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-navy text-white">
+            <tr><th scope="col" class="px-4 py-3">Line</th><th scope="col" class="px-4 py-3">Expense</th><th scope="col" class="px-4 py-3">Keep</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 text-slate-700">
+            {LINES.map((l) => (
+              <tr><td class="px-4 py-3 font-semibold text-navy">{l.line}</td><td class="px-4 py-3">{l.name}</td><td class="px-4 py-3">{l.keep}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-3xl mx-auto px-6 py-12 md:py-14 space-y-12">
+      <div>
+        <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-3">Driving: the log people forget</h2>
+        <p class="text-slate-700 leading-relaxed mb-4">For vehicle costs, the CRA looks for receipts plus three numbers: kilometres driven for the rental, total kilometres for the year, and total vehicle costs. What counts depends on how many rentals you have.</p>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-slate-200 p-5">
+            <h3 class="font-serif font-bold text-navy mb-2">One rental property</h3>
+            <p class="text-slate-700 text-sm leading-relaxed">It must be in your general area, you must do some or all of the repairs yourself, and the vehicle must carry your tools and materials there. Driving to collect rent is personal.</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-5">
+            <h3 class="font-serif font-bold text-navy mb-2">Two or more</h3>
+            <p class="text-slate-700 text-sm leading-relaxed">Reasonable trips to collect rent, supervise repairs and manage the properties count too. The rentals must be on at least two sites away from your own home.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-3">Repairs: write down what changed</h2>
+        <p class="text-slate-700 leading-relaxed mb-4">An invoice that says “steps, $900” does not tell your accountant enough. Restoring something to its original condition is usually a current expense, deducted that year. Making it better than it was is usually a capital expense, claimed over several years.</p>
+        <p class="text-slate-700 leading-relaxed">The CRA’s own example: replacing wooden steps with concrete ones is probably capital. A sentence and a before-and-after photo, saved with the invoice, settle most questions later.</p>
+      </div>
+
+      <div>
+        <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-3">Renting for short stays?</h2>
+        <p class="text-slate-700 leading-relaxed">For rentals of fewer than 90 days in a row, also keep proof of any registration, licence or permit your province or city requires. Expenses for days when a short-term rental did not comply cannot be deducted.</p>
+      </div>
+
+      <div>
+        <h2 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-5">Common questions</h2>
+        <div class="space-y-3">
+          {FAQ.map((f) => (
+            <details class="group rounded-xl border border-slate-200 bg-white p-5">
+              <summary class="cursor-pointer list-none flex items-start justify-between gap-4 font-serif font-bold text-navy">
+                <span>{f.q}</span>
+                <span aria-hidden="true" class="text-forest transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <p class="mt-3 text-slate-600 leading-relaxed">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <LandlordBookComparison showGuide={false} />
+
+  <section class="bg-slate-50 border-t border-slate-200">
+    <div class="max-w-3xl mx-auto px-6 py-10">
+      <h2 class="font-serif font-bold text-navy text-lg mb-3">CRA pages behind this guide</h2>
+      <ul class="space-y-2 text-sm">
+        {SOURCES.map((s) => (
+          <li><a href={s.href} rel="noopener" class="text-forest underline underline-offset-2">{s.label}</a></li>
+        ))}
+      </ul>
+      <p class="text-sm text-slate-600 mt-5">This guide covers record-keeping in general terms. Tax rules change and your situation may differ, so check with the CRA or your accountant before you file.</p>
+    </div>
+  </section>
+</BaseLayout>
