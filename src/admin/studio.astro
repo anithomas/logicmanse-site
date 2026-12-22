@@ -17,7 +17,7 @@
 //
 // This page is standalone (no site header, footer or analytics), is never
 // linked from the site, is left out of the sitemap and is noindex.
-import { BOOKS, SERIES, coverThumb } from '../data/books';
+import { BOOKS, SERIES, coverThumb, seriesBadge } from '../data/books';
 import { BOOK_LINKS } from '../data/site';
 import { CATEGORIES, type CatalogEntry } from '../lib/catalog';
 import StudioDashboard from '../components/StudioDashboard.astro';
@@ -41,6 +41,20 @@ const seed: CatalogEntry[] = BOOKS.map((b, i) => ({
 const seedJson = JSON.stringify(seed).replace(/</g, '\\u003c');
 // Titles that the Books page shows inside a series card, not on their own.
 const seriesOf = JSON.stringify(Object.fromEntries(SERIES.flatMap((s) => s.books.map((k) => [k, s.title])))).replace(/</g, '\\u003c');
+// Every book page and series page, for the dashboard's page-visits table.
+const trackedJson = JSON.stringify([
+  ...BOOKS.map((b) => ({ label: b.title, kind: 'Book', path: b.productHref })),
+  ...SERIES.map((s) => ({ label: s.title, kind: 'Series', path: s.productHref })),
+]).replace(/</g, '\\u003c');
+const seriesList = SERIES.map((s) => ({
+  key: s.key,
+  title: s.title,
+  badge: seriesBadge(s),
+  href: onPublicSite(s.productHref),
+  books: s.books.map((k) => BOOKS.find((b) => b.key === k)?.title ?? k),
+  upcoming: (s.upcoming ?? []).map((u) => u.title),
+  bundle: s.bundle ? { etsy: s.bundle.etsy, price: s.bundle.price } : null,
+}));
 const productHrefs = JSON.stringify(Object.fromEntries(BOOKS.map((b) => [b.key, onPublicSite(b.productHref)]))).replace(/</g, '\\u003c');
 
 // Strict Content-Security-Policy for the built page. Scripts only from this
@@ -140,6 +154,26 @@ const CSP = [
       </section>
 
       <section id="grid" class="grid" aria-label="Book titles"></section>
+
+      <section class="series-strip" aria-label="Series">
+        <h3 class="series-h">Series</h3>
+        <p class="series-sub">Series are set in the site's code, so they are listed here to look over; their prices come from the member books above. Hiding a book above does not remove its series page.</p>
+        <div class="series-grid">
+          {seriesList.map((s) => (
+            <article class="series-card">
+              <h4><a href={s.href} target="_blank" rel="noopener">{s.title} ↗</a></h4>
+              <p class="series-badge">{s.badge}</p>
+              <ul>
+                {s.books.map((t) => <li>{t}</li>)}
+                {s.upcoming.map((t) => <li class="soon">{t} (coming)</li>)}
+              </ul>
+              {s.bundle && (
+                <p class="series-bundle">Etsy bundle CA${s.bundle.price} · <a href={s.bundle.etsy} target="_blank" rel="noopener noreferrer">listing ↗</a></p>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
       </div>
 
       <StudioDashboard />
@@ -173,6 +207,7 @@ const CSP = [
 
     <script type="application/json" id="seed-data" set:html={seedJson}></script>
     <script type="application/json" id="product-hrefs" set:html={productHrefs}></script>
+    <script type="application/json" id="tracked-pages" set:html={trackedJson}></script>
     <script type="application/json" id="series-of" set:html={seriesOf}></script>
 
     <script>
@@ -195,6 +230,16 @@ const CSP = [
         --muted: rgba(247, 245, 255, 0.66);
         --radius: 22px;
       }
+      .series-strip { margin: 2.5rem 0 1rem; }
+      .series-h { font-size: 1.3rem; margin: 0 0 .25rem; }
+      .series-sub { color: var(--muted); margin: 0 0 1rem; max-width: 60ch; }
+      .series-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+      .series-card { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
+      .series-card h4 { margin: 0 0 .25rem; font-size: 1.05rem; }
+      .series-card a { color: var(--mint); }
+      .series-card ul { margin: .5rem 0; padding-left: 1.1rem; }
+      .series-card .soon, .series-badge { color: var(--muted); }
+      .series-badge, .series-bundle { margin: 0; font-size: .9rem; }
       * { box-sizing: border-box; }
       html, body { margin: 0; min-height: 100%; }
       body {
