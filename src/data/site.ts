@@ -8,8 +8,8 @@ export const SITE = {
   // Two names, two jobs — do not collapse them into one.
   //   businessName — the REGISTERED LEGAL ENTITY. Use only where the site
   //     is making a legal statement about who operates it: the privacy
-  //     policy's data-controller line, the footer's copyright/registration
-  //     line, the About page's "registered corporate entity" sentence.
+  //     policy's data-controller line, the terms of use, the About page's
+  //     "registered corporate entity" sentence. (The footer shows the imprint.)
   //     Changing this without actually re-registering the corporation
   //     would make those statements false.
   //   imprintName — the PUBLISHING IMPRINT, "LogicManse Publications".
