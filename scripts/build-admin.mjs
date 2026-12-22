@@ -14,7 +14,7 @@ const out = join(root, 'dist-admin');
 const pub = join(root, 'cloudflare-worker', 'admin', 'public');
 
 rmSync(out, { recursive: true, force: true });
-const astro = join(root, 'node_modules', 'astro', 'astro.js');
+const astro = join(root, 'node_modules', 'astro', 'bin', 'astro.mjs');
 const run = spawnSync(process.execPath, [astro, 'build', '--outDir', out], {
   cwd: root,
   stdio: 'inherit',

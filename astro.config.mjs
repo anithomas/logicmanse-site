@@ -1,5 +1,4 @@
 import { defineConfig } from 'astro/config';
-import tailwind from '@astrojs/tailwind';
 import sitemap from '@astrojs/sitemap';
 
 // Pages that must never appear in the sitemap: the printed-QR landing pages
@@ -36,9 +35,11 @@ const adminStudio = {
 
 export default defineConfig({
   site: 'https://www.logicmanse.ca',
+  // Keep the spaces between words and links exactly as written. Newer Astro
+  // versions drop some of them by default ("see every book" -> "seeevery book").
+  compressHTML: true,
   integrations: [
     adminStudio,
-    tailwind({ applyBaseStyles: false }),
     // Builds sitemap-index.xml + sitemap-0.xml from the real pages on every
     // build, so a new page (like /stories/) can never be left out again.
     sitemap({
