@@ -304,6 +304,36 @@ Grade 1 is next: the same map and the same friends, with bigger numbers, first w
       },
     ],
   },
+  {
+    // Added 2026-12-22 at the owner's request. The NAME is a proposal from
+    // the project thread ("The Landlord Record Library", echoing "The Heart
+    // Health Library") and is not yet confirmed — change `title` here and the
+    // page and cards follow. This is a website series only: whether Amazon
+    // accepts these two as a KDP series is still open, so no copy on the
+    // site may say they are an Amazon series.
+    key: 'landlordRecordLibrary',
+    faq: [
+      { q: "Do I need both books?", a: "Not always. The Rental Property Record Book covers the running of a rental: rent, tenants, leases, expenses and the yearly summary. The Renovation & Repair Record Book covers the jobs: quotes, permits, budgets and materials. A landlord who renovates or repairs will likely want both." },
+      { q: "How many properties does each book hold?", a: "The Rental Property Record Book is built for 1 to 6 properties. The Renovation & Repair Record Book holds up to 4 properties, with room for five projects each." },
+      { q: "Do they give tax or legal advice?", a: "No. Both books are for keeping your own records, and every number is one you enter. Take them to your accountant at tax time." },
+      { q: "Can I buy them as printables?", a: "Yes. Both are on Etsy as instant downloads, and both are on Amazon as paperbacks. Each book’s page links to both." },
+    ],
+    slug: 'landlord-record-library',
+    productHref: '/books/landlord-record-library/',
+    category: 'Log Book',
+    title: 'The Landlord Record Library',
+    tagline:
+      'Two record books for landlords with a handful of properties: one for rent, tenants and expenses, one for renovations and repairs.',
+    description: `If you own a handful of rental properties, your records fall into two piles. There is the steady, month-by-month side: who pays what, which lease ends when, what you spent. And there is the project side: the roof quote, the permit, the budget that grew, the receipts for materials. The two need different pages, and mixing them in one binder is how things go missing.
+
+The Landlord Record Library keeps them apart and together at once. **The Rental Property Record Book** is the running record for 1 to 6 properties: a rent ledger, tenant and lease logs, maintenance, a mileage log, a vendor directory, income and expense pages, and a portfolio-wide yearly summary ready for your accountant. **The Renovation & Repair Record Book** is for the jobs: contractor and quote comparisons, permits, budget against actual, materials and a seasonal maintenance checklist, kept separate for each of up to 4 properties.
+
+Both books share one promise: every field is something you fill in yourself. Nothing is calculated for you and nothing is presented as tax or legal advice. They are undated, so you can start any month of the year.
+
+Used together, the rental book tells you how each property is doing, and the renovation book tells you what you have put into it.`,
+    specs: '2-book series · 111-page rental record + 108-page renovation & repair record',
+    books: ['rentalLog', 'renovationLog'],
+  },
 ];
 
 export const BOOKS: Book[] = [
@@ -660,7 +690,6 @@ export const BOOKS: Book[] = [
     key: 'rentalLog',
     related: {
       slug: 'renovation-repair-record-book',
-      eyebrow: 'Pairs well with',
       heading: 'The Renovation & Repair Record Book',
       blurb:
         'For the jobs this book only logs in a line: contractor quotes, permits, budgets and materials, kept separate for each property you own.',
@@ -935,7 +964,6 @@ export const BOOKS: Book[] = [
     ],
     related: {
       slug: 'rental-property-record-book',
-      eyebrow: 'Pairs well with',
       heading: 'Rental Property Record Book',
       blurb:
         'The day-to-day side of the same properties: rent, tenants and leases, maintenance, mileage and a year-end summary built for tax time. For a landlord with 1–6 properties.',
