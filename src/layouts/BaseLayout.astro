@@ -78,13 +78,10 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
 
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
-    <!-- Fonts: Merriweather (serif headers) + Inter (sans body) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts: Merriweather (serif headers) + Inter (sans body), served from
+         this site (public/fonts, @font-face rules in global.css). -->
+    <link rel="preload" href="/fonts/merriweather-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- Bing Webmaster Tools site verification. Keep this line: it proves to Bing that you own the site. -->
     <meta name="msvalidate.01" content="02E0B00E9A436997761E61960C93F7FA" />

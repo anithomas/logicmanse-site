@@ -36,7 +36,7 @@ const videoListJsonLd = {
 ---
 
 <BaseLayout
-  title="Story Time"
+  title="Free Bedtime Story Videos for Ages 4–8"
   description="Free narrated bedtime story videos for ages 4 to 8 from LogicManse Publications — gentle animated lessons in sharing, teamwork and kindness, free to watch on YouTube."
   jsonLd={videoListJsonLd}
 >
@@ -51,8 +51,8 @@ const videoListJsonLd = {
       </h1>
       <p class="fade-in-up text-lg text-white/80 max-w-2xl mx-auto">
         Story Time is LogicManse's growing shelf of narrated bedtime stories for ages 4 to 8 — gentle
-        animal friends, honest lessons, and the same cozy voice every single night. No account, no
-        ads to skip, no catch. Just press play together.
+        animal friends, honest lessons, and the same cozy voice every single night. Free to
+        watch, no account needed. Just press play together.
       </p>
       <div class="fade-in-up mt-8 flex flex-wrap items-center justify-center gap-4">
         <CTAButton href="#stories">Watch a Story Now</CTAButton>
@@ -81,7 +81,7 @@ const videoListJsonLd = {
           <StoryCard story={story} />
         ))}
       </div>
-      <p class="fade-in-up mt-10 text-center text-sm text-slate-500">
+      <p class="fade-in-up mt-10 text-center text-sm text-slate-600">
         Looking for bonus cuts and quick Shorts too? The{' '}
         <a
           href={STORY_PLAYLIST_URL}
@@ -150,7 +150,7 @@ const videoListJsonLd = {
       <div class="fade-in-up">
         <CTAButton href="/books/leias-adventures/">See Leia's Adventures</CTAButton>
         {youtube?.href && (
-          <p class="mt-4 text-sm text-slate-500">
+          <p class="mt-4 text-sm text-slate-600">
             Or{' '}
             <a
               href={youtube.href}

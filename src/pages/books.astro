@@ -2,8 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import CTAButton from '../components/CTAButton.astro';
-import { DISPLAY_SHELF, coverThumb, bookByKey, seriesBadge } from '../data/books';
-import { isForSale } from '../data/site';
+import { DISPLAY_SHELF, coverThumb, bookByKey, seriesBadge, seriesFromPrice } from '../data/books';
+import { isForSale, BOOK_LINKS, etsyPriceLabel } from '../data/site';
 
 // Every card links to that title's PRODUCT page (/books/<slug>/), never
 // to its printed QR URL — the QR pages are for readers who already own
@@ -52,16 +52,15 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
 ---
 
 <BaseLayout
-  title="Books"
+  title="Printable Log Books, Kids’ Workbooks & Cookbooks"
   description="Practical books from LogicManse Publications: a kids' coloring book, a Kerala family cookbook, and log books for rentals, renovations and heart health."
 >
   <section class="bg-navy text-white">
     <div class="max-w-4xl mx-auto px-6 py-20 text-center">
       <h1 class="fade-in-up font-serif font-bold text-4xl md:text-5xl mb-4 text-white">Our Books</h1>
       <p class="fade-in-up text-lg text-white/80 max-w-2xl mx-auto">
-        We don't publish one kind of book — we publish practical books, in whatever category the
-        same discipline applies. Every title starts from a real, specific need, not a template
-        with the title swapped out.
+        Practical books for families, home cooks and landlords. Try free pages from any of them
+        before you buy.
       </p>
     </div>
   </section>
@@ -92,13 +91,18 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
               />
               <div>
                 <div class="flex flex-wrap items-center gap-3 mb-3">
-                  <span class="inline-block text-xs font-bold uppercase tracking-wide text-slate-400">
+                  <span class="inline-block text-xs font-bold uppercase tracking-wide text-slate-600">
                     {isForSale(item.book.key) ? 'Available' : 'Coming soon'}
                   </span>
                 </div>
                 <h2 class="text-2xl font-serif font-bold text-navy mb-3" data-catalog-title={item.book.key}>{item.book.title}</h2>
                 <p class="text-slate-600 leading-relaxed mb-3">{item.book.description}</p>
-                <p class="text-xs uppercase tracking-wide text-slate-400 mb-4">{item.book.specs}</p>
+                <p class="text-xs uppercase tracking-wide text-slate-600 mb-4">{item.book.specs}</p>
+                {BOOK_LINKS[item.book.key].etsyPrice && (
+                  <p class="text-sm font-semibold text-navy mb-3">
+                    Printable <span data-catalog-price={item.book.key}>{etsyPriceLabel(BOOK_LINKS[item.book.key].etsyPrice)}</span> on Etsy
+                  </p>
+                )}
                 <span class="inline-block text-sm font-semibold text-forest">See the book &rarr;</span>
               </div>
             </a>
@@ -125,7 +129,10 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
                 </div>
                 <h2 class="text-2xl font-serif font-bold text-navy mb-3">{item.series.title}</h2>
                 <p class="text-slate-600 leading-relaxed mb-3">{item.series.tagline}</p>
-                <p class="text-xs uppercase tracking-wide text-slate-400 mb-4">{item.series.specs}</p>
+                <p class="text-xs uppercase tracking-wide text-slate-600 mb-4">{item.series.specs}</p>
+                {seriesFromPrice(item.series) && (
+                  <p class="text-sm font-semibold text-navy mb-3">Printables from {seriesFromPrice(item.series)} on Etsy</p>
+                )}
                 <span class="inline-block text-sm font-semibold text-forest">See the series &rarr;</span>
               </div>
             </a>

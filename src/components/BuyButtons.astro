@@ -26,8 +26,10 @@ interface Props {
   /** Overrides the Amazon button's small caption ("Paperback · delivered")
       — for a title whose one Amazon link covers more than one format. */
   amazonLabel?: string;
+  /** True when the buttons sit on a navy background. */
+  onDark?: boolean;
 }
-const { bookKey, amazonLabel = 'Paperback · delivered' } = Astro.props;
+const { bookKey, amazonLabel = 'Paperback · delivered', onDark = false } = Astro.props;
 const { etsy, etsyPrice, amazon } = BOOK_LINKS[bookKey];
 // The Etsy price comes from site.ts, the one place prices are kept.
 const etsyPriceText = etsyPriceLabel(etsyPrice);
@@ -54,7 +56,7 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
       {etsyPriceText && <span class="text-sm font-semibold"><span data-catalog-price={bookKey}>{etsyPriceText}</span> · printable download</span>}
     </a>
   ) : (
-    <span class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-slate-50 border border-dashed border-slate-300 text-slate-400 cursor-default">
+    <span class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-slate-50 border border-dashed border-slate-300 text-slate-600 cursor-default">
       <span class="text-[0.65rem] font-bold uppercase tracking-widest">
         Digital · instant download
       </span>
@@ -79,14 +81,14 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
       <span class="text-sm opacity-90">Price as listed on Amazon</span>
     </a>
   ) : (
-    <span class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-slate-50 border border-dashed border-slate-300 text-slate-400 cursor-default">
+    <span class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-slate-50 border border-dashed border-slate-300 text-slate-600 cursor-default">
       <span class="text-[0.65rem] font-bold uppercase tracking-widest">{amazonLabel}</span>
       <span class="text-lg font-bold leading-tight">Amazon — coming soon</span>
     </span>
   )}
 </div>
 {etsy && etsyPriceText && (
-  <p class="mt-2 text-xs text-slate-500 text-center">
+  <p class={`mt-2 text-xs text-center ${onDark ? 'text-white/70' : 'text-slate-600'}`}>
     Etsy price in Canadian dollars, checked {ETSY_PRICES_CHECKED}. Etsy shows the final price, with any tax, before you pay.
   </p>
 )}

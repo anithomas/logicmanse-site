@@ -38,7 +38,7 @@ const CHOICES: { id: string; label: string; ask: string; options: { label: strin
   },
   {
     id: 'health',
-    label: 'Keeping health records organised',
+    label: 'Keeping health records organized',
     ask: 'Where will you use it?',
     options: [
       { label: 'At home, day to day', picks: [{ slug: 'heart-health-log-book', why: 'A large-print home record for readings, medicines and visits.' }] },
@@ -88,12 +88,12 @@ const books = Object.fromEntries(
         <div id="step2" hidden>
           <h2 class="font-serif font-bold text-navy text-xl mb-4" id="ask"></h2>
           <div class="grid gap-3" id="q2"></div>
-          <button type="button" id="back" class="mt-5 text-sm text-slate-500 underline">&larr; Back</button>
+          <button type="button" id="back" class="mt-5 text-sm text-slate-600 underline">&larr; Back</button>
         </div>
         <div id="result" hidden>
           <h2 class="font-serif font-bold text-navy text-xl mb-4" id="result-title"></h2>
           <div class="grid gap-3" id="result-list"></div>
-          <button type="button" id="again" class="mt-6 text-sm text-slate-500 underline">Start again</button>
+          <button type="button" id="again" class="mt-6 text-sm text-slate-600 underline">Start again</button>
         </div>
       </div>
 
@@ -113,7 +113,7 @@ const books = Object.fromEntries(
         </ul>
       </noscript>
 
-      <p class="mt-10 text-sm text-slate-500 text-center">
+      <p class="mt-10 text-sm text-slate-600 text-center">
         Not sure? <a href="/contact/" class="text-forest underline">Ask us</a> or see
         <a href="/books/" class="text-forest underline">every book</a>.
       </p>

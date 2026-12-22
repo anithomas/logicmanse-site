@@ -36,7 +36,7 @@ const { sample, title } = Astro.props;
             />
           </a>
           <p class="mt-2 text-sm font-semibold text-navy leading-snug">{i + 1}. {p.label}</p>
-          <p class="text-xs text-slate-500 leading-snug mt-1">{p.why}</p>
+          <p class="text-xs text-slate-600 leading-snug mt-1">{p.why}</p>
         </li>
       ))}
     </ol>
@@ -52,7 +52,7 @@ const { sample, title } = Astro.props;
         <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16" /></svg>
         Download the free sample (PDF, {sample.size})
       </a>
-      <p class="text-sm text-slate-500 mt-3">No sign-up, no email needed. Free for personal use.</p>
+      <p class="text-sm text-slate-600 mt-3">No sign-up, no email needed. Free for personal use.</p>
       <p class="text-sm text-slate-600 mt-4 leading-relaxed">
         <strong class="text-navy">Printing tip:</strong> {sample.printTip}
         <a href="/printing-guide/" class="text-forest underline">Printing guide</a>

@@ -43,7 +43,7 @@ function newTitleCard(e: CatalogEntry): HTMLElement {
   }
   const body = el('div', '');
   body.append(
-    el('span', 'inline-block text-xs font-bold uppercase tracking-wide text-slate-400 mb-3', `${e.category} · ${e.etsyUrl || e.amazonUrl ? 'Available' : 'Coming soon'}`),
+    el('span', 'inline-block text-xs font-bold uppercase tracking-wide text-slate-600 mb-3', `${e.category} · ${e.etsyUrl || e.amazonUrl ? 'Available' : 'Coming soon'}`),
     el('h2', 'text-2xl font-serif font-bold text-navy mb-3', e.title),
   );
   if (e.tagline) body.append(el('p', 'text-slate-600 leading-relaxed mb-4', e.tagline));

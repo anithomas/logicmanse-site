@@ -20,7 +20,7 @@
 // than written fresh, so the site and the books can't drift apart.
 // ----------------------------------------------------------------
 
-import { BOOK_LINKS, REACH_FORMS } from './site';
+import { BOOK_LINKS, REACH_FORMS, etsyPriceLabel } from './site';
 
 // The cookbook's cooking video (Masala Dosa, from the book). Swap for a
 // cooking playlist or channel once there are more recipe videos.
@@ -165,7 +165,7 @@ export interface Book {
       buttons; it's a side door, not the destination. Optional. */
   youtube?: { heading: string; blurb: string; href: string; label: string };
   /** Promo video shown on the product page (self-hosted MP4 in /public, with a poster image). Optional. */
-  promoVideo?: { heading: string; blurb: string; src: string; poster: string };
+  promoVideo?: { heading: string; blurb: string; src: string; poster: string; captions?: string };
   /** Another title in the same series, shown as an "Also in this series"
       card that links to that title's product page. Both titles list each
       other. `slug` is the other book's slug in this file. */
@@ -235,6 +235,12 @@ export const seriesBadge = (series: BookSeries): string => {
   return growing ? `${base} · Book ${n + 1} Coming` : base;
 };
 
+/** Lowest Etsy price in a series ("CA$2.99"), or '' when none is set. */
+export const seriesFromPrice = (series: BookSeries): string => {
+  const prices = series.books.map((key) => BOOK_LINKS[key].etsyPrice).filter(Boolean);
+  return prices.length ? etsyPriceLabel(prices.sort((a, b) => Number(a) - Number(b))[0]) : '';
+};
+
 /** The short form for the small corner badge on a cover: "2 Books". */
 export const seriesShortBadge = (series: BookSeries): string =>
   series.books.length === 1 ? 'Book 1' : `${series.books.length} Books`;
@@ -279,7 +285,7 @@ Used together, they cover the whole territory: nothing falls through the gap bet
       { q: "Which book should we start with?", a: "For ages 4 to 8 and pure fun, start with Super Leia to the Rescue!, the coloring and activity book. For ages 4 to 6 and early learning, start with Leia’s Learning Adventures: Kindergarten. The same dog leads both, so they work well together." },
       { q: "Is Leia a real dog?", a: "Yes. Leia is our own fluffy white dog, and every book starts from photographs of her." },
       { q: "When is Grade 1 coming?", a: "It is in the works now, with the same map and friends, bigger numbers and first words to read. We will announce it on our social channels and the new-release list when it is ready." },
-      { q: "Are there free extras?", a: "Yes. Each book has a free bonus on its own page: a color pack for Super Leia, and printables for the Kindergarten workbook. There are also free animated Story Time videos starring Leia." },
+      { q: "Are there free extras?", a: "Yes. Each book has a free bonus on its own page: a color pack for Super Leia, and printables for the Kindergarten workbook. There are also free narrated Story Time videos from the makers of Leia’s books." },
     ],
     slug: 'leias-adventures',
     productHref: '/books/leias-adventures/',
@@ -291,7 +297,7 @@ Used together, they cover the whole territory: nothing falls through the gap bet
 
 **Super Leia to the Rescue!** is where it starts: a coloring and activity book drawn from photographs of the real Leia, with 30 coloring pages, mazes, word searches, dot-to-dots and drawing prompts, and first steps in counting and letter tracing worked into the fun.
 
-**Leia’s Learning Adventures: Kindergarten** turns that into a full year of early learning. Leia and three new friends — Ollie the Owl, Ruby the Rabbit and Bella the Butterfly — lead a child through seven lands of letters, sounds, numbers, shapes and colors across 110 pages. Every maze hides its path, every sorting page mixes its pictures up, and letters are traced from the first dot in the order school will teach them, so the pages are done by the child, not watched by one.
+**Leia’s Learning Adventures: Kindergarten** turns that into months of early learning. Leia and three new friends — Ollie the Owl, Ruby the Rabbit and Bella the Butterfly — lead a child through seven lands of letters, sounds, numbers, shapes and colors across 110 pages. Every maze hides its path, every sorting page mixes its pictures up, and letters are traced from the first dot in the order school will teach them, so the pages are done by the child, not watched by one.
 
 Grade 1 is next: the same map and the same friends, with bigger numbers, first words to read and new challenges in every land.`,
     specs: 'Coloring & activity book + Kindergarten workbook · ages 4–8 · Grade 1 coming',
@@ -322,6 +328,7 @@ export const BOOKS: Book[] = [
     storyTime: true,
     isbn: '9798194994618',
     slug: 'leia-coloring-book',
+    metaTitle: 'Super Leia Dog Coloring & Activity Book, Ages 4–8',
     productHref: '/books/leia-coloring-book/',
     qrHref: '/LeiaColoringBook/',
     category: 'Coloring & Activity Book',
@@ -345,7 +352,8 @@ export const BOOKS: Book[] = [
       // v2 (28 Nov 2026): same scenes and narration as v1, re-rendered with
       // the redesigned cover and the 110-page count (tools/promo-leia-coloring).
       src: '/leia-coloring-book/promo-v2.mp4',
-      poster: '/leia-coloring-book/promo-v2-poster.jpg',
+      poster: '/leia-coloring-book/promo-v2-poster.webp',
+      captions: '/leia-coloring-book/promo-v1-captions.vtt', // v2 has the same soundtrack as v1
     },
     inside: [
       '30 coloring pages with thick, clear outlines: portraits, seasons, walks, naps and holiday scenes, simplest first',
@@ -358,7 +366,7 @@ export const BOOKS: Book[] = [
     companion: {
       name: "Leia's bonus color pack",
       blurb:
-        'Full-colour reference images for all 30 pages, real photos of the actual dog, and every puzzle answer.',
+        'Full-color reference images for all 30 pages, real photos of the actual dog, and every puzzle answer.',
     },
     theme: 'pink',
     related: {
@@ -398,7 +406,7 @@ export const BOOKS: Book[] = [
     // printed: never change it.
     key: 'leiaKindergarten',
     faq: [
-      { q: "What will my child practise?", a: "All 26 letters traced in the order schools usually teach them, beginning and ending sounds and rhymes, numbers 0 to 20 with ten-frames, counting and first adding, shapes, colors, and mazes, sorting games, patterns and puzzles that pull it all together." },
+      { q: "What will my child practice?", a: "All 26 letters traced in the order schools usually teach them, beginning and ending sounds and rhymes, numbers 0 to 20 with ten-frames, counting and first adding, shapes, colors, and mazes, sorting games, patterns and puzzles that pull it all together." },
       { q: "Is it the right level for my child?", a: "It is written for ages 4 to 6: the year before kindergarten and the kindergarten year itself. It starts gently in each land, so a child who is just beginning can follow along, and the puzzles at the end of each land stretch a child who is ready." },
       { q: "Can my child do it on their own?", a: "Many pages, like the mazes, sorting games and tracing, are designed so a child can work them out alone. A child who is not reading yet will need a grown-up to read the short instructions on each page at first." },
       { q: "How long will it last?", a: "There are 95 activity pages across seven lands. At a page or two a day it lasts several months, and the free Adventure Tracker lets a child color a paw for every page they finish." },
@@ -460,7 +468,8 @@ export const BOOKS: Book[] = [
       // v5 (28 Nov 2026): same scenes and narration as v4, re-rendered with
       // the v3.1 cover (WORKBOOK, 110 PAGES) via tools/promo-kindergarten.
       src: '/leia-kindergarten-workbook/promo-v5.mp4',
-      poster: '/leia-kindergarten-workbook/promo-v5-poster.jpg',
+      poster: '/leia-kindergarten-workbook/promo-v5-poster.webp',
+      captions: '/leia-kindergarten-workbook/promo-v3-captions.vtt', // v5 has the same soundtrack as v3
     },
     companionOffer: {
       cta: {
@@ -613,13 +622,13 @@ export const BOOKS: Book[] = [
       },
       {
         label: 'Paperback',
-        format: '8.5 × 11 in · standard colour · 158 pp',
+        format: '8.5 × 11 in · standard color · 158 pp',
         href: 'https://www.amazon.com/dp/B0HL5WYX45',
         kind: 'print',
       },
       {
         label: 'Premium Gift Edition',
-        format: 'Hardcover · 8.25 × 11 in · premium colour · 158 pp',
+        format: 'Hardcover · 8.25 × 11 in · premium color · 158 pp',
         href: 'https://www.amazon.com/dp/B0HL74CFY8',
         kind: 'print',
       },
@@ -635,7 +644,7 @@ export const BOOKS: Book[] = [
       // Open to ANY visitor, not just owners — see the doc comment on
       // `companion` above for why that field stays unset for this title.
       eyebrow: 'Try it before you buy',
-      heading: 'Get 5 Family Favourite Recipes — Free',
+      heading: 'Get 5 Family Favorite Recipes — Free',
       blurb:
         'Want to try a few recipes before getting the complete collection? Download five hand-picked recipes from Family Table Favorites, Volume One — absolutely free.',
       cta: { href: REACH_FORMS.familyTableFavorites, label: 'Get the 5 Free Recipes →', note: SIGNUP_NOTE },
@@ -666,6 +675,7 @@ export const BOOKS: Book[] = [
         'For the jobs this book only logs in a line: contractor quotes, permits, budgets and materials, kept separate for each property you own.',
     },
     slug: 'rental-property-record-book',
+    metaTitle: 'Rental Property Record Book for Landlords (1–6 Properties)',
     productHref: '/books/rental-property-record-book/',
     qrHref: '/RentalManagementLog/',
     category: 'Log Book',
@@ -703,7 +713,7 @@ export const BOOKS: Book[] = [
       'Tenant & lease logs, and a key-dates page that puts every renewal and expiry in one place',
       'Maintenance & repair logs, move-in / move-out condition checklists, and a security deposit record',
       'A mileage & travel log for tax-deductible property visits — the thing reviewers of other books kept asking for',
-      'A vendor & contractor directory organised by trade, so you are not searching your texts at 9pm',
+      'A vendor & contractor directory organized by trade, so you are not searching your texts at 9pm',
       'Monthly income & expense trackers and a portfolio-wide annual summary built for tax time',
     ],
     companion: {
@@ -729,7 +739,7 @@ export const BOOKS: Book[] = [
     story: {
       quote: 'Generic expense categories, on purpose.',
       body:
-        'No IRS Schedule E line numbers anywhere in it. One competing title got called out in a UK review for being "too American" — this one stays usable for a landlord in any country.',
+        'No IRS Schedule E line numbers anywhere in it. The plain categories work for a landlord in any country.',
     },
     faq: [
       {
@@ -775,8 +785,9 @@ export const BOOKS: Book[] = [
       { q: "Is there a digital version?", a: "Yes. There is a printable edition on Etsy, and a free companion spreadsheet with the same logs for the weeks you would rather type than write. Add your email on this page and it is sent right away." },
     ],
     slug: 'heart-health-log-book',
+    metaTitle: 'Heart Health Log Book: Blood Pressure & Medicine Tracker',
     disclaimer:
-      'A blank record book for organising information given to you by your own care team. Not medical advice: it contains no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
+      'A blank record book for organizing information given to you by your own care team. Not medical advice: it contains no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
     productHref: '/books/heart-health-log-book/',
     qrHref: '/HeartHealthLog/',
     category: 'Log Book',
@@ -859,8 +870,9 @@ export const BOOKS: Book[] = [
         'The full 118-page record for home: weekly blood pressure, weight and medicine logs, a blood thinner schedule, test results and surgical history. This pocket book is its slim companion.',
     },
     slug: 'heart-health-pocket-companion',
+    metaTitle: 'Medical ID Cards & Medication List Pocket Book',
     disclaimer:
-      'A blank record book for organising information given to you by your own care team. Not medical advice: it contains no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
+      'A blank record book for organizing information given to you by your own care team. Not medical advice: it contains no medical guidance, target values, dosages or warning signs. Always follow the instructions of your own doctor, clinic or pharmacist.',
     productHref: '/books/heart-health-pocket-companion/',
     qrHref: '/books/heart-health-pocket-companion/#companion',
     category: 'Log Book',
@@ -928,7 +940,7 @@ export const BOOKS: Book[] = [
       { q: "Who is this book for?", a: "A landlord or small-scale investor running renovation and repair jobs across more than one property. It holds up to 4 properties, with room for five projects each." },
       { q: "How is it different from the Rental Property Record Book?", a: "The Rental Property Record Book covers the day-to-day side: rent, tenants, leases and a year-end summary. This book covers the projects: contractor quotes, permits, budgets, materials and before-and-after photos. Many landlords use both." },
       { q: "Will it help me choose a contractor?", a: "Yes. There is a side-by-side quote comparison, so the cheapest quote is never the only thing you look at, plus a contractor performance review and a directory across 24 trades, so the next hire has a paper trail." },
-      { q: "Does it help with taxes?", a: "It keeps the records your accountant will ask for: a capital improvements log, budget against actual spend, and receipts organised by property and project. It includes a short guide to the difference between a repair and a capital improvement, but your accountant decides how each cost is treated." },
+      { q: "Does it help with taxes?", a: "It keeps the records your accountant will ask for: a capital improvements log, budget against actual spend, and receipts organized by property and project. It includes a short guide to the difference between a repair and a capital improvement, but your accountant decides how each cost is treated." },
       { q: "What if a job goes over budget?", a: "The budget-versus-actual table has a column for why each line moved, so a year later you still know why the bathroom cost more than planned." },
       { q: "Why a paper record book instead of an app?", a: "There is no subscription and nothing to log in to, and it is easy to hand to a contractor, a property manager or your accountant. If you also want it on screen, the free 18-tab tracker spreadsheet mirrors the tables in the book." },
       { q: "Paperback or printable?", a: "The paperback is delivered by Amazon. The printable PDF is an instant download from Etsy in US Letter and A4 sizes." },
@@ -947,7 +959,7 @@ export const BOOKS: Book[] = [
     category: 'Log Book',
     title: 'The Renovation & Repair Record Book',
     tagline:
-      'Track every contractor quote, permit, budget and repair across every rental property you own — one book, not a stack of notes per house.',
+      'Track every contractor quote, permit, budget and repair across up to four rental properties — one book, not a stack of notes per house.',
     description:
       'A record book for a landlord or small-scale investor who runs renovation and repair jobs across more than one property — contractor quotes, permits, budgets and materials, kept separate for each property.',
     specs: '8.5" × 11" · 108 pages · undated · up to 4 properties',
@@ -962,7 +974,7 @@ export const BOOKS: Book[] = [
       'A 15-page block for each of up to 4 properties: five projects each, with scope, dates and status',
       'A side-by-side contractor quote comparison, so the cheapest quote is never the only thing you looked at',
       'A permit and inspection tracker, and a budget-versus-actual table with a column for why it moved',
-      'A materials and fixtures reference — the paint colour and part number you will want in two years — plus a before-and-after photo log',
+      'A materials and fixtures reference — the paint color and part number you will want in two years — plus a before-and-after photo log',
       'Seasonal maintenance checklists, emergency shut-off details and a contractor performance review, so the next hiring decision has a paper trail',
       'A vendor and contractor directory across 24 trades, a capital improvements log and an annual budget planner',
       'A four-page guide to renovating a rental property — repair or capital improvement, renovating while tenanted, vetting a contractor, protecting your return',
@@ -990,9 +1002,9 @@ export const BOOKS: Book[] = [
       ],
     },
     story: {
-      quote: 'Organised by property, not by room.',
+      quote: 'Organized by property, not by room.',
       body:
-        'Homeowner planners ask which colour you picked for the guest room. A landlord asks which contractor quoted the roof at the North Bay unit, and whether that permit was ever closed out. This book is built for the second question.',
+        'Homeowner planners ask which color you picked for the guest room. A landlord asks which contractor quoted the roof at the lake unit, and whether that permit was ever closed out. This book is built for the second question.',
     },
   },
 ];
@@ -1001,10 +1013,10 @@ export const BOOKS: Book[] = [
     ones still being written. */
 /** Small (640px) copy of a book's cover for shelves and cards, so a
     208px-wide card doesn't download the full 1082px print file. Made by
-    hand next to each cover as cover-thumb.jpg — add one when you add a
+    hand next to each cover as cover-thumb.webp — add one when you add a
     book, or this returns the full cover. */
 export const coverThumb = (book: Book): string =>
-  book.cover.endsWith('cover-front.jpg') ? book.cover.replace('cover-front.jpg', 'cover-thumb.jpg') : book.cover;
+  book.cover.endsWith('cover-front.jpg') ? book.cover.replace('cover-front.jpg', 'cover-thumb.webp') : book.cover;
 
 export const SHELF = BOOKS.filter((b) => !b.unreleased);
 

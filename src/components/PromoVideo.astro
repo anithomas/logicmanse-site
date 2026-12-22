@@ -12,7 +12,7 @@
 // NOT the autoplay attribute, deliberately. These sit below the fold, and
 // autoplay would pull the whole file — up to 4MB for Leia — on page load
 // for every visitor including those who never scroll that far. Instead
-// preload is metadata only and an IntersectionObserver starts playback
+// nothing is preloaded and an IntersectionObserver starts playback
 // when the video is actually on screen, and pauses it when it leaves.
 // A reader on mobile data pays for it only if they look at it.
 //
@@ -47,7 +47,7 @@ const { src, poster, label, class: klass = '' } = Astro.props;
   muted
   loop
   playsinline
-  preload="metadata"
+  preload="none"
   width="1080"
   height="1080"></video>
 

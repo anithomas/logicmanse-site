@@ -13,7 +13,7 @@ const { eyebrow, title, subtitle, light = false, center = true } = Astro.props;
 
 <div class={`fade-in-up ${center ? 'text-center mx-auto' : ''} max-w-3xl mb-12`}>
   {eyebrow && (
-    <p class={`uppercase tracking-widest text-sm font-semibold mb-3 ${light ? 'text-forest-light' : 'text-forest'}`}>
+    <p class={`uppercase tracking-widest text-sm font-semibold mb-3 ${light ? 'text-[#8fd1ae]' : 'text-forest'}`}>
       {eyebrow}
     </p>
   )}

@@ -22,7 +22,7 @@ function escapeHtml(value: string): string {
 export function renderStoryCardHTML(story: Story): string {
   const castLine =
     story.cast.length > 0
-      ? `<p class="text-xs uppercase tracking-wide text-slate-400 mb-4">Meet: ${escapeHtml(story.cast.join(' · '))}</p>`
+      ? `<p class="text-xs uppercase tracking-wide text-slate-600 mb-4">Meet: ${escapeHtml(story.cast.join(' · '))}</p>`
       : '';
   return `
     <figure id="${escapeHtml(story.slug)}" class="fade-in-up bg-slate-50 border border-slate-200 rounded-xl overflow-hidden hover:border-forest/40 hover:shadow-lg transition-all duration-200 scroll-mt-24">
@@ -53,10 +53,10 @@ export function renderStoryCardHTML(story: Story): string {
           <span class="inline-block bg-forest/10 text-forest-dark text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full">
             ${escapeHtml(story.lesson)}
           </span>
-          <span class="text-xs uppercase tracking-wide text-slate-400">${escapeHtml(story.ageRange)}</span>
+          <span class="text-xs uppercase tracking-wide text-slate-600">${escapeHtml(story.ageRange)}</span>
         </div>
         <h3 class="text-xl font-serif font-bold text-navy mb-1">${escapeHtml(story.title)}</h3>
-        <p class="text-sm text-slate-500 italic mb-3">${escapeHtml(story.subtitle)}</p>
+        <p class="text-sm text-slate-600 italic mb-3">${escapeHtml(story.subtitle)}</p>
         <p class="text-slate-600 leading-relaxed text-sm mb-4">${escapeHtml(story.description)}</p>
         ${castLine}
         <a

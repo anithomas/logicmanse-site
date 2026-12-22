@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Site fonts, hosted here instead of Google so text appears sooner. */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: Merriweather; font-weight: 700; font-display: swap; src: url('/fonts/merriweather-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: Merriweather; font-weight: 900; font-display: swap; src: url('/fonts/merriweather-latin-900-normal.woff2') format('woff2'); }
+
 /* ----------------------------------------------------------------
    Base typography & resets.
    We keep this minimal on purpose — Tailwind utility classes handle

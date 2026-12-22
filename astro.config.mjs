@@ -9,6 +9,7 @@ const NOT_IN_SITEMAP = [
   '/HeartHealthLog/',
   '/LeiaColoringBook/',
   '/RentalManagementLog/',
+  '/familytablefavorites-vol1/',
   '/review/',
   '/thank-you/',
   '/links/',

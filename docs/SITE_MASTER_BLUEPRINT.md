@@ -2,7 +2,7 @@
 
 The single reference for how the **logicmanse.ca** website is built, what lives where, and the rules every new page or book must follow. Keep this file current: when you add a page, a book, a store link or a rule, update the matching section in the same commit.
 
-*Last updated: 2026-10-30. Section 13 is the disaster-recovery guide.* Sibling documents: `README.md` (local setup), `DEPLOYMENT.md` (hosting and DNS history), `DESIGN_SYSTEM.md` (exact colour, type, spacing and component rules), `DISCORD_COMMUNITY.md` (the Discord server's structure and settings), and the company-level `Logicmanse_Solutions_Master_Blueprint.docx` (publishing business, outside this repo).
+*Last updated: 2026-12-22. Section 13 is the disaster-recovery guide.* Sibling documents: `README.md` (local setup), `DEPLOYMENT.md` (hosting and DNS history), `DESIGN_SYSTEM.md` (exact colour, type, spacing and component rules), `DISCORD_COMMUNITY.md` (the Discord server's structure and settings), and the company-level `Logicmanse_Solutions_Master_Blueprint.docx` (publishing business, outside this repo).
 
 ---
 
@@ -14,7 +14,7 @@ The online home of **LogicManse Publications**, the imprint of Logicmanse Soluti
 2. **Welcome owners:** printed-QR landing pages, one per book, that readers reach from the URL on the back cover.
 3. **Collect emails:** free companion downloads delivered through Hostinger Reach sign-up forms.
 
-The site no longer sells software. Old software-business URLs (`/services/`, `/portfolio/`, `/trust-security/`, `/how-it-works/`) are kept as redirect pages so old links never 404.
+The site no longer sells software. The old software-business pages (`/services/`, `/portfolio/`, `/trust-security/`, `/how-it-works/`) were removed on 2026-12-21.
 
 ## 2. Tech stack and hosting
 
@@ -22,7 +22,7 @@ The site no longer sells software. Old software-business URLs (`/services/`, `/p
 |---|---|
 | Framework | Astro 5 (static output, no client framework) |
 | Styling | Tailwind CSS 3 + `src/styles/global.css` + `src/styles/qr-brand.css` |
-| Fonts | Merriweather (headings), Inter (body) |
+| Fonts | Merriweather (headings), Inter (body), self-hosted in `public/fonts/` (the standalone QR and review pages still use Google Fonts) |
 | Hosting | GitHub Pages, deployed by `.github/workflows/deploy.yml` on every push to `main` (served through Cloudflare) |
 | Domain / DNS | `www.logicmanse.ca` (`public/CNAME`); registrar GoDaddy, **DNS and email routing on Cloudflare** (see section 13) |
 | Repo | `github.com/anithomas/logicmanse-site` |
@@ -39,6 +39,8 @@ The site no longer sells software. Old software-business URLs (`/services/`, `/p
 - **Every page keeps the site brand.** A book's own colours may appear only as a small accent (eyebrow line, step numbers, pull-quote bar, faint section tint), set through the `theme` field. Never on buttons, header, hero or footer.
 - **Direction:** light, parent-friendly, institutional and trustworthy, with scroll-reveal motion (`fade-in-up`, `data-parallax`) and a plain navy hero over a fan of every real cover.
 - **URLs:** every new URL is **lowercase**. The three printed QR URLs (`/LeiaColoringBook/`, `/RentalManagementLog/`, `/HeartHealthLog/`) are frozen, mixed-case on purpose.
+- **Contrast:** small text is `slate-600` or darker on light sections. On navy, green labels use `#8fd1ae`; `forest-light` on navy is only 3.85:1.
+- **Covers:** a new title needs `cover-front.jpg` and a 480 px wide `cover-thumb.webp`.
 - **Brand assets:** `public/about/brand-hero.jpg` (banner and default social-share image), `public/logicmanse-publications-logo.jpg` (full logo), `public/logo-mark-192.png` (header, footer and QR-page mark), `favicon.ico` / `favicon-48.png` / `apple-touch-icon.png` (all cropped from the logo). Source files live in the OneDrive folder `claude/logicmanse-platform/Etsy Shop/Shop Home/`.
 
 ## 4. Repository map
@@ -79,7 +81,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 
 | URL | File | Purpose |
 |---|---|---|
-| `/` | `index.astro` | Home: navy hero with a fan of every real cover, credibility strip, shop video, categories, featured titles, final CTA |
+| `/` | `index.astro` | Home: navy hero with a fan of every real cover, credibility strip, featured titles with Etsy prices, categories, series, Story Time, shop video, final CTA |
 | `/books/` | `books.astro` | Listing grouped by category (Coloring, Cookbook, Log Book) |
 | `/books/leia-coloring-book/` | `books/leia-coloring-book.astro` | Product page (see section 6) |
 | `/books/rental-property-record-book/` | `books/rental-property-record-book.astro` | Product page |
@@ -96,7 +98,6 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 | `/contact/` | `contact.astro` | Hostinger Reach contact form embed (replaced an unconfigured Formspree form) |
 | `/privacy-policy/` | `privacy-policy.astro` | Privacy policy |
 | `/thank-you/` | `thank-you.astro` | Post-submit confirmation (not indexed) |
-| `/services/`, `/portfolio/`, `/how-it-works/`, `/trust-security/` | same-named files | Redirects to `/books/` (or `/privacy-policy/`) |
 | `*.html` stubs | `public/LeiaColoringBook.html` etc. | Redirect the exact printed no-slash URL to the page above |
 
 The redirect stubs and `/thank-you/` stay out of the sitemap.

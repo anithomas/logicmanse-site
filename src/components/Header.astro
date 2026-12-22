@@ -6,11 +6,11 @@ import { SITE, HEADER_NAV_LINKS } from '../data/site';
 const currentPath = Astro.url.pathname;
 ---
 
-<header class="bg-navy text-white sticky top-0 z-50 shadow-md">
-  <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-    <a href="/" class="flex items-center gap-2 font-serif text-xl md:text-2xl font-bold tracking-tight">
+<header id="site-header" class="bg-navy text-white sticky top-0 z-50 shadow-md">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-2 font-serif text-lg sm:text-xl md:text-2xl whitespace-nowrap font-bold tracking-tight">
       <img src="/logo-mark-192.png" alt="" width="36" height="36" class="w-9 h-9 rounded-md" />
-      LogicManse <span class="text-forest-light">Publications</span>
+      LogicManse <span class="text-[#8fd1ae]">Publications</span>
     </a>
 
     <!-- Desktop nav -->
@@ -18,45 +18,68 @@ const currentPath = Astro.url.pathname;
       {HEADER_NAV_LINKS.map((link) => (
         <a
           href={link.href}
-          class={`hover:text-forest-light transition-colors ${
-            currentPath === link.href ? 'text-forest-light' : 'text-white/90'
+          class={`hover:text-[#8fd1ae] transition-colors ${
+            currentPath === link.href ? 'text-[#8fd1ae]' : 'text-white/90'
           }`}
         >
           {link.label}
         </a>
       ))}
       <a
-        href="/contact/"
+        href="/free-samples/"
         class="bg-forest hover:bg-forest-light text-white font-semibold px-4 py-2 rounded-md transition-colors"
       >
-        Get in Touch
+        Free Samples
       </a>
     </nav>
 
-    <!-- Mobile menu toggle (pure CSS/HTML checkbox trick — zero JS needed) -->
-    <input type="checkbox" id="nav-toggle" class="peer hidden" />
-    <label
-      for="nav-toggle"
-      class="lg:hidden cursor-pointer select-none text-2xl leading-none px-2"
-      aria-label="Open menu"
+    <!-- Mobile menu: a real button, so it works from a keyboard and tells
+         screen readers whether the menu is open. -->
+    <button
+      type="button"
+      id="nav-toggle"
+      class="lg:hidden text-2xl leading-none min-w-11 min-h-11"
+      aria-label="Menu"
+      aria-expanded="false"
+      aria-controls="mobile-nav"
     >
-      &#9776;
-    </label>
+      <span aria-hidden="true">&#9776;</span>
+    </button>
 
     <nav
-      class="hidden peer-checked:flex lg:hidden flex-col gap-4 absolute top-full left-0 w-full bg-navy px-6 py-6 border-t border-white/10 text-sm font-medium"
+      id="mobile-nav"
+      class="hidden lg:hidden flex-col gap-1 absolute top-full left-0 w-full bg-navy px-6 py-6 border-t border-white/10 text-sm font-medium"
     >
       {HEADER_NAV_LINKS.map((link) => (
-        <a href={link.href} class="hover:text-forest-light transition-colors">
+        <a href={link.href} class="py-2.5 hover:text-[#8fd1ae] transition-colors">
           {link.label}
         </a>
       ))}
       <a
-        href="/contact/"
-        class="bg-forest hover:bg-forest-light text-white font-semibold px-4 py-2 rounded-md text-center transition-colors"
+        href="/free-samples/"
+        class="bg-forest hover:bg-forest-light text-white font-semibold px-4 py-3 mt-2 rounded-md text-center transition-colors"
       >
-        Get in Touch
+        Free Samples
       </a>
     </nav>
   </div>
 </header>
+
+<script>
+  const toggle = document.getElementById('nav-toggle');
+  const menu = document.getElementById('mobile-nav');
+  if (toggle && menu) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      menu.classList.toggle('hidden', !open);
+      menu.classList.toggle('flex', open);
+    };
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  }
+</script>

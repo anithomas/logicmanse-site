@@ -44,13 +44,13 @@ const { story } = Astro.props;
       <span class="inline-block bg-forest/10 text-forest-dark text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full">
         {story.lesson}
       </span>
-      <span class="text-xs uppercase tracking-wide text-slate-400">{story.ageRange}</span>
+      <span class="text-xs uppercase tracking-wide text-slate-600">{story.ageRange}</span>
     </div>
     <h3 class="text-xl font-serif font-bold text-navy mb-1">{story.title}</h3>
-    <p class="text-sm text-slate-500 italic mb-3">{story.subtitle}</p>
+    <p class="text-sm text-slate-600 italic mb-3">{story.subtitle}</p>
     <p class="text-slate-600 leading-relaxed text-sm mb-4">{story.description}</p>
     {story.cast.length > 0 && (
-      <p class="text-xs uppercase tracking-wide text-slate-400 mb-4">Meet: {story.cast.join(' · ')}</p>
+      <p class="text-xs uppercase tracking-wide text-slate-600 mb-4">Meet: {story.cast.join(' · ')}</p>
     )}
     <a
       href={youtubeWatch(story.youtubeId)}

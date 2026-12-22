@@ -23,7 +23,7 @@ export const SITE = {
   domain: 'www.logicmanse.ca',
   tagline: 'Books Made to Be Used, Not Just Read.',
   subTagline:
-    'LogicManse Publications publishes coloring books, log books, journals, and cookbooks — plain, practical, and built around how you actually use them, not just what looks good on a shelf.',
+    'Coloring books, log books and cookbooks for everyday life. Print one tonight or order the paperback.',
 
   // TODO (@Antz): replace with the real branded inbox once it's created
   // in your GoDaddy / email provider control panel, e.g. info@logicmanse.ca

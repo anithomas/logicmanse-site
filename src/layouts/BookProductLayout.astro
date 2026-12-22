@@ -126,16 +126,16 @@ const faqLd = faqJsonLd(book.faq);
             {book.stats.map((stat) => (
               <div>
                 <span class="block font-serif font-bold text-xl md:text-2xl text-white">{stat.value}</span>
-                <span class="block text-[0.7rem] uppercase tracking-wide text-white/50">{stat.label}</span>
+                <span class="block text-[0.7rem] uppercase tracking-wide text-white/70">{stat.label}</span>
               </div>
             ))}
           </div>
         )}
 
-        <p class="text-xs uppercase tracking-widest text-white/50 mb-8">{book.specs}</p>
+        <p class="text-xs uppercase tracking-widest text-white/70 mb-8">{book.specs}</p>
 
         <div data-buy-zone id="buy" class="scroll-mt-24">
-          <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
+          <BuyButtons onDark bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
         </div>
 
         {sample && (
@@ -239,7 +239,7 @@ const faqLd = faqJsonLd(book.faq);
   {book.related && relatedBook && (
     <section class="bg-slate-50 border-t border-slate-200">
       <div class="max-w-3xl mx-auto px-6 py-12 md:py-14">
-        <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-500 mb-4">{book.related.eyebrow ?? 'Also in this series'}</p>
+        <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-600 mb-4">{book.related.eyebrow ?? 'Also in this series'}</p>
         <a
           href={relatedBook.productHref}
           class="fade-in-up flex gap-5 items-center rounded-xl border border-slate-200 bg-white p-4 hover:border-forest transition-colors duration-150"
@@ -315,7 +315,7 @@ const faqLd = faqJsonLd(book.faq);
         <h2 class="fade-in-up text-2xl md:text-3xl font-serif font-bold text-navy text-center mb-3">
           Choose Your Edition
         </h2>
-        <p class="fade-in-up text-slate-500 text-center text-sm mb-10">
+        <p class="fade-in-up text-slate-600 text-center text-sm mb-10">
           The Etsy price is in Canadian dollars; Amazon prices are as listed on Amazon. Tap through to confirm before buying.
         </p>
 
@@ -332,7 +332,7 @@ const faqLd = faqJsonLd(book.faq);
           return groups.map((group) => (
             <div class="mb-8 last:mb-0">
               {group.label && (
-                <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">
+                <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-600 mb-3">
                   {group.label}
                 </p>
               )}
@@ -345,7 +345,7 @@ const faqLd = faqJsonLd(book.faq);
                   >
                     <span>
                       <span class="block font-serif font-bold text-navy">{edition.label}</span>
-                      <span class="block text-xs text-slate-500 mt-0.5">{edition.format}</span>
+                      <span class="block text-xs text-slate-600 mt-0.5">{edition.format}</span>
                     </span>
                     <span class="shrink-0 text-sm font-semibold text-forest">{edition.href === etsy && etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice) && (<><span data-catalog-price={book.key}>{etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice)}</span> · </>)}Buy &rarr;</span>
                   </a>
@@ -365,6 +365,7 @@ const faqLd = faqJsonLd(book.faq);
         <p class="fade-in-up text-slate-600 text-sm leading-relaxed mb-5">{book.promoVideo.blurb}</p>
         <video class="fade-in-up w-full rounded-xl shadow-lg border border-slate-200" controls preload="none" playsinline poster={book.promoVideo.poster}>
           <source src={book.promoVideo.src} type="video/mp4" />
+          {book.promoVideo.captions && <track kind="captions" src={book.promoVideo.captions} srclang="en" label="English" />}
         </video>
       </div>
     </section>
@@ -414,7 +415,7 @@ const faqLd = faqJsonLd(book.faq);
             {offer.pending ? (
               <span
                 aria-disabled="true"
-                class="inline-block rounded-lg px-6 py-3.5 bg-slate-200 text-slate-500 font-bold cursor-not-allowed select-none"
+                class="inline-block rounded-lg px-6 py-3.5 bg-slate-200 text-slate-600 font-bold cursor-not-allowed select-none"
               >
                 {offer.cta.label}
               </span>
@@ -428,9 +429,9 @@ const faqLd = faqJsonLd(book.faq);
               {offer.cta.label}
             </a>
             )}
-            <p class="text-xs text-slate-400 mt-3 break-all">{offer.cta.note}</p>
+            <p class="text-xs text-slate-600 mt-3 break-all">{offer.cta.note}</p>
             {!offer.cta.download && (
-              <p class="text-xs text-slate-500 mt-2">
+              <p class="text-xs text-slate-600 mt-2">
                 We use your email to send the link. See our <a href="/privacy-policy/#email" class="underline">privacy policy</a>; you can unsubscribe at any time.
               </p>
             )}
@@ -484,7 +485,7 @@ const faqLd = faqJsonLd(book.faq);
           >
             {book.bonusOffer.cta.label}
           </a>
-          <p class="text-xs text-slate-400 mt-3">{book.bonusOffer.cta.note}</p>
+          <p class="text-xs text-slate-600 mt-3">{book.bonusOffer.cta.note}</p>
         </div>
       </div>
     </section>
@@ -511,7 +512,7 @@ const faqLd = faqJsonLd(book.faq);
         <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
       </div>
 
-      <p class="fade-in-up text-sm text-slate-500 mt-8">
+      <p class="fade-in-up text-sm text-slate-600 mt-8">
         {book.companion ? (
           <>Already own it? <a href={book.qrHref} class="text-forest font-semibold hover:underline"
             >Claim your free {book.companion.name.replace(/^the /i, '')} &rarr;</a
@@ -524,7 +525,7 @@ const faqLd = faqJsonLd(book.faq);
       </p>
 
       {reviewLinks.length > 0 && (
-        <p class="fade-in-up text-sm text-slate-500 mt-2">
+        <p class="fade-in-up text-sm text-slate-600 mt-2">
           Already read it? A quick honest review helps more than almost anything else:{' '}
           {reviewLinks.map((link, i) => (
             <>
@@ -532,7 +533,7 @@ const faqLd = faqJsonLd(book.faq);
               {link.href ? (
                 <a href={link.href} class="text-forest font-semibold hover:underline">{link.label}</a>
               ) : (
-                <span class="text-slate-400" title="Review link added the day it goes on sale">{link.label} (coming soon)</span>
+                <span class="text-slate-600" title="Review link added the day it goes on sale">{link.label} (coming soon)</span>
               )}
             </>
           ))}
@@ -547,7 +548,7 @@ const faqLd = faqJsonLd(book.faq);
         <CTAButton href="/books/">See All Books</CTAButton>
       </div>
       {book.disclaimer && (
-        <p class="mt-10 text-xs leading-relaxed text-slate-400 max-w-xl mx-auto">{book.disclaimer}</p>
+        <p class="mt-10 text-xs leading-relaxed text-slate-600 max-w-xl mx-auto">{book.disclaimer}</p>
       )}
     </div>
   </section>
