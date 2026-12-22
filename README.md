@@ -1,7 +1,7 @@
 # Logicmanse Solutions — Website
 
 Source code for [www.logicmanse.ca](https://www.logicmanse.ca). Built with
-[Astro 5](https://astro.build) + [Tailwind CSS](https://tailwindcss.com). No
+[Astro 7](https://astro.build) + [Tailwind CSS](https://tailwindcss.com). No
 JavaScript framework, no client-side build step at runtime — the site
 compiles down to plain, fast-loading HTML/CSS.
 

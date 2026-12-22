@@ -20,7 +20,7 @@ The site no longer sells software. The old software-business pages (`/services/`
 
 | Piece | Choice |
 |---|---|
-| Framework | Astro 5 (static output, no client framework) |
+| Framework | Astro 7 (static output, no client framework) |
 | Styling | Tailwind CSS 3 + `src/styles/global.css` + `src/styles/qr-brand.css` |
 | Fonts | Merriweather (headings), Inter (body), self-hosted in `public/fonts/` (the standalone QR and review pages still use Google Fonts) |
 | Hosting | GitHub Pages, deployed by `.github/workflows/deploy.yml` on every push to `main` (served through Cloudflare) |
