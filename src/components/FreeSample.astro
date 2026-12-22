@@ -4,6 +4,7 @@
 // same section in the same place, so a visitor can always try a book
 // before buying it. No sign-up: the button downloads the PDF directly.
 import type { FreeSample } from '../data/samples';
+import FreeUpdatesOptIn from './FreeUpdatesOptIn.astro';
 interface Props {
   sample: FreeSample;
   title: string;
@@ -60,6 +61,7 @@ const { sample, title } = Astro.props;
         Liked it? <a href="#buy" class="text-forest underline" data-umami-event="sample-to-buy" data-umami-event-book={sample.slug}>Get the full book</a>
         · Questions? <a href="/contact/" class="text-forest underline">Contact us</a>
       </p>
+      <FreeUpdatesOptIn where={`sample-${sample.slug}`} />
     </div>
   </div>
 </section>
