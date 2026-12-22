@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../data/site';
 
-const LAST_UPDATED = 'December 13, 2026';
+const LAST_UPDATED = 'December 22, 2026';
 
 // Kept deliberately factual and scoped to what this codebase actually
 // does (Hostinger Reach for the contact-page form, Google
@@ -25,13 +25,18 @@ const sections = [
     body: `We use the information you submit only for the purpose you gave it to us — to reply to your question or email, and — because submitting the contact form also adds you to our new-release list — to send you those updates. You can unsubscribe from them at any time. We do not sell your information, and we do not use it for advertising or share it with third parties for their own marketing purposes.`,
   },
   {
-    title: '4. Third-Party Services',
-    body: `This site relies on a small number of third-party services to function, each of which processes limited data on our behalf:\n\n• Hostinger Reach — the form on our contact page is embedded from Hostinger Reach, and the form itself is served from within that embed rather than by this site. When you submit it, your name, email address and message go to Hostinger Reach's systems, where we read and reply to messages and where our mailing list is held. The embed also loads a small script from Hostinger and records when the form is seen and when it is submitted (see section 5). See Hostinger's own privacy policy for details on how they handle that data.\n\n• Google Fonts — this site loads typefaces from Google's font service (fonts.googleapis.com / fonts.gstatic.com), which may log standard request data (such as your IP address) as part of delivering those files. See Google's privacy policy for details.\n\n• Cloudflare and Umami — Cloudflare delivers this site and provides the visit counts described in section 5. Umami (Umami Software, Inc.) provides the page-view and button-click counts. See their own privacy policies for details.
+    id: 'email',
+    title: '4. Free Downloads and Our Email List',
+    body: `Our free 5-page samples are direct downloads. They need no email address and no sign-up.\n\nBigger free downloads, such as a companion spreadsheet, are sent by email: you give your email address on a Hostinger Reach form and we email you the download link. We use that address to send you what you asked for.\n\nWe add you to our email list (news of new books and free printables) only if you choose to join it, by ticking the box or using the sign-up on the form or beside a sample. Joining is never required to get a download. Every list email comes from ${SITE.imprintName}, is sent from ${SITE.contactEmail} and has an unsubscribe link, and you can also ask us to remove you by writing to ${SITE.contactEmail}. We keep your address on the list until you unsubscribe. We never sell it or share it for others' marketing.`,
+  },
+  {
+    title: '5. Third-Party Services',
+    body: `This site relies on a small number of third-party services to function, each of which processes limited data on our behalf:\n\n• Hostinger Reach — the form on our contact page is embedded from Hostinger Reach, and the form itself is served from within that embed rather than by this site. When you submit it, your name, email address and message go to Hostinger Reach's systems, where we read and reply to messages and where our mailing list is held. The embed also loads a small script from Hostinger and records when the form is seen and when it is submitted (see section 6). See Hostinger's own privacy policy for details on how they handle that data.\n\n• Google Fonts — this site loads typefaces from Google's font service (fonts.googleapis.com / fonts.gstatic.com), which may log standard request data (such as your IP address) as part of delivering those files. See Google's privacy policy for details.\n\n• Cloudflare and Umami — Cloudflare delivers this site and provides the visit counts described in section 6. Umami (Umami Software, Inc.) provides the page-view and button-click counts. See their own privacy policies for details.
 
 • GitHub Pages — this site is hosted on GitHub Pages, which may log standard server/CDN access data (such as IP address and request timing) as part of serving the site. See GitHub's privacy statement for details.\n\n• Some pages on this site (such as giveaway or promotional landing pages) may link out to external, separately-operated intake forms. Information you submit through those external forms is governed by that provider's own privacy policy, not this one.`,
   },
   {
-    title: '5. Cookies and Tracking',
+    title: '6. Cookies and Tracking',
     body: `This site runs no advertising, sets no advertising cookies, and does not build a profile of your browsing activity.
 
 We do count visits and clicks, so we can tell which pages and books people find useful. We use two privacy-friendly tools for this, Cloudflare Web Analytics and Umami. Neither uses cookies or follows you from site to site, and neither stores your name, email address or any other detail that identifies you. They record things like which page was opened, which Buy button was clicked (for example, the Etsy button on a particular book), the country and the type of device.
@@ -39,23 +44,23 @@ We do count visits and clicks, so we can tell which pages and books people find 
 One exception, on the contact page only: the embedded Hostinger Reach contact form counts how often it is seen and submitted, so we can tell whether the form is working. To avoid counting the same visit repeatedly, it stores a timestamp in your browser's local storage for about thirty minutes. It is a count of the form, not of you — no profile is built from it — and it runs only on the contact page. Clearing your browser's site data removes it.`,
   },
   {
-    title: '6. Data Retention',
+    title: '7. Data Retention',
     body: `We retain contact form submissions only as long as needed to respond to your inquiry and keep a reasonable record of past correspondence. If you'd like us to delete information you've previously submitted, email us at the address above and we will do so.`,
   },
   {
-    title: '7. Your Rights',
+    title: '8. Your Rights',
     body: `Under Canadian privacy law (PIPEDA), you have the right to know what personal information we hold about you, request a correction, and withdraw consent for us to use it. To exercise any of these rights, contact us at ${SITE.contactEmail}.`,
   },
   {
-    title: '8. Children’s Privacy',
+    title: '9. Children’s Privacy',
     body: `This site is intended for business owners and other adults. We do not knowingly collect personal information from children. Any giveaway or promotional pages aimed at a broader family audience are designed so the actual form submission (name and email) is completed by an adult.`,
   },
   {
-    title: '9. Changes to This Policy',
+    title: '10. Changes to This Policy',
     body: `We may update this policy as the site changes. The date at the top of this page reflects the last update. Continued use of the site after a change means you accept the revised policy.`,
   },
   {
-    title: '10. Contact Us',
+    title: '11. Contact Us',
     body: `Questions about this policy or your information? Email ${SITE.contactEmail}.`,
   },
 ];
@@ -75,7 +80,7 @@ One exception, on the contact page only: the embedded Hostinger Reach contact fo
   <section class="bg-white">
     <div class="max-w-3xl mx-auto px-6 py-20 space-y-10">
       {sections.map((section) => (
-        <div class="fade-in-up">
+        <div class="fade-in-up" id={section.id}>
           <h2 class="text-2xl font-serif font-bold text-navy mb-3">{section.title}</h2>
           {section.body.split('\n\n').map((paragraph) => (
             <p class="text-slate-600 leading-relaxed mb-3 whitespace-pre-line">{paragraph}</p>

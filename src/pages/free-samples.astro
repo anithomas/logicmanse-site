@@ -4,6 +4,7 @@
 // The samples themselves are listed in src/data/samples.ts; this page
 // just shows them, in the same order.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import FreeUpdatesOptIn from '../components/FreeUpdatesOptIn.astro';
 import { FREE_SAMPLES } from '../data/samples';
 import { bookBySlug, coverThumb } from '../data/books';
 
@@ -57,6 +58,10 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
           </div>
         </article>
       ))}
+
+      <div class="rounded-xl bg-white border border-slate-200 px-5 py-5 text-center">
+        <FreeUpdatesOptIn where="hub" />
+      </div>
 
       <div class="rounded-xl bg-white border border-slate-200 px-5 py-5 text-center">
         <p class="font-semibold text-navy mb-1">Printing help or a question?</p>

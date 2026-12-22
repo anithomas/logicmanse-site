@@ -1,0 +1,25 @@
+---
+// Optional "new free pages by email" ask, shown under the free samples.
+// The sample itself never needs it. Hidden until the Reach form exists
+// (REACH_FORMS.newsletter in src/data/site.ts; setup in docs/EMAIL_LIST.md).
+import { REACH_FORMS, SITE } from '../data/site';
+interface Props { where: string }
+const { where } = Astro.props;
+const href = REACH_FORMS.newsletter;
+---
+{href && (
+  <div class="fade-in-up mt-6 text-center">
+    <p class="font-semibold text-navy">Want new free pages by email?</p>
+    <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+      Optional. Your download works without it. {SITE.imprintName} emails news of new books and free printables, and every email has an unsubscribe link.
+    </p>
+    <a
+      href={href}
+      rel="noopener"
+      class="inline-block mt-3 text-forest font-semibold underline"
+      data-umami-event="list-signup-click"
+      data-umami-event-where={where}
+    >Join the free list &rarr;</a>
+    <p class="text-xs text-slate-500 mt-2"><a href="/privacy-policy/#email" class="underline">How we use your email</a></p>
+  </div>
+)}

@@ -429,6 +429,11 @@ const faqLd = faqJsonLd(book.faq);
             </a>
             )}
             <p class="text-xs text-slate-400 mt-3 break-all">{offer.cta.note}</p>
+            {!offer.cta.download && (
+              <p class="text-xs text-slate-500 mt-2">
+                We use your email to send the link. See our <a href="/privacy-policy/#email" class="underline">privacy policy</a>; you can unsubscribe at any time.
+              </p>
+            )}
           </div>
         )}
 

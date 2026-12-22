@@ -1,0 +1,30 @@
+# Email list and free downloads
+
+How freebies work on logicmanse.ca, and what must be set in Hostinger Reach.
+The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
+
+## Rules
+- 5-page samples: direct PDF download, no email. They are the advert.
+- Companion spreadsheets: a Reach form, email first, the download link is emailed.
+- Every sample has an optional "Join the free list" link (hidden until `REACH_FORMS.newsletter` is set in `src/data/site.ts`).
+- Direct downloads still open with no email: the kindergarten workbook printables and the Heart Health ID cards. Decide per file whether to gate them (needs a new Reach form each).
+
+## Turn on the optional list (about 5 minutes, in Reach)
+1. Create a form "Free pages list". Fields: email (first name optional).
+2. Add a consent tick box that is NOT ticked by default, with this wording:
+   "Yes, email me news of new books and free printables from LogicManse Publications (info@logicmanse.ca). I can unsubscribe at any time."
+3. Make the form refuse to submit without the tick.
+4. Paste the form URL into `REACH_FORMS.newsletter` in `src/data/site.ts` and merge.
+
+## Check on every companion form (Leia, Rental, Heart Health, Renovation, Family Table)
+- Any "add me to the list" box is unticked by default, with the wording above. A download alone must not subscribe anyone to marketing.
+- Every campaign email has an unsubscribe link and a sender name (LogicManse Publications, info@logicmanse.ca).
+- The delivery email is a plain transactional email (the link), without promotion unless they opted in.
+
+## CASL (Canada's anti-spam law) checklist
+- Express consent, recorded: form entries with date are kept in Reach.
+- Identify the sender and give contact details: done in the wording above.
+- Unsubscribe in every email, honoured within 10 business days.
+- A mailing address is required in commercial emails. Ani chooses what to use (a business or PO box address is better than a home address). Set it in Reach's email footer, not in this public repo.
+- The contact form currently adds people to a "new-release list" (privacy policy section 3). Consent from an enquiry is only implied for a reply, so change that form to the same unticked tick box, then update section 3.
+- Export the subscriber list periodically.

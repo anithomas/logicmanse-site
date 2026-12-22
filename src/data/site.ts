@@ -224,6 +224,10 @@ export const REACH_FORMS = {
   heartHealth: 'https://reach-forms.hostingerusercontent.com/form/5feeedfb-224c-44b0-a557-dc712f200b84',
   renovationLog: 'https://reach-forms.hostingerusercontent.com/form/e600ef31-07c7-4fc0-994e-dbac41933c17',
   familyTableFavorites: 'https://reach-forms.hostingerusercontent.com/form/ea7c6b0f-2a4f-45d5-9987-e93d45a12e83',
+  // The optional "new free pages by email" list shown under every free sample.
+  // Empty until the form exists in Reach (setup: docs/EMAIL_LIST.md); the
+  // opt-in block stays hidden while it is empty.
+  newsletter: '',
 } as const;
 
 // Official social profiles, shown in the footer.
