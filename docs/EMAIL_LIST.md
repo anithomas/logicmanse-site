@@ -16,6 +16,14 @@ The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 3. Make the form refuse to submit without the tick.
 4. Paste the form URL into `REACH_FORMS.newsletter` in `src/data/site.ts` and merge.
 
+## How the seven Reach forms are set up (22 December 2026)
+- One design: white, navy Merriweather/Georgia headings, Inter text, forest button (#1F6F4A).
+- Rental, Renovation, Cookbook, Heart Health, Leia and Contact share the optional custom field `book_news` ("New books", "Free printables"). It is never ticked or required.
+- "Free pages list" keeps a required consent tick, because news is all it sends.
+- Contact messages are saved in the custom field `message`, on the person's contact in Reach. **Reach does not email you about new messages, so check Audience > Contacts daily.**
+- Reach adds everyone who submits any form to Contacts. Send news only to the segment "News: said yes", never to all contacts.
+- The five download emails are one HTML template, sent from LogicManse Publications <info@logicmanse.ca>.
+
 ## Check on every companion form (Leia, Rental, Heart Health, Renovation, Family Table)
 - Any "add me to the list" box is unticked by default, with the wording above. A download alone must not subscribe anyone to marketing.
 - Every campaign email has an unsubscribe link and a sender name (LogicManse Publications, info@logicmanse.ca).
@@ -25,6 +33,6 @@ The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 - Express consent, recorded: form entries with date are kept in Reach.
 - Identify the sender and give contact details: done in the wording above.
 - Unsubscribe in every email, honoured within 10 business days.
-- A mailing address is required in commercial emails. Ani chooses what to use (a business or PO box address is better than a home address). Set it in Reach's email footer, not in this public repo.
-- The contact form currently adds people to a "new-release list" (privacy policy section 3). Consent from an enquiry is only implied for a reply, so change that form to the same unticked tick box, then update section 3.
+- **Do not send any campaign until a mailing address is set.** It is required in commercial emails. Ani chooses what to use (a business or PO box address is better than a home address). Set it in Reach's email footer, not in this public repo.
+- The contact form adds people to the news list only when they tick a box (`book_news`).
 - Export the subscriber list periodically.
