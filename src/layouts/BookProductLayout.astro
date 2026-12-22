@@ -88,6 +88,16 @@ const bookJsonLd = {
   ].filter(Boolean),
 };
 
+// Breadcrumb trail (Home > Books > this title) for search results.
+const breadcrumbJsonLd = {
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: siteOrigin },
+    { '@type': 'ListItem', position: 2, name: 'Books', item: new URL('/books/', Astro.site).href },
+    { '@type': 'ListItem', position: 3, name: book.title, item: new URL(book.productHref, Astro.site).href },
+  ],
+};
+
 // Sticky buy bar on phones: same two stores as the main buttons, shown
 // only once the hero's buttons have scrolled away and hidden again when
 // the closing buy section is on screen.
@@ -101,7 +111,7 @@ const faqLd = faqJsonLd(book.faq);
 ---
 
 <BaseLayout
-  jsonLd={faqLd ? [bookJsonLd, faqLd] : bookJsonLd}
+  jsonLd={[bookJsonLd, breadcrumbJsonLd, ...(faqLd ? [faqLd] : [])]}
   title={book.metaTitle ?? book.title}
   description={book.metaDescription ?? book.tagline}
   image={book.cover || undefined}
@@ -634,7 +644,8 @@ const faqLd = faqJsonLd(book.faq);
 
   .themed .bg-slate-50 { background: var(--t-tint); }
   .themed .border-forest { border-color: var(--t-accent); }
-  .themed .companion-eyebrow { color: var(--t-accent); }
+  /* Mixed with black so small text clears 4.5:1 on the tinted section. */
+  .themed .companion-eyebrow { color: color-mix(in srgb, var(--t-accent) 78%, black); }
   .themed .companion-box { border-color: var(--t-line); }
   .themed .step-dot { background: var(--t-accent); }
 </style>
