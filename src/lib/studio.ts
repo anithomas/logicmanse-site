@@ -133,6 +133,7 @@ export function startStudio() {
   }
   const seed = readJson<CatalogEntry[]>('seed-data', []);
   const productHrefs = readJson<Record<string, string>>('product-hrefs', {});
+  const bundlePages = readJson<Record<string, string>>('bundle-pages', {});
   const seriesOf = readJson<Record<string, string>>('series-of', {});
 
   const gateMsg = $('gate-msg');
@@ -172,7 +173,7 @@ export function startStudio() {
     document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
     $('shelf-view').hidden = tab !== 'shelf';
     $('dash-view').hidden = tab !== 'dashboard';
-    const hash = tab === 'dashboard' ? '#dashboard' : '';
+    const hash = tab === 'dashboard' ? '#dashboard' : '#shelf';
     if (window.location.hash !== hash) history.replaceState(null, '', `${window.location.pathname}${hash}`);
     if (tab === 'dashboard' && user) {
       openDashboardTab().catch(() => toast('Could not open the dashboard. Please try again.', true));
@@ -267,7 +268,8 @@ export function startStudio() {
     $('gate').hidden = true;
     $('studio').hidden = false;
     resetIdle();
-    if (window.location.hash === '#dashboard') showTab('dashboard');
+    // The Dashboard is the front page; the shelf opens only from its tab or #shelf.
+    showTab(window.location.hash === '#shelf' ? 'shelf' : 'dashboard');
     await load();
   });
 
@@ -520,8 +522,15 @@ export function startStudio() {
       });
     }
 
-    const pageHref = productHrefs[draft.id];
-    const pageLink = pageHref ? h('a', { class: 'ghost-btn', href: pageHref, target: '_blank', rel: 'noopener', text: 'Open page ↗' }) : null;
+    // A built-in title has its own page. A title added here has none, so it
+    // links to the series page its Etsy bundle belongs to when it is one,
+    // and otherwise to its Etsy listing, which is where its Buy button goes.
+    const pageHref = productHrefs[draft.id] ?? bundlePages[draft.etsyUrl];
+    const pageLink = pageHref
+      ? h('a', { class: 'ghost-btn', href: pageHref, target: '_blank', rel: 'noopener', text: 'Open page ↗' })
+      : draft.etsyUrl && PATTERNS.etsy.test(draft.etsyUrl)
+        ? h('a', { class: 'ghost-btn', href: draft.etsyUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Open on Etsy ↗' })
+        : null;
     const stamp = row.updatedAt
       ? h('span', { class: 'stamp', text: `Saved ${row.updatedAt.toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })}` })
       : h('span', { class: 'stamp', text: row.live ? '' : 'Not live-managed yet' });

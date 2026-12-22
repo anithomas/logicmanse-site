@@ -46,6 +46,8 @@ const trackedJson = JSON.stringify([
   ...BOOKS.map((b) => ({ label: b.title, kind: 'Book', path: b.productHref })),
   ...SERIES.map((s) => ({ label: s.title, kind: 'Series', path: s.productHref })),
 ]).replace(/</g, '\\u003c');
+// Etsy bundle link -> its series page, so a bundle added in the studio can open it.
+const bundlePages = JSON.stringify(Object.fromEntries(SERIES.filter((s) => s.bundle).map((s) => [s.bundle!.etsy, onPublicSite(s.productHref)]))).replace(/</g, '\\u003c');
 const seriesList = SERIES.map((s) => ({
   key: s.key,
   title: s.title,
@@ -207,6 +209,7 @@ const CSP = [
 
     <script type="application/json" id="seed-data" set:html={seedJson}></script>
     <script type="application/json" id="product-hrefs" set:html={productHrefs}></script>
+    <script type="application/json" id="bundle-pages" set:html={bundlePages}></script>
     <script type="application/json" id="tracked-pages" set:html={trackedJson}></script>
     <script type="application/json" id="series-of" set:html={seriesOf}></script>
 
