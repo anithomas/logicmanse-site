@@ -191,6 +191,24 @@ const faqLd = faqJsonLd(book.faq);
     </div>
   </section>
 
+  {book.spreadsheetPicture && (
+    <section class="bg-slate-50 border-t border-slate-200">
+      <div class="max-w-4xl mx-auto px-6 py-14 text-center">
+        <h2 class="fade-in-up text-2xl font-serif font-bold text-navy mb-2">Type it or print it</h2>
+        <p class="fade-in-up text-slate-600 mb-8">An 18-tab Excel spreadsheet that adds up your totals, plus the printable record book.</p>
+        <img
+          src={book.spreadsheetPicture.src}
+          alt={book.spreadsheetPicture.alt}
+          width="1600"
+          height="1000"
+          loading="lazy"
+          class="fade-in-up w-full rounded-lg shadow-lg border border-slate-200"
+        />
+        <p class="text-sm text-slate-600 mt-3">{book.spreadsheetPicture.caption}</p>
+      </div>
+    </section>
+  )}
+
   <!-- ============ WHAT'S INSIDE ============ -->
   <section class="bg-white">
     <div class="max-w-4xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-12">
