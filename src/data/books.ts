@@ -101,6 +101,13 @@ export interface Book {
       yet (see companionOffer.audience below): claiming "every copy
       includes this, free" would misdescribe that kind of offer. */
   companion?: { name: string; blurb: string };
+  /** The free companion is a buyers-only perk (a spreadsheet), not a public
+      giveaway. The product page never advertises it and never links to it;
+      the only ways in are the QR code printed in the book and the Etsy
+      download. With a companionOffer the section stays hidden until the
+      visitor arrives on #companion (the printed QR of the Renovation book),
+      so that printed URL keeps working. */
+  buyersOnly?: boolean;
   /** A short safety note shown on the product page under the closing buy
       buttons, e.g. "not medical advice" for the health titles. */
   disclaimer?: string;
@@ -720,7 +727,7 @@ export const BOOKS: Book[] = [
     category: 'Log Book',
     title: 'Rental Property Record Book',
     tagline:
-      'A printable rental property tracker for a landlord with 1–6 properties, not a property-management firm — 111 undated pages for a full year of real use.',
+      'An Excel spreadsheet plus a printable record book for a landlord with 1–6 properties, not a property-management firm: 111 undated pages and an 18-tab spreadsheet that adds up your totals.',
     description:
       'A rental property tracker and landlord binder for 1–6 properties, not a property-management firm — a rent ledger, tenant & lease logs, maintenance, a mileage log, a vendor directory, income and expense pages, and a portfolio-wide annual summary for tax time (T776 in Canada, Schedule E in the US).',
     // 109 is the interior; the Etsy print-at-home PDF is 111 because it
@@ -730,7 +737,7 @@ export const BOOKS: Book[] = [
     editions: [
       {
         label: 'Printable download',
-        format: '5 files: 111-page book in US Letter and A4, 41 reprintable sheets in Letter and A4, and the 18-tab spreadsheet',
+        format: '5 files: 111-page book in US Letter and A4, 41 reprintable sheets in Letter and A4, and an 18-tab Excel spreadsheet',
         href: BOOK_LINKS.rentalLog.etsy,
         kind: 'digital',
       },
@@ -755,26 +762,8 @@ export const BOOKS: Book[] = [
       'A vendor & contractor directory organized by trade, so you are not searching your texts at 9pm',
       'Monthly income & expense trackers and a portfolio-wide annual summary built for tax time',
     ],
-    companion: {
-      name: 'the digital rental tracker',
-      blurb:
-        'An 18-tab spreadsheet mirroring every section of the book, with a year-end ROI dashboard that totals itself. Free by email, and included in the Etsy download.',
-    },
+    buyersOnly: true,
     theme: 'forest',
-    companionOffer: {
-      cta: { href: REACH_FORMS.rentalLog, label: 'Send me the tracker →', note: SIGNUP_NOTE },
-      contents: [
-        'A 12-month rent payment tracker, ready to use for up to 6 properties',
-        'A tenant & lease log with every renewal date in one place, so nothing sneaks up on you',
-        'A monthly income & expense tracker built with tax time in mind',
-        'A vendor & contractor directory template, organized by trade',
-      ],
-      steps: [
-        'Tap the button and add your email — it takes about 10 seconds.',
-        'We email you the download link right away.',
-        'Open the spreadsheet in Excel, Google Sheets or Numbers and keep it alongside the book.',
-      ],
-    },
     story: {
       quote: 'Generic expense categories, on purpose.',
       body:
@@ -803,11 +792,11 @@ export const BOOKS: Book[] = [
       },
       {
         q: "Why a paper record book instead of an app?",
-        a: "There is no subscription, no login and nothing to update. Everything for each property sits in one book you can pick up and hand to your accountant. If you also want it on screen, the free companion spreadsheet mirrors every section.",
+        a: "There is no subscription, no login and nothing to update. Everything for each property sits in one book you can pick up and hand to your accountant. If you would rather type than write, the Etsy download also includes an 18-tab Excel spreadsheet that adds up your totals.",
       },
       {
         q: 'Is it dated, and does it come as a paper book or a digital file?',
-        a: 'It is undated, so you can start in any month. It comes as a paperback from Amazon or an instant download from Etsy. The download has five files: the 111-page book in US Letter and A4, 41 reprintable sheets in both sizes, and the 18-tab spreadsheet. The spreadsheet is also free by email if you want to try it first.',
+        a: 'It is undated, so you can start in any month. It comes as a paperback from Amazon or an instant download from Etsy. The download has five files: the 111-page book in US Letter and A4, 41 reprintable sheets in both sizes, and the 18-tab spreadsheet.',
       },
     ],
   },
@@ -821,7 +810,7 @@ export const BOOKS: Book[] = [
       { q: "Is the print easy to read?", a: "Yes. It is large print throughout, with a whole week on one page and a plain-English glossary of 78 terms." },
       { q: "Can a caregiver use it too?", a: "Yes. There is a page for whoever is helping you, so they can pick up where you left off on a hard day." },
       { q: "Should I bring it to appointments?", a: "You can, but it is designed as the full record at home. Its slim companion, The Heart Health Pocket Companion, is the one made to carry to appointments and the pharmacy." },
-      { q: "Is there a digital version?", a: "Yes. There is a printable edition on Etsy, and a free companion spreadsheet with the same logs for the weeks you would rather type than write. Add your email on this page and it is sent right away." },
+      { q: "Is there a digital version?", a: "Yes. There is a printable edition on Etsy. The scan code in the paperback also leads to a companion spreadsheet with the same logs for the weeks you would rather type than write." },
     ],
     slug: 'heart-health-log-book',
     metaTitle: 'Heart Health Log Book: Blood Pressure & Medicine Tracker',
@@ -853,31 +842,13 @@ export const BOOKS: Book[] = [
       'Space for the results nobody ever hands you a copy of',
       'A page for whoever is helping you, so they can pick it up on a bad day',
     ],
-    companion: {
-      name: 'the companion spreadsheet',
-      blurb: 'The same logs as the printed book, for the weeks you would rather type than write.',
-    },
+    buyersOnly: true,
     theme: 'clay',
     related: {
       slug: 'heart-health-pocket-companion',
       heading: 'The Heart Health Pocket Companion',
       blurb:
         'Taking the log book to the appointment? Its slim 5.5" \u00d7 8.5" companion goes in a handbag: four cut-out medical ID and emergency cards, a master medication list, a visit log and 77 questions for the doctor. Available now as a paperback or a print-at-home download.',
-    },
-    companionOffer: {
-      cta: { href: REACH_FORMS.heartHealth, label: 'Send me the spreadsheet →', note: SIGNUP_NOTE },
-      contents: [
-        'A weekly tracking sheet that mirrors the printed weekly page — blood pressure, pulse, weight, the four medicine times, and the blood thinner dose actually taken',
-        'A monthly review sheet, with the daily weight chart drawn for you as you type',
-        'Your medicine list and daily schedule, in one place you can reprint whenever the schedule changes',
-        'A test-results log for blood tests, other blood work, scans and heart tests',
-        'Your care team, and the one-page summary card — the sheet to fill in once and photograph',
-      ],
-      steps: [
-        'Tap the button and add your email — it takes about 10 seconds.',
-        'We email you the download link right away.',
-        'Open the spreadsheet on your computer and use it for the weeks you would rather type than write.',
-      ],
     },
     story: {
       quote: 'Not one number in here is ours.',
@@ -981,7 +952,7 @@ export const BOOKS: Book[] = [
       { q: "Will it help me choose a contractor?", a: "Yes. There is a side-by-side quote comparison, so the cheapest quote is never the only thing you look at, plus a contractor performance review and a directory across 24 trades, so the next hire has a paper trail." },
       { q: "Does it help with taxes?", a: "It keeps the records your accountant will ask for: a capital improvements log, budget against actual spend, and receipts organized by property and project. It includes a short guide to the difference between a repair and a capital improvement, but your accountant decides how each cost is treated." },
       { q: "What if a job goes over budget?", a: "The budget-versus-actual table has a column for why each line moved, so a year later you still know why the bathroom cost more than planned." },
-      { q: "Why a paper record book instead of an app?", a: "There is no subscription and nothing to log in to, and it is easy to hand to a contractor, a property manager or your accountant. If you also want it on screen, the free 18-tab tracker spreadsheet mirrors the tables in the book." },
+      { q: "Why a paper record book instead of an app?", a: "There is no subscription and nothing to log in to, and it is easy to hand to a contractor, a property manager or your accountant. If you would rather type than write, the Etsy download includes an 18-tab Excel tracker that mirrors the tables in the book." },
       { q: "Paperback or printable?", a: "The paperback is delivered by Amazon. The printable PDF is an instant download from Etsy in US Letter and A4 sizes." },
     ],
     related: {
@@ -1017,12 +988,11 @@ export const BOOKS: Book[] = [
       'A vendor and contractor directory across 24 trades, a capital improvements log and an annual budget planner',
       'A four-page guide to renovating a rental property — repair or capital improvement, renovating while tenanted, vetting a contractor, protecting your return',
     ],
-    companion: {
-      name: 'the digital renovation tracker',
-      blurb:
-        'An 18-tab spreadsheet that mirrors the tables in the book, with a live dashboard and the budget sums done for you.',
-    },
+    buyersOnly: true,
     companionOffer: {
+      eyebrow: 'For owners of the book',
+      heading: 'Your free renovation tracker',
+      blurb: 'An 18-tab spreadsheet that mirrors the tables in the book, with a live dashboard and the budget sums done for you.',
       cta: { href: REACH_FORMS.renovationLog, label: 'Send me the tracker →', note: SIGNUP_NOTE },
       contents: [
         'A portfolio summary and at-a-glance dashboard, with live totals',
