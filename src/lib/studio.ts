@@ -154,7 +154,8 @@ export function startStudio() {
     $('grid').replaceChildren();
     // Take the business numbers off the page as soon as the admin leaves.
     dashboard?.wipe();
-    showTab('shelf');
+    // Go back to the front page, so the next sign-in opens on the Dashboard.
+    showTab('dashboard');
   };
 
   // ---------- tabs: Shelf | Dashboard ----------
@@ -268,8 +269,9 @@ export function startStudio() {
     $('gate').hidden = true;
     $('studio').hidden = false;
     resetIdle();
-    // The Dashboard is the front page; the shelf opens only from its tab or #shelf.
-    showTab(window.location.hash === '#shelf' ? 'shelf' : 'dashboard');
+    // Always open on the Dashboard, even from an old bookmark ending in #shelf.
+    // The shelf opens only from its tab.
+    showTab('dashboard');
     await load();
   });
 
