@@ -170,20 +170,42 @@ export async function website(env: CfEnv) {
 
 type HttpRow = { count: number; dimensions: { clientRequestHTTPHost: string; clientRequestPath: string; edgeResponseStatus: number; userAgent: string } };
 
+// Only real files count. The error pages Cloudflare serves on the downloads
+// address load their own style sheet and pictures, which are not downloads.
+const FILE_TYPES = ['pdf', 'xlsx', 'zip', 'epub'];
+const IS_FILE = new RegExp(`\\.(${FILE_TYPES.join('|')})$`, 'i');
+
 const FREEBIES_QUERY = `
-query Freebies($zone: string!, $since: Time!, $until: Time!, $hosts: [string!]) {
+query Freebies($zone: string!, $since: Time!, $until: Time!, $hosts: [string!], $downloads: string!) {
   viewer {
     zones(filter: { zoneTag: $zone }) {
-      rows: httpRequestsAdaptiveGroups(
+      files: httpRequestsAdaptiveGroups(
         limit: 5000
-        filter: { datetime_geq: $since, datetime_lt: $until, clientRequestHTTPHost_in: $hosts }
+        filter: { datetime_geq: $since, datetime_lt: $until, clientRequestHTTPHost_in: $hosts, edgeResponseStatus_in: [200, 206, 304], OR: [${FILE_TYPES.map((t) => `{ clientRequestPath_like: "%.${t}" }`).join(', ')}] }
       ) {
         count
         dimensions { clientRequestHTTPHost clientRequestPath edgeResponseStatus userAgent }
       }
+      statuses: httpRequestsAdaptiveGroups(
+        limit: 200
+        filter: { datetime_geq: $since, datetime_lt: $until, clientRequestHTTPHost: $downloads }
+      ) {
+        count
+        dimensions { edgeResponseStatus }
+      }
     }
   }
 }`;
+
+/** "/samples/rental-property-record-book-free-sample.pdf" -> "Free sample: Rental Property Record Book" */
+function fileTitle(path: string): string {
+  let name = path.split('/').pop() ?? path;
+  try {
+    name = decodeURIComponent(name);
+  } catch {}
+  const m = /^(.+)-free-sample\.pdf$/i.exec(name);
+  return m ? `Free sample: ${m[1].split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}` : name;
+}
 
 const CRAWLER = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|python|curl|wget|go-http|java\/|okhttp|axios|node-fetch|scrapy|semrush|ahrefs|petal|yandex|baidu|bytespider|gpt|claude|perplexity|^$/i;
 
@@ -191,9 +213,10 @@ export const isCrawler = (ua: string) => CRAWLER.test(ua ?? '');
 
 type FreebieConf = { freebie: string; delivery: string; host: string; path: string };
 
-/** Counts downloads of each freebie over the last `days` days. A file on
-    the downloads address that is not in SITE_FREEBIES still shows, under
-    its file name, so a new freebie is never missed. */
+/** Counts downloads of each freebie over the last `days` days. A PDF,
+    spreadsheet, zip or e-book on the site or the downloads address that is
+    not in SITE_FREEBIES still shows, under its file name, so a new freebie
+    is never missed. */
 export async function freebies(env: CfEnv, days: number) {
   if (!env.CF_ANALYTICS_API_TOKEN || !env.CF_ZONE_ID) {
     throw new Error('Download numbers are not set up yet (Cloudflare token or zone missing).');
@@ -206,30 +229,27 @@ export async function freebies(env: CfEnv, days: number) {
   }
   const until = new Date();
   const since = daysAgo(days, until);
-  const hosts = [...new Set([env.DOWNLOADS_HOST, ...conf.map((c) => c.host)].filter(Boolean))];
-  type Out = { viewer: { zones: { rows: HttpRow[] }[] } };
-  const data = await graphql<Out>(env, FREEBIES_QUERY, { zone: env.CF_ZONE_ID, since: since.toISOString(), until: until.toISOString(), hosts });
-  const rows = data.viewer.zones[0]?.rows ?? [];
+  const hosts = [...new Set([env.SITE_HOST, env.DOWNLOADS_HOST, ...conf.map((c) => c.host)].filter(Boolean))];
+  type Out = { viewer: { zones: { files: HttpRow[]; statuses: { count: number; dimensions: { edgeResponseStatus: number } }[] }[] } };
+  const data = await graphql<Out>(env, FREEBIES_QUERY, { zone: env.CF_ZONE_ID, since: since.toISOString(), until: until.toISOString(), hosts, downloads: env.DOWNLOADS_HOST });
+  const zone = data.viewer.zones[0];
 
   const items = new Map<string, { freebie: string; delivery: string; downloads: number; crawlers: number }>();
   for (const c of conf) items.set(`${c.host}${c.path}`, { freebie: c.freebie, delivery: c.delivery, downloads: 0, crawlers: 0 });
 
   let all = 0;
   let scanners = 0;
-  for (const r of rows) {
+  for (const r of zone?.statuses ?? []) {
+    all += r.count;
+    if (r.dimensions.edgeResponseStatus === 404 || r.dimensions.edgeResponseStatus === 403) scanners += r.count;
+  }
+  for (const r of zone?.files ?? []) {
     const d = r.dimensions;
-    const onDownloads = d.clientRequestHTTPHost === env.DOWNLOADS_HOST;
-    if (onDownloads) {
-      all += r.count;
-      if (d.edgeResponseStatus === 404 || d.edgeResponseStatus === 403) scanners += r.count;
-    }
-    const ok = d.edgeResponseStatus === 200 || d.edgeResponseStatus === 206 || d.edgeResponseStatus === 304;
-    if (!ok) continue;
+    if (!IS_FILE.test(d.clientRequestPath)) continue;
     const key = `${d.clientRequestHTTPHost}${d.clientRequestPath}`;
     let item = items.get(key);
     if (!item) {
-      if (!onDownloads || d.clientRequestPath === '/' || d.clientRequestPath.endsWith('/')) continue;
-      item = { freebie: decodeURIComponent(d.clientRequestPath.split('/').pop() ?? d.clientRequestPath), delivery: `File on ${env.DOWNLOADS_HOST}`, downloads: 0, crawlers: 0 };
+      item = { freebie: fileTitle(d.clientRequestPath), delivery: `File on ${d.clientRequestHTTPHost}`, downloads: 0, crawlers: 0 };
       items.set(key, item);
     }
     if (isCrawler(d.userAgent)) item.crawlers += r.count;

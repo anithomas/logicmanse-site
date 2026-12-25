@@ -4,7 +4,9 @@
 //
 //   YouTube    YouTube Data API v3 with a read-only API key (YOUTUBE_API_KEY):
 //              subscribers, and each recent video's views, likes and comments.
-//              The channel's daily views chart still comes from the file.
+//              Daily channel views are the difference between one day's
+//              all-time total and the next (kept in KV); days before that
+//              started come from the file.
 //   Pinterest  Pinterest API v5 after "Connect Pinterest" in the studio:
 //              followers, daily outbound clicks, and each recent pin's
 //              impressions and engagements.
@@ -38,6 +40,8 @@ type Part = {
   posts: Post[];
   /** Day -> outbound clicks, Pinterest only. */
   outbound?: Map<string, number>;
+  /** The channel's views of all time, YouTube only. */
+  totalViews?: number;
 };
 
 const FOLLOWER_KEY: Record<Network, FollowerKey> = {
@@ -50,7 +54,11 @@ const FOLLOWER_KEY: Record<Network, FollowerKey> = {
 
 export const WINDOW_DAYS = 90;
 const KV_HISTORY = 'social:followers';
+const KV_YT_VIEWS = 'social:youtube-views';
+const KV_LAST_GOOD = 'social:last-good';
 const HISTORY_DAYS = 400;
+/** A post whose numbers could not be read this time. */
+const UNKNOWN = -1;
 
 /** The publisher's own calendar day. */
 export const torontoDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
@@ -138,7 +146,7 @@ export async function youtube(env: SocialEnv): Promise<Part> {
       });
     }
   }
-  return { network: 'YouTube', followers, posts };
+  return { network: 'YouTube', followers, posts, ...(stats.viewCount == null ? {} : { totalViews: num(stats.viewCount) }) };
 }
 
 // ---------------------------------------------------------------- Pinterest
@@ -214,15 +222,45 @@ async function graph(path: string, params: Record<string, string>, token: string
   return getJson(u, label, { headers: { Authorization: `Bearer ${token}` } });
 }
 
-const MAX_ITEMS = 60;
+/** Posts are read a page at a time, each page with its numbers in the same
+    request. Asking once per post ran into the Worker's limit on outside
+    requests, and every post after that silently showed 0 views. */
+const PAGE_ITEMS = 25;
+const MAX_PAGES = 8;
+/** Single-post requests one refresh may still make, for a page Meta refuses to answer in one go. */
+const SINGLE_READS = 16;
 const sinceUnix = () => String(Math.floor(daysAgo(WINDOW_DAYS).getTime() / 1000));
 
-/** One insights call per item, a few at a time. A failing item counts 0. */
-async function insightsFor<T>(items: T[], fn: (x: T) => Promise<Record<string, number>>): Promise<Record<string, number>[]> {
-  const out: Record<string, number>[] = [];
-  for (let i = 0; i < items.length; i += 6) {
-    const got = await Promise.all(items.slice(i, i + 6).map((x) => fn(x).catch(() => ({}))));
-    out.push(...got);
+type Stats = Record<string, number> | null;
+
+/** Every post of the window with its insights. A post whose numbers could
+    not be read has stats null ("not known"), never 0. */
+async function withInsights(path: string, fields: string, metric: string, token: string, label: string, dateOf: (x: any) => string, extra: Record<string, string> = {}): Promise<{ item: any; stats: Stats }[]> {
+  const out: { item: any; stats: Stats }[] = [];
+  const first = ymd(daysAgo(WINDOW_DAYS));
+  let singles = SINGLE_READS / 2; // Facebook and Instagram each get half
+  let after = '';
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const base = { since: sinceUnix(), limit: String(PAGE_ITEMS), ...(after ? { after } : {}) };
+    let res: any;
+    let together = true;
+    try {
+      res = await graph(path, { ...base, fields: `${fields},insights.metric(${metric})` }, token, label);
+    } catch {
+      together = false;
+      res = await graph(path, { ...base, fields }, token, label);
+    }
+    const items: any[] = (res.data ?? []).filter((x: any) => dateOf(x) >= first);
+    for (const item of items) {
+      let stats: Stats = item.insights?.data?.length ? insightValues(item.insights) : null;
+      if (!stats && !together && singles > 0) {
+        singles--;
+        stats = await graph(`${item.id}/insights`, { metric, ...extra }, token, `${label} insights`).then((r) => (r?.data?.length ? insightValues(r) : null)).catch(() => null);
+      }
+      out.push({ item, stats });
+    }
+    after = res.paging?.next ? (res.paging?.cursors?.after ?? '') : '';
+    if (!after || items.length < (res.data ?? []).length) break;
   }
   return out;
 }
@@ -244,20 +282,16 @@ export async function facebook(env: SocialEnv): Promise<Part> {
   const pageId = await env.DASH_KV.get('meta:page_id');
   if (!pageId) throw new Error('Facebook is not connected yet.');
   const page = await graph(pageId, { fields: 'followers_count' }, token, 'Facebook Page');
-  const posts = await graph(`${pageId}/posts`, { fields: 'id,created_time,message,permalink_url,status_type', since: sinceUnix(), limit: String(MAX_ITEMS) }, token, 'Facebook posts');
-  const items: any[] = (posts.data ?? []).slice(0, MAX_ITEMS);
-  const stats = await insightsFor(items, async (p) =>
-    insightValues(await graph(`${p.id}/insights`, { metric: 'post_media_view,post_reactions_by_type_total,post_clicks' }, token, 'Facebook post insights')),
-  );
+  const posts = await withInsights(`${pageId}/posts`, 'id,created_time,message,permalink_url,status_type', 'post_media_view,post_reactions_by_type_total,post_clicks', token, 'Facebook posts', (p) => String(p.created_time).slice(0, 10));
   return {
     network: 'Facebook',
     followers: page.followers_count == null ? null : num(page.followers_count),
-    posts: items.map((p, i) => ({
+    posts: posts.map(({ item: p, stats }) => ({
       date: String(p.created_time).slice(0, 10),
       network: 'Facebook' as const,
       format: FB_FORMAT[p.status_type] ?? 'Post',
-      impressions: stats[i].post_media_view ?? 0,
-      interactions: (stats[i].post_reactions_by_type_total ?? 0) + (stats[i].post_clicks ?? 0),
+      impressions: stats ? (stats.post_media_view ?? 0) : UNKNOWN,
+      interactions: stats ? (stats.post_reactions_by_type_total ?? 0) + (stats.post_clicks ?? 0) : UNKNOWN,
       link: /^https:\/\/(www\.)?facebook\.com\//.test(p.permalink_url ?? '') ? p.permalink_url : `https://www.facebook.com/${encodeURIComponent(p.id)}`,
       text: clip(p.message, 300),
     })),
@@ -274,19 +308,17 @@ export async function instagram(env: SocialEnv): Promise<Part> {
   const page = await graph(pageId, { fields: 'instagram_business_account{id,followers_count}' }, token, 'Instagram account');
   const ig = page.instagram_business_account;
   if (!ig?.id) throw new Error('No Instagram professional account is linked to the Facebook Page.');
-  const media = await graph(`${ig.id}/media`, { fields: 'id,timestamp,caption,permalink,media_type,media_product_type', since: sinceUnix(), limit: String(MAX_ITEMS) }, token, 'Instagram posts');
-  const items: any[] = (media.data ?? []).filter((m: any) => String(m.timestamp).slice(0, 10) >= ymd(daysAgo(WINDOW_DAYS))).slice(0, MAX_ITEMS);
-  const stats = await insightsFor(items, async (m) => insightValues(await graph(`${m.id}/insights`, { metric: 'views,total_interactions', period: 'lifetime' }, token, 'Instagram post insights')));
+  const media = await withInsights(`${ig.id}/media`, 'id,timestamp,caption,permalink,media_type,media_product_type', 'views,total_interactions', token, 'Instagram posts', (m) => String(m.timestamp).slice(0, 10), { period: 'lifetime' });
   return {
     network: 'Instagram',
     followers: ig.followers_count == null ? null : num(ig.followers_count),
-    posts: items.map((m, i) => ({
+    posts: media.map(({ item: m, stats }) => ({
       date: String(m.timestamp).slice(0, 10),
       network: 'Instagram' as const,
       format: IG_FORMAT(m),
-      impressions: stats[i].views ?? 0,
-      interactions: stats[i].total_interactions ?? 0,
-      link: /^https:\/\/(www\.)?instagram\.com\//.test(m.permalink ?? '') ? m.permalink : 'https://www.instagram.com/',
+      impressions: stats ? (stats.views ?? 0) : UNKNOWN,
+      interactions: stats ? (stats.total_interactions ?? 0) : UNKNOWN,
+      link: /^https:\/\/(www\.)?instagram\.com\//.test(m.permalink ?? '') ? m.permalink : `https://www.instagram.com/#${encodeURIComponent(String(m.id))}`,
       text: clip(m.caption, 300),
     })),
   };
@@ -360,6 +392,60 @@ const SOURCES: { network: Network; ready(env: SocialEnv): Promise<boolean>; run(
   { network: 'TikTok', ready: async (e) => !!e.TIKTOK_CLIENT_KEY && (await isConnected(e, 'tiktok')), run: tiktok },
 ];
 
+/** Fills posts that could not be read with their last known numbers, leaves
+    out the ones never read, and says so. Nothing is ever shown as a made-up 0. */
+async function fillGaps(env: SocialEnv, parts: Part[]): Promise<string[]> {
+  const meta = parts.filter((p) => p.network === 'Facebook' || p.network === 'Instagram');
+  if (!meta.length) return [];
+  let good: Record<string, [number, number]> = {};
+  try {
+    good = JSON.parse((await env.DASH_KV.get(KV_LAST_GOOD)) ?? '{}');
+  } catch {}
+  const next: typeof good = {};
+  const notes: string[] = [];
+  for (const p of meta) {
+    let old = 0;
+    let missing = 0;
+    p.posts = p.posts.filter((x) => {
+      if (x.impressions === UNKNOWN) {
+        const g = good[x.link];
+        if (!g) {
+          missing++;
+          return false;
+        }
+        old++;
+        [x.impressions, x.interactions] = g;
+      }
+      next[x.link] = [x.impressions, x.interactions];
+      return true;
+    });
+    if (old) notes.push(`${p.network}: ${old} post${old === 1 ? '' : 's'} shown with the last known numbers.`);
+    if (missing) notes.push(`${p.network}: ${missing} post${missing === 1 ? '' : 's'} could not be read and ${missing === 1 ? 'is' : 'are'} left out.`);
+  }
+  // A network that failed today keeps its last known numbers.
+  const answered = new Set<string>(meta.map((p) => p.network.toLowerCase()));
+  for (const [link, v] of Object.entries(good)) if (!(link in next) && ![...answered].some((n) => link.includes(`${n}.com`))) next[link] = v;
+  await env.DASH_KV.put(KV_LAST_GOOD, JSON.stringify(next));
+  return notes;
+}
+
+/** Views per day from the all-time totals kept once a day. */
+async function dailyViews(env: SocialEnv, today: string, total: number | undefined): Promise<{ date: string; views: number }[]> {
+  let kept: Record<string, number> = {};
+  try {
+    kept = JSON.parse((await env.DASH_KV.get(KV_YT_VIEWS)) ?? '{}');
+  } catch {}
+  if (total != null) {
+    kept[today] = total;
+    const days = Object.keys(kept).sort().slice(-HISTORY_DAYS);
+    kept = Object.fromEntries(days.map((d) => [d, kept[d]]));
+    await env.DASH_KV.put(KV_YT_VIEWS, JSON.stringify(kept));
+  }
+  const days = Object.keys(kept).sort();
+  // YouTube sometimes takes back a few views: never a negative day.
+  return days.slice(1).map((date, i) => ({ date, views: Math.max(0, kept[date] - kept[days[i]]) }));
+}
+
 const emptyDay = (date: string): Day => ({
   date,
   instagramFollowers: null,
@@ -395,6 +481,9 @@ export async function social(env: SocialEnv, now = new Date()) {
   for (const [d, counts] of Object.entries(history)) Object.assign(day(d), counts);
   for (const p of parts) for (const [d, clicks] of p.outbound ?? []) day(d).pinterestOutboundClicks = clicks;
 
+  const gaps = await fillGaps(env, parts);
+  const youtubeViews = await dailyViews(env, today, parts.find((p) => p.totalViews != null)?.totalViews);
+
   const live = parts.map((p) => p.network);
   return {
     kind: 'social',
@@ -402,9 +491,10 @@ export async function social(env: SocialEnv, now = new Date()) {
     meta: [
       { label: 'Live', value: `${live.join(' and ')} from their own APIs, last ${WINDOW_DAYS} days to ${today}.` },
       ...(failed.length ? [{ label: 'Not live this time', value: failed.join(' ') }] : []),
+      ...(gaps.length ? [{ label: 'Not complete this time', value: gaps.join(' ') }] : []),
     ],
     daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
     posts: parts.flatMap((p) => p.posts),
-    youtube: [] as { date: string; views: number }[],
+    youtube: youtubeViews,
   };
 }

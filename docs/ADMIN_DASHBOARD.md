@@ -64,7 +64,7 @@ the last loaded file. A part the Worker can't give keeps showing the file.
 | Website | Cloudflare Web Analytics, last 30 days | nothing |
 | Free downloads | Cloudflare request analytics, last 14 days (`FREEBIE_DAYS`) | nothing |
 | Etsy | Etsy API: orders and revenue, last 30 days, cancelled and fully refunded left out | shop visits, favourites, daily visits, listing views (Etsy has no API for them) |
-| Social | not live: Metricool's API needs its Advanced plan | everything |
+| Social | YouTube, Facebook, Instagram and TikTok from their own APIs; Pinterest once its access is approved. YouTube views per day come from the channel total kept each day (KV `social:youtube-views`) | networks not connected, and days before the live counts began |
 | Buy-button clicks | Cloudflare request analytics, last 30 days: the site posts to `/c/<store>/<book>/` when a Buy button is pressed (BaseLayout), the Worker counts those POSTs (`buyClicks`), ignoring crawlers and paths that don't match | nothing (shown in the Website source) |
 | KDP royalties | not live: Amazon has no API | not on the page |
 
@@ -120,3 +120,10 @@ Publish the updated `firebase/firestore.rules` (Firebase Console, project
 *Publish*; or `cd firebase && npm run deploy:rules`). Until then the
 Dashboard tab says it could not read the numbers, and nothing is exposed,
 because the old rules close every unknown collection.
+
+## Rules that keep the numbers honest
+
+- **Never 0 for "not known".** A Facebook or Instagram post whose numbers can't be read shows its last known ones (KV `social:last-good`); a post never read is left out. Either way the line under the buttons says so.
+- **Few outside requests.** A Worker may make only a limited number per visit (50 on the free plan). Posts are read 25 at a time with their numbers in the same request, never once per post. A test fails if 90 posts on each network need 25 requests or more.
+- **Only real files are downloads:** pdf, xlsx, zip and epub. Cloudflare's error-page parts are not.
+- **Etsy shop visits** have no API. The line shows the day they were last read, with a warning after 8 days.

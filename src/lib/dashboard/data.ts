@@ -356,7 +356,7 @@ export function mergeLive<T extends { meta: Meta[]; totals: MetricRow[] }>(store
 /** Lays live social numbers over the loaded file, one network at a time:
     for each network that answered live, its posts replace the file's posts
     and its follower counts fill in the days they cover; every other
-    network, and the YouTube daily views chart, stay from the file. */
+    network stays from the file. */
 export function mergeSocialLive(stored: SocialSnap | undefined, live: SocialSnap, liveNetworks: readonly string[]): SocialSnap {
   const nets = new Set(liveNetworks.filter((n) => (NETWORKS as readonly string[]).includes(n)));
   const base: SocialSnap = stored ?? { meta: [], daily: [], posts: [], youtube: [] };
@@ -366,10 +366,13 @@ export function mergeSocialLive(stored: SocialSnap | undefined, live: SocialSnap
     for (const [k, v] of Object.entries(r)) if (k !== 'date' && v != null) (d as Record<string, unknown>)[k] = v;
     days.set(r.date, d);
   }
+  // The live source counts YouTube views per day only since it was set up;
+  // it carries on from the file's last day.
+  const lastFileDay = base.youtube.reduce((d, r) => (r.date > d ? r.date : d), '');
   return {
     meta: [...live.meta, ...base.meta.map((m) => ({ ...m, label: `${m.label} (file)` }))],
     daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
     posts: [...base.posts.filter((p) => !nets.has(p.network)), ...live.posts.filter((p) => nets.has(p.network))],
-    youtube: live.youtube.length ? live.youtube : base.youtube,
+    youtube: [...base.youtube, ...live.youtube.filter((r) => r.date > lastFileDay)].sort((a, b) => a.date.localeCompare(b.date)),
   };
 }

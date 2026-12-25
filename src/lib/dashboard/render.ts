@@ -347,12 +347,24 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
     }
 
     const fresh: string[] = [];
-    if (social) fresh.push(`Social: ${fmtDay(social.period.from)} to ${fmtDay(social.period.to)}, from file`);
+    if (social) {
+      const n = state.notes.social;
+      const how = n?.live ? `live${n.at ? `, ${d3.timeFormat('%-I:%M %p')(n.at)}` : ''}` : n?.at ? `file from ${d3.timeFormat('%b %-d')(n.at)}` : 'from file';
+      fresh.push(`Social: ${fmtDay(social.period.from)} to ${fmtDay(social.period.to)}, ${how}`);
+      for (const m of snaps.social?.meta ?? []) if (/^Not (live|complete) this time$/.test(m.label)) fresh.push(`⚠ ${m.label}: ${m.value}`);
+    }
     for (const [k, label] of [['website', 'Website'], ['etsy', 'Etsy'], ['freebies', 'Downloads']] as const) {
       const n = state.notes[k];
       if (!n) continue;
       if (n.live) fresh.push(`${label}: live${n.at ? `, ${d3.timeFormat('%-I:%M %p')(n.at)}` : ''}${k === 'etsy' ? ' (orders and revenue)' : ''}`);
       else if (n.at) fresh.push(`${label}: file from ${d3.timeFormat('%b %-d')(n.at)}`);
+    }
+    // Etsy gives shop visits no live source, so say how old they are.
+    const etsyDay = (snaps.etsy?.daily ?? []).reduce((d, r) => (r.date > d ? r.date : d), '');
+    const etsyDate = etsyDay ? parseDay(etsyDay) : null;
+    if (etsyDate) {
+      const old = Math.floor((Date.now() - etsyDate.getTime()) / 86_400_000);
+      fresh.push(`${old > 8 ? '⚠ ' : ''}Etsy shop visits: read ${d3.timeFormat('%b %-d')(etsyDate)}${old > 8 ? `, ${old} days ago` : ''}`);
     }
     setText('dash-fresh', fresh.join(' · '));
 

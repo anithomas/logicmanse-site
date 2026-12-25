@@ -1,5 +1,6 @@
 // Tests for the dashboard Worker, run with fake sources (no network, no
 // real keys):  npm test
+import { mergeSocialLive } from '../../../src/lib/dashboard/data';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { type Env } from '../src/index';
@@ -231,20 +232,24 @@ test('downloads split people from crawlers, and count scanners', async () => {
   const e = env();
   const row = (host: string, path: string, status: number, ua: string, count: number) =>
     ({ count, dimensions: { clientRequestHTTPHost: host, clientRequestPath: path, edgeResponseStatus: status, userAgent: ua } });
-  upstream['https://api.cloudflare.com/client/v4/graphql'] = () => Response.json({ data: { viewer: { zones: [{ rows: [
+  upstream['https://api.cloudflare.com/client/v4/graphql'] = () => Response.json({ data: { viewer: { zones: [{ statuses: [{ count: 60, dimensions: { edgeResponseStatus: 200 } }, { count: 900, dimensions: { edgeResponseStatus: 404 } }, { count: 43, dimensions: { edgeResponseStatus: 403 } }], files: [
     row('www.logicmanse.ca', '/k.pdf', 200, 'Mozilla/5.0 (Linux; Android 14) Chrome/120', 1),
     row('www.logicmanse.ca', '/k.pdf', 200, 'Mozilla/5.0 (compatible; bingbot/2.0)', 4),
     row('downloads.logicmanse.ca', '/Leias_Color_Pack.pdf', 200, 'Mozilla/5.0 (Windows NT 10.0) Firefox/130', 2),
-    row('downloads.logicmanse.ca', '/.env', 404, 'python-requests/2.31', 900),
-    row('downloads.logicmanse.ca', '/wp-login.php', 404, '', 43),
+    row('www.logicmanse.ca', '/samples/rental-property-record-book-free-sample.pdf', 200, 'Mozilla/5.0 (iPhone) Safari/604', 3),
+    // Cloudflare's own error page parts are not downloads.
+    row('downloads.logicmanse.ca', '/cdn-cgi/styles/cf.errors.css', 200, 'Mozilla/5.0 Chrome/120', 10),
+    row('downloads.logicmanse.ca', '/cdn-cgi/images/browser-bar.png', 200, 'Mozilla/5.0 Chrome/120', 4),
   ] }] } } });
   const res = await get(e, '/api/dashboard/freebies', await token());
   const body = (await res.json()) as { items: { freebie: string; downloads: number; crawlers: number }[]; totals: { metric: string; value: number }[] };
   assert.deepEqual(body.items.find((i) => i.freebie === 'Kindergarten'), { freebie: 'Kindergarten', delivery: 'PDF', downloads: 1, crawlers: 4 });
   assert.equal(body.items.find((i) => i.freebie === 'Leias_Color_Pack.pdf')?.downloads, 2);
+  assert.equal(body.items.find((i) => i.freebie === 'Free sample: Rental Property Record Book')?.downloads, 3);
+  assert.equal(body.items.length, 3);
   assert.deepEqual(body.totals, [
-    { metric: 'People downloads', value: 3 },
-    { metric: 'All requests', value: 945 },
+    { metric: 'People downloads', value: 6 },
+    { metric: 'All requests', value: 1003 },
     { metric: 'Scanner requests', value: 943 },
   ]);
 });
@@ -450,23 +455,21 @@ function metaUpstream(pages = [{ id: 'page1', name: 'LogicManse', access_token: 
     assert.equal(req.headers.get('Authorization'), 'Bearer page-token');
     return h(new URL(req.url));
   };
-  upstream[`${G}/page1/posts`] = page(() => Response.json({ data: [{ id: 'page1_10', created_time: recent, message: 'New book!', permalink_url: 'https://www.facebook.com/page1/posts/10', status_type: 'added_video' }] }));
-  upstream[`${G}/page1_10/insights`] = page((u) => {
-    assert.equal(u.searchParams.get('metric'), 'post_media_view,post_reactions_by_type_total,post_clicks');
-    return Response.json({ data: [
+  upstream[`${G}/page1/posts`] = page((u) => {
+    assert.match(u.searchParams.get('fields')!, /insights\.metric\(post_media_view,post_reactions_by_type_total,post_clicks\)/);
+    return Response.json({ data: [{ id: 'page1_10', created_time: recent, message: 'New book!', permalink_url: 'https://www.facebook.com/page1/posts/10', status_type: 'added_video', insights: { data: [
       { name: 'post_media_view', values: [{ value: 250 }] },
       { name: 'post_reactions_by_type_total', values: [{ value: { like: 4, love: 2 } }] },
       { name: 'post_clicks', values: [{ value: 3 }] },
-    ] });
+    ] } }] });
   });
   upstream[`${G}/page1`] = page((u) => u.searchParams.get('fields') === 'followers_count'
     ? Response.json({ followers_count: 8 })
     : Response.json({ instagram_business_account: { id: 'ig1', followers_count: 18 } }));
   upstream[`${G}/ig1/media`] = page(() => Response.json({ data: [
-    { id: 'm1', timestamp: recent, caption: 'Reel', permalink: 'https://www.instagram.com/reel/abc/', media_type: 'VIDEO', media_product_type: 'REELS' },
+    { id: 'm1', timestamp: recent, caption: 'Reel', permalink: 'https://www.instagram.com/reel/abc/', media_type: 'VIDEO', media_product_type: 'REELS', insights: { data: [{ name: 'views', values: [{ value: 900 }] }, { name: 'total_interactions', values: [{ value: 31 }] }] } },
     { id: 'm0', timestamp: old, caption: 'Old', permalink: 'https://www.instagram.com/p/old/', media_type: 'IMAGE', media_product_type: 'FEED' },
   ] }));
-  upstream[`${G}/m1/insights`] = page(() => Response.json({ data: [{ name: 'views', values: [{ value: 900 }] }, { name: 'total_interactions', values: [{ value: 31 }] }] }));
 }
 
 test('Connect Facebook and Instagram: keeps only the Page token and Page ID', async () => {
@@ -525,6 +528,71 @@ test('social: Facebook and Instagram posts and followers', async () => {
   const t = body.daily.find((d) => d.date === today)!;
   assert.equal(t.facebookFollowers, 8);
   assert.equal(t.instagramFollowers, 18);
+});
+
+test('social: many posts are all read, within the Worker limit on outside requests', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:page_id', 'page1');
+  kv.m.set('meta:access_token', 'page-token');
+  metaUpstream();
+  const G = 'https://graph.facebook.com/v25.0';
+  const N = 90;
+  const paged = (make: (i: number) => object) => (req: Request) => {
+    const u = new URL(req.url);
+    const from = Number(u.searchParams.get('after') ?? 0);
+    const to = Math.min(N, from + Number(u.searchParams.get('limit')));
+    return Response.json({ data: Array.from({ length: to - from }, (_, i) => make(from + i)), paging: { cursors: { after: String(to) }, ...(to < N ? { next: 'more' } : {}) } });
+  };
+  upstream[`${G}/page1/posts`] = paged((i) => ({ id: `page1_${i}`, created_time: recent, permalink_url: `https://www.facebook.com/p/${i}`, status_type: 'added_video', insights: { data: [{ name: 'post_media_view', values: [{ value: 10 }] }] } }));
+  upstream[`${G}/ig1/media`] = paged((i) => ({ id: `m${i}`, timestamp: recent, permalink: `https://www.instagram.com/reel/${i}/`, media_product_type: 'REELS', insights: { data: [{ name: 'views', values: [{ value: 7 }] }, { name: 'total_interactions', values: [{ value: 1 }] }] } }));
+  const body = (await (await get(e, '/api/dashboard/social', await token())).json()) as { posts: { network: string; impressions: number }[]; meta: { label: string }[] };
+  const views = (n: string) => body.posts.filter((p) => p.network === n).reduce((a, p) => a + p.impressions, 0);
+  assert.equal(views('Facebook'), 900);
+  assert.equal(views('Instagram'), 630);
+  assert.ok(!body.meta.some((m) => m.label === 'Not complete this time'));
+  assert.ok(calls.length < 25, `${calls.length} outside requests`);
+});
+
+test('social: unreadable post numbers use the last known ones, never 0, and say so', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:page_id', 'page1');
+  kv.m.set('meta:access_token', 'page-token');
+  metaUpstream();
+  await get(e, '/api/dashboard/social', await token());
+  // Meta now refuses the numbers, together and one by one; a new post was never read.
+  const G = 'https://graph.facebook.com/v25.0';
+  upstream[`${G}/page1/posts`] = (req) => /insights/.test(new URL(req.url).searchParams.get('fields')!)
+    ? Response.json({ error: { message: 'Please reduce the amount of data' } }, { status: 500 })
+    : Response.json({ data: [
+      { id: 'page1_10', created_time: recent, permalink_url: 'https://www.facebook.com/page1/posts/10', status_type: 'added_video' },
+      { id: 'page1_11', created_time: recent, permalink_url: 'https://www.facebook.com/page1/posts/11', status_type: 'added_video' },
+    ] });
+  const res = await get(e, '/api/dashboard/social?fresh=1', await token());
+  const body = (await res.json()) as { posts: { network: string; impressions: number; interactions: number }[]; meta: { label: string; value: string }[] };
+  assert.deepEqual(body.posts.filter((p) => p.network === 'Facebook').map((p) => [p.impressions, p.interactions]), [[250, 9]]);
+  const note = body.meta.find((m) => m.label === 'Not complete this time')!.value;
+  assert.match(note, /Facebook: 1 post shown with the last known numbers\./);
+  assert.match(note, /Facebook: 1 post could not be read and is left out\./);
+});
+
+test('social: YouTube views per day come from the all-time totals kept each day', async () => {
+  const e = { ...env(), YOUTUBE_API_KEY: 'yt-key' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('social:youtube-views', JSON.stringify({ '2026-01-01': 100, '2026-01-02': 130, '2026-01-03': 128 }));
+  youtubeUpstream();
+  upstream['https://www.googleapis.com/youtube/v3/channels'] = () => Response.json({ items: [{ statistics: { subscriberCount: '15', viewCount: '178' }, contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] });
+  const body = (await (await get(e, '/api/dashboard/social', await token())).json()) as { youtube: { date: string; views: number }[] };
+  assert.deepEqual(body.youtube, [{ date: '2026-01-02', views: 30 }, { date: '2026-01-03', views: 0 }, { date: today, views: 50 }]);
+  assert.equal(JSON.parse(kv.m.get('social:youtube-views')!)[today], 178);
+});
+
+test('the page carries YouTube views on from the last day of the file', () => {
+  const day = (date: string, views: number) => ({ date, views });
+  const file = { meta: [], daily: [], posts: [], youtube: [day('2026-01-01', 5), day('2026-01-02', 6)] };
+  const live = { meta: [], daily: [], posts: [], youtube: [day('2026-01-02', 99), day('2026-01-03', 7)] };
+  assert.deepEqual(mergeSocialLive(file, live, ['YouTube']).youtube, [day('2026-01-01', 5), day('2026-01-02', 6), day('2026-01-03', 7)]);
 });
 
 test('Connect Facebook: Meta own reason is shown when it refuses', async () => {
