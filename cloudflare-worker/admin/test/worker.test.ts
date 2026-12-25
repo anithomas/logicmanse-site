@@ -592,7 +592,8 @@ test('social: Facebook refusing comments keeps views and shares, and says so', a
   };
   const body = (await (await get(e, '/api/dashboard/social', await token())).json()) as { posts: { network: string; impressions: number; interactions: number }[]; meta: { label: string; value: string }[] };
   assert.deepEqual(body.posts.filter((p) => p.network === 'Facebook').map((p) => [p.impressions, p.interactions]), [[250, 11]]);
-  assert.match(body.meta.find((m) => m.label === 'Not complete this time')!.value, /comments are not included/);
+  assert.match(body.meta.find((m) => m.label === 'Note')!.value, /not comments/);
+  assert.ok(!body.meta.some((m) => m.label === 'Not complete this time'));
 });
 
 test('social: YouTube views per day come from the all-time totals kept each day', async () => {

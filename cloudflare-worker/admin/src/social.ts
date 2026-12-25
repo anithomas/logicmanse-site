@@ -296,7 +296,7 @@ export async function facebook(env: SocialEnv): Promise<Part> {
   return {
     network: 'Facebook',
     followers: page.followers_count == null ? null : num(page.followers_count),
-    ...(noComments ? { note: 'Facebook: comments are not included, because the sign-in does not allow reading them.' } : {}),
+    ...(noComments ? { note: 'Facebook interactions count reactions, clicks and shares, not comments.' } : {}),
     posts: posts.map(({ item: p, stats }) => ({
       date: String(p.created_time).slice(0, 10),
       network: 'Facebook' as const,
@@ -492,7 +492,9 @@ export async function social(env: SocialEnv, now = new Date()) {
   for (const [d, counts] of Object.entries(history)) Object.assign(day(d), counts);
   for (const p of parts) for (const [d, clicks] of p.outbound ?? []) day(d).pinterestOutboundClicks = clicks;
 
-  const gaps = [...(await fillGaps(env, parts)), ...parts.flatMap((p) => (p.note ? [p.note] : []))];
+  const gaps = await fillGaps(env, parts);
+  // Known and accepted limits: listed with the sources, not as a warning.
+  const limits = parts.flatMap((p) => (p.note ? [p.note] : []));
   const youtubeViews = await dailyViews(env, today, parts.find((p) => p.totalViews != null)?.totalViews);
 
   const live = parts.map((p) => p.network);
@@ -503,6 +505,7 @@ export async function social(env: SocialEnv, now = new Date()) {
       { label: 'Live', value: `${live.join(' and ')} from their own APIs, last ${WINDOW_DAYS} days to ${today}.` },
       ...(failed.length ? [{ label: 'Not live this time', value: failed.join(' ') }] : []),
       ...(gaps.length ? [{ label: 'Not complete this time', value: gaps.join(' ') }] : []),
+      ...(limits.length ? [{ label: 'Note', value: limits.join(' ') }] : []),
     ],
     daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
     posts: parts.flatMap((p) => p.posts),
