@@ -12,7 +12,7 @@
 //              impressions and engagements.
 //   Facebook   Graph API with the Page's own token, after "Connect Facebook
 //   Instagram  and Instagram": Page followers and each recent post's views
-//              (post_media_view) and reactions; the linked Instagram
+//              (post_media_view), reactions, comments, shares and clicks; the linked Instagram
 //              professional account's followers and each recent post's
 //              views and total interactions. Stories aren't listed by the API.
 //   TikTok     TikTok API v2 after "Connect TikTok": followers, and each
@@ -42,6 +42,8 @@ type Part = {
   outbound?: Map<string, number>;
   /** The channel's views of all time, YouTube only. */
   totalViews?: number;
+  /** Something this network could not give, said on the page. */
+  note?: string;
 };
 
 const FOLLOWER_KEY: Record<Network, FollowerKey> = {
@@ -235,19 +237,25 @@ type Stats = Record<string, number> | null;
 
 /** Every post of the window with its insights. A post whose numbers could
     not be read has stats null ("not known"), never 0. */
-async function withInsights(path: string, fields: string, metric: string, token: string, label: string, dateOf: (x: any) => string, extra: Record<string, string> = {}): Promise<{ item: any; stats: Stats }[]> {
+async function withInsights(path: string, fields: string, metric: string, token: string, label: string, dateOf: (x: any) => string, extra: Record<string, string> = {}, optional: string[] = []): Promise<{ item: any; stats: Stats }[]> {
   const out: { item: any; stats: Stats }[] = [];
   const first = ymd(daysAgo(WINDOW_DAYS));
   let singles = SINGLE_READS / 2; // Facebook and Instagram each get half
   let after = '';
+  // Fields the sign-in may not be allowed to read. Tried from the fullest set
+  // down; what works for the first page is used for the rest.
+  const ask = [...optional.map((o) => `,${o}`), ''];
   for (let i = 0; i < MAX_PAGES; i++) {
     const base = { since: sinceUnix(), limit: String(PAGE_ITEMS), ...(after ? { after } : {}) };
     let res: any;
     let together = true;
-    try {
-      res = await graph(path, { ...base, fields: `${fields},insights.metric(${metric})` }, token, label);
-    } catch {
+    while (!res && ask.length) {
+      res = await graph(path, { ...base, fields: `${fields},insights.metric(${metric})${ask[0]}` }, token, label).catch(() => null);
+      if (!res) ask.shift();
+    }
+    if (!res) {
       together = false;
+      ask.push(''); // the next page may still answer in one go
       res = await graph(path, { ...base, fields }, token, label);
     }
     const items: any[] = (res.data ?? []).filter((x: any) => dateOf(x) >= first);
@@ -282,16 +290,19 @@ export async function facebook(env: SocialEnv): Promise<Part> {
   const pageId = await env.DASH_KV.get('meta:page_id');
   if (!pageId) throw new Error('Facebook is not connected yet.');
   const page = await graph(pageId, { fields: 'followers_count' }, token, 'Facebook Page');
-  const posts = await withInsights(`${pageId}/posts`, 'id,created_time,message,permalink_url,status_type', 'post_media_view,post_reactions_by_type_total,post_clicks', token, 'Facebook posts', (p) => String(p.created_time).slice(0, 10));
+  const posts = await withInsights(`${pageId}/posts`, 'id,created_time,message,permalink_url,status_type', 'post_media_view,post_reactions_by_type_total,post_clicks', token, 'Facebook posts', (p) => String(p.created_time).slice(0, 10), {}, ['shares,comments.limit(0).summary(true)', 'shares']);
+  // Whether Facebook let us count comments; if not, the page says so.
+  const noComments = posts.length > 0 && !posts.some(({ item }) => item.comments?.summary);
   return {
     network: 'Facebook',
     followers: page.followers_count == null ? null : num(page.followers_count),
+    ...(noComments ? { note: 'Facebook: comments are not included, because the sign-in does not allow reading them.' } : {}),
     posts: posts.map(({ item: p, stats }) => ({
       date: String(p.created_time).slice(0, 10),
       network: 'Facebook' as const,
       format: FB_FORMAT[p.status_type] ?? 'Post',
       impressions: stats ? (stats.post_media_view ?? 0) : UNKNOWN,
-      interactions: stats ? (stats.post_reactions_by_type_total ?? 0) + (stats.post_clicks ?? 0) : UNKNOWN,
+      interactions: stats ? (stats.post_reactions_by_type_total ?? 0) + (stats.post_clicks ?? 0) + num(p.comments?.summary?.total_count) + num(p.shares?.count) : UNKNOWN,
       link: /^https:\/\/(www\.)?facebook\.com\//.test(p.permalink_url ?? '') ? p.permalink_url : `https://www.facebook.com/${encodeURIComponent(p.id)}`,
       text: clip(p.message, 300),
     })),
@@ -481,7 +492,7 @@ export async function social(env: SocialEnv, now = new Date()) {
   for (const [d, counts] of Object.entries(history)) Object.assign(day(d), counts);
   for (const p of parts) for (const [d, clicks] of p.outbound ?? []) day(d).pinterestOutboundClicks = clicks;
 
-  const gaps = await fillGaps(env, parts);
+  const gaps = [...(await fillGaps(env, parts)), ...parts.flatMap((p) => (p.note ? [p.note] : []))];
   const youtubeViews = await dailyViews(env, today, parts.find((p) => p.totalViews != null)?.totalViews);
 
   const live = parts.map((p) => p.network);

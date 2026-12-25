@@ -457,7 +457,7 @@ function metaUpstream(pages = [{ id: 'page1', name: 'LogicManse', access_token: 
   };
   upstream[`${G}/page1/posts`] = page((u) => {
     assert.match(u.searchParams.get('fields')!, /insights\.metric\(post_media_view,post_reactions_by_type_total,post_clicks\)/);
-    return Response.json({ data: [{ id: 'page1_10', created_time: recent, message: 'New book!', permalink_url: 'https://www.facebook.com/page1/posts/10', status_type: 'added_video', insights: { data: [
+    return Response.json({ data: [{ id: 'page1_10', created_time: recent, message: 'New book!', permalink_url: 'https://www.facebook.com/page1/posts/10', status_type: 'added_video', shares: { count: 2 }, comments: { data: [], summary: { total_count: 5 } }, insights: { data: [
       { name: 'post_media_view', values: [{ value: 250 }] },
       { name: 'post_reactions_by_type_total', values: [{ value: { like: 4, love: 2 } }] },
       { name: 'post_clicks', values: [{ value: 3 }] },
@@ -524,7 +524,7 @@ test('social: Facebook and Instagram posts and followers', async () => {
   assert.ok(!text.includes('page-token') && !text.includes('meta-secret'));
   const body = JSON.parse(text) as { live: string[]; posts: Record<string, unknown>[]; daily: Record<string, unknown>[] };
   assert.deepEqual(body.live, ['Facebook', 'Instagram']);
-  assert.deepEqual(body.posts.map((p) => [p.network, p.format, p.impressions, p.interactions]), [['Facebook', 'Video', 250, 9], ['Instagram', 'Reel', 900, 31]]);
+  assert.deepEqual(body.posts.map((p) => [p.network, p.format, p.impressions, p.interactions]), [['Facebook', 'Video', 250, 16], ['Instagram', 'Reel', 900, 31]]);
   const t = body.daily.find((d) => d.date === today)!;
   assert.equal(t.facebookFollowers, 8);
   assert.equal(t.instagramFollowers, 18);
@@ -544,7 +544,7 @@ test('social: many posts are all read, within the Worker limit on outside reques
     const to = Math.min(N, from + Number(u.searchParams.get('limit')));
     return Response.json({ data: Array.from({ length: to - from }, (_, i) => make(from + i)), paging: { cursors: { after: String(to) }, ...(to < N ? { next: 'more' } : {}) } });
   };
-  upstream[`${G}/page1/posts`] = paged((i) => ({ id: `page1_${i}`, created_time: recent, permalink_url: `https://www.facebook.com/p/${i}`, status_type: 'added_video', insights: { data: [{ name: 'post_media_view', values: [{ value: 10 }] }] } }));
+  upstream[`${G}/page1/posts`] = paged((i) => ({ id: `page1_${i}`, created_time: recent, permalink_url: `https://www.facebook.com/p/${i}`, status_type: 'added_video', comments: { summary: { total_count: 0 } }, insights: { data: [{ name: 'post_media_view', values: [{ value: 10 }] }] } }));
   upstream[`${G}/ig1/media`] = paged((i) => ({ id: `m${i}`, timestamp: recent, permalink: `https://www.instagram.com/reel/${i}/`, media_product_type: 'REELS', insights: { data: [{ name: 'views', values: [{ value: 7 }] }, { name: 'total_interactions', values: [{ value: 1 }] }] } }));
   const body = (await (await get(e, '/api/dashboard/social', await token())).json()) as { posts: { network: string; impressions: number }[]; meta: { label: string }[] };
   const views = (n: string) => body.posts.filter((p) => p.network === n).reduce((a, p) => a + p.impressions, 0);
@@ -571,10 +571,28 @@ test('social: unreadable post numbers use the last known ones, never 0, and say 
     ] });
   const res = await get(e, '/api/dashboard/social?fresh=1', await token());
   const body = (await res.json()) as { posts: { network: string; impressions: number; interactions: number }[]; meta: { label: string; value: string }[] };
-  assert.deepEqual(body.posts.filter((p) => p.network === 'Facebook').map((p) => [p.impressions, p.interactions]), [[250, 9]]);
+  assert.deepEqual(body.posts.filter((p) => p.network === 'Facebook').map((p) => [p.impressions, p.interactions]), [[250, 16]]);
   const note = body.meta.find((m) => m.label === 'Not complete this time')!.value;
   assert.match(note, /Facebook: 1 post shown with the last known numbers\./);
   assert.match(note, /Facebook: 1 post could not be read and is left out\./);
+});
+
+test('social: Facebook refusing comments keeps views and shares, and says so', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:page_id', 'page1');
+  kv.m.set('meta:access_token', 'page-token');
+  metaUpstream();
+  const full = upstream['https://graph.facebook.com/v25.0/page1/posts'];
+  upstream['https://graph.facebook.com/v25.0/page1/posts'] = async (req) => {
+    if (/comments/.test(new URL(req.url).searchParams.get('fields')!)) return Response.json({ error: { message: 'Missing permission' } }, { status: 403 });
+    const b = (await (await full(req)).json()) as { data: { comments?: unknown }[] };
+    delete b.data[0].comments;
+    return Response.json(b);
+  };
+  const body = (await (await get(e, '/api/dashboard/social', await token())).json()) as { posts: { network: string; impressions: number; interactions: number }[]; meta: { label: string; value: string }[] };
+  assert.deepEqual(body.posts.filter((p) => p.network === 'Facebook').map((p) => [p.impressions, p.interactions]), [[250, 11]]);
+  assert.match(body.meta.find((m) => m.label === 'Not complete this time')!.value, /comments are not included/);
 });
 
 test('social: YouTube views per day come from the all-time totals kept each day', async () => {
