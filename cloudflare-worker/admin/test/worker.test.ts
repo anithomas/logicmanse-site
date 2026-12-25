@@ -195,8 +195,11 @@ test('website numbers come back in the snapshot shape, cached, never stored by t
       referrers: [rum(150, 300, { refererHost: '' }), rum(20, 30, { refererHost: 'l.instagram.com' }), rum(5, 5, { refererHost: 'www.logicmanse.ca' }), rum(10, 10, { refererHost: 'www.google.ca' })],
       pages: [rum(110, 200, { requestPath: '/' })],
       countries: [rum(150, 300, { countryName: 'Canada' })],
+      days: [rum(10, 30, { date: today }), rum(20, 40, { date: weekAgo })],
     }] } } });
   };
+  const today = new Date().toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
   const tok = await token();
   const res = await get(e, '/api/dashboard/website', tok);
   assert.equal(res.status, 200);
@@ -210,6 +213,13 @@ test('website numbers come back in the snapshot shape, cached, never stored by t
   assert.deepEqual(body.referrers[0], { source: 'Direct (no referrer)', visits: 155 });
   assert.ok(body.referrers.some((r) => r.source === 'Instagram' && r.visits === 20));
   assert.ok(body.referrers.some((r) => r.source === 'Google search'));
+  // Every one of the 30 days is listed, oldest first, with 0 on quiet days.
+  const daily = (body as unknown as { daily: { date: string; visits: number; pageViews: number }[] }).daily;
+  assert.equal(daily.length, 30);
+  assert.deepEqual(daily[29], { date: today, visits: 10, pageViews: 30 });
+  assert.deepEqual(daily[22], { date: weekAgo, visits: 20, pageViews: 40 });
+  assert.equal(daily.filter((d) => d.visits === 0).length, 28);
+  assert.ok(daily.every((d, i) => i === 0 || d.date > daily[i - 1].date));
   await get(e, '/api/dashboard/website', tok);
   assert.equal(hits, 1, 'second call within CACHE_SECONDS comes from KV');
   await get(e, '/api/dashboard/website?fresh=1', tok);

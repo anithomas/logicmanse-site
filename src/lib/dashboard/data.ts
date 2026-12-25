@@ -21,6 +21,8 @@ export type WebsiteSnap = {
   referrers: { source: string; visits: number }[];
   pages: { path: string; visits: number }[];
   countries: { country: string; visits: number }[];
+  /** Visits and page views per day over the same 30 days (oldest first). */
+  daily: { date: string; visits: number; pageViews: number }[];
   /** Buy-button clicks per book and store, last 30 days. */
   clicks: { book: string; store: string; clicks: number }[];
 };
@@ -139,6 +141,11 @@ export function parseSnapshot(kind: Kind, o: unknown): Snapshots[Kind] {
         referrers: rows(o, 'referrers', kind, (r, at) => ({ source: str(r.source, `${at} source`, 120), visits: num(r.visits, `${at} visits`) })),
         pages: rows(o, 'pages', kind, (r, at) => ({ path: str(r.path, `${at} path`, 300), visits: num(r.visits, `${at} visits`) })),
         countries: rows(o, 'countries', kind, (r, at) => ({ country: str(r.country, `${at} country`, 80), visits: num(r.visits, `${at} visits`) }), false),
+        daily: rows(o, 'daily', kind, (r, at) => ({
+          date: date(r.date, `${at} date`),
+          visits: num(r.visits, `${at} visits`),
+          pageViews: numOrNull(r.pageViews, `${at} pageViews`) ?? 0,
+        }), false).sort((a, b) => a.date.localeCompare(b.date)),
         clicks: rows(o, 'clicks', kind, (r, at) => ({ book: str(r.book, `${at} book`, 80), store: str(r.store, `${at} store`, 20), clicks: num(r.clicks, `${at} clicks`) }), false),
       } satisfies WebsiteSnap;
     case 'etsy':
@@ -315,6 +322,30 @@ export function socialView(s: SocialSnap, period: Period): SocialView {
       .slice()
       .sort((a, b) => b.interactions - a.interactions || b.impressions - a.impressions)
       .slice(0, 6),
+  };
+}
+
+export type WeekCompare = { from: string; to: string; visits: number; pageViews: number; prevVisits: number; prevPageViews: number };
+
+/** The last 7 days of the website's daily numbers against the 7 before,
+    ending on the newest day it has. Null when fewer than 14 days are known,
+    so a short file never shows a made-up drop. */
+export function weekCompare(daily: WebsiteSnap['daily'] | undefined): WeekCompare | null {
+  if (!daily?.length) return null;
+  const to = daily.reduce((d, r) => (r.date > d ? r.date : d), '');
+  const from = addDays(to, -6);
+  const prevFrom = addDays(to, -13);
+  const known = new Set(daily.map((r) => r.date));
+  if (!known.has(prevFrom)) return null;
+  const last = daily.filter((r) => r.date >= from && r.date <= to);
+  const prev = daily.filter((r) => r.date >= prevFrom && r.date < from);
+  return {
+    from,
+    to,
+    visits: sum(last, (r) => r.visits),
+    pageViews: sum(last, (r) => r.pageViews),
+    prevVisits: sum(prev, (r) => r.visits),
+    prevPageViews: sum(prev, (r) => r.pageViews),
   };
 }
 

@@ -62,6 +62,11 @@ query Website($account: string!, $site: string!, $host: string!, $from: Date!, $
         sum { visits }
         dimensions { countryName }
       }
+      days: rumPageloadEventsAdaptiveGroups(limit: 40, orderBy: [date_ASC], filter: { siteTag: $site, date_geq: $from, date_leq: $to }) {
+        count
+        sum { visits }
+        dimensions { date }
+      }
     }
   }
 }`;
@@ -132,7 +137,7 @@ export async function website(env: CfEnv) {
   }
   const to = new Date();
   const from = daysAgo(29, to);
-  type Out = { viewer: { accounts: { total: RumRow[]; www: RumRow[]; referrers: RumRow[]; pages: RumRow[]; countries: RumRow[] }[] } };
+  type Out = { viewer: { accounts: { total: RumRow[]; www: RumRow[]; referrers: RumRow[]; pages: RumRow[]; countries: RumRow[]; days?: RumRow[] }[] } };
   const data = await graphql<Out>(env, WEBSITE_QUERY, {
     account: env.CF_ACCOUNT_ID,
     site: env.CF_WEB_ANALYTICS_SITE_TAG,
@@ -149,11 +154,19 @@ export async function website(env: CfEnv) {
     const name = referrerName(r.dimensions?.refererHost ?? '', env.SITE_HOST);
     refs.set(name, (refs.get(name) ?? 0) + r.sum.visits);
   }
+  // One row per day of the window, 0 where Cloudflare recorded nothing, so
+  // the chart and the week-on-week comparison never skip a quiet day.
+  const perDay = new Map((a.days ?? []).map((r) => [r.dimensions?.date ?? '', r]));
+  const daily = Array.from({ length: 30 }, (_, i) => ymd(daysAgo(29 - i, to))).map((date) => ({
+    date,
+    visits: perDay.get(date)?.sum.visits ?? 0,
+    pageViews: perDay.get(date)?.count ?? 0,
+  }));
   // Optional: the click numbers must never break the rest of the page.
   const clicks = env.CF_ZONE_ID ? await buyClicks(env).catch(() => []) : [];
   return {
     kind: 'website',
-    meta: [{ label: 'Source', value: `Cloudflare Web Analytics, live, ${ymd(from)} to ${ymd(to)}.` }],
+    meta: [{ label: 'Source', value: `Cloudflare Web Analytics, live, ${ymd(from)} to ${ymd(to)}. Estimates: Cloudflare records about 1 page load in 10 and multiplies by 10.` }],
     totals: [
       { metric: 'Visits', value: a.total[0]?.sum.visits ?? 0 },
       { metric: 'Page views', value: a.total[0]?.count ?? 0 },
@@ -162,6 +175,7 @@ export async function website(env: CfEnv) {
     referrers: [...refs].map(([source, visits]) => ({ source, visits })).sort((x, y) => y.visits - x.visits),
     pages: a.pages.map((r) => ({ path: r.dimensions?.requestPath || '/', visits: r.sum.visits })),
     countries: a.countries.map((r) => ({ country: r.dimensions?.countryName || 'Unknown', visits: r.sum.visits })),
+    daily,
     clicks,
   };
 }

@@ -44,8 +44,9 @@
     <div class="lm-card lm-kpi" style="--lm-accent: var(--mint)">
       <span class="lm-label">Website visits</span>
       <span class="lm-big" id="kpi-site">—</span>
-      <span class="lm-muted">Last 30 days · <span id="kpi-pageviews">—</span> page views</span>
-      <div class="lm-spark" id="spark-sources" aria-hidden="true"></div>
+      <span class="lm-muted">Last 30 days · <span id="kpi-pageviews">—</span> page views · estimates</span>
+      <span class="lm-muted" id="kpi-site-week"></span>
+      <div class="lm-spark" id="spark-site" aria-hidden="true"></div>
     </div>
     <div class="lm-card lm-kpi" style="--lm-accent: var(--sun)">
       <span class="lm-label">Etsy shop visits</span>
@@ -111,6 +112,12 @@
 
   <section class="lm-section">
     <h3 class="lm-h2">Website</h3>
+    <div class="lm-card" style="margin-bottom: 1rem">
+      <h3>Visits per day</h3>
+      <p class="lm-muted" id="site-week" aria-live="polite">—</p>
+      <div class="lm-chart" id="chart-site-daily"></div>
+      <p class="lm-muted">These are estimates. Cloudflare records about 1 page load in 10 and multiplies by 10, so with only a few visitors a day the numbers move in steps of 10 and a quiet day shows 0. The 30-day totals above change slowly because each day stays in them for a month. Your own visits are left out on every phone, tablet and browser where you have pressed "Stop counting my visits" on <a href="https://www.logicmanse.ca/dont-count-me/" target="_blank" rel="noopener">logicmanse.ca/dont-count-me</a>.</p>
+    </div>
     <div class="lm-grid3">
       <div class="lm-card">
         <h3>Where visitors came from</h3>
