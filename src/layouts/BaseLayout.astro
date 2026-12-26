@@ -99,6 +99,16 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
          attributes on the buttons (see BuyButtons.astro). -->
     <script defer src="https://cloud.umami.is/script.js" data-website-id="ed8c7888-21b4-4cbb-8712-6f8041b0688f" data-domains="www.logicmanse.ca"></script>
 
+    <!-- "Don't count me" for Cloudflare Web Analytics, the admin dashboard's
+         website numbers. Cloudflare adds its counter to every page by itself;
+         that counter takes its settings from window.__cfBeacon before its own
+         tag, and sends nothing when the token is empty. So on a device where
+         "Stop counting my visits" was pressed (/dont-count-me/), nothing is
+         recorded. Must stay above the counter, which loads at the end. -->
+    <script is:inline>
+      try { if (localStorage.getItem('umami.disabled') === '1') window.__cfBeacon = { token: '' }; } catch (e) { /* counting is optional */ }
+    </script>
+
     <!-- Buy-button click count, kept in our own Cloudflare numbers (the
          admin dashboard). On a click of a Buy button it sends an empty POST
          to /c/<store>/<book>/; nothing is stored or answered, Cloudflare

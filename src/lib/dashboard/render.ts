@@ -9,6 +9,7 @@ import {
   periodOf,
   safeLink,
   socialView,
+  weekCompare,
   type Meta,
   type Network,
   type Snapshots,
@@ -115,25 +116,6 @@ function spark(el: HTMLElement, rows: { date: string; v: number }[], color: stri
     .on('pointerleave', () => tip.hide());
 }
 
-function miniBars(el: HTMLElement, rows: { label: string; v: number }[], color: string) {
-  el.replaceChildren();
-  if (!rows.length) return;
-  const sorted = rows.slice().sort((a, b) => b.v - a.v);
-  const total = d3.sum(sorted, (r) => r.v) || 1;
-  const w = el.clientWidth || 160;
-  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} 38`);
-  const tip = makeTip(el);
-  let x0 = 0;
-  sorted.forEach((r, i) => {
-    const wd = (w * r.v) / total;
-    svg.append('rect').attr('x', x0).attr('y', 12).attr('width', Math.max(0, wd - 2)).attr('height', 14).attr('rx', 3)
-      .style('fill', color).style('opacity', 1 - i * 0.18)
-      .on('pointermove', (ev: PointerEvent) => tip.show(ev, [[r.label, `${fmtN(r.v)} visits (${fmtPct(r.v / total)})`]]))
-      .on('pointerleave', () => tip.hide());
-    x0 += wd;
-  });
-}
-
 function hbars(el: HTMLElement, rows: { label: string; v: number }[], color: string, what: string) {
   if (!rows.length) return note(el, NO_DATA);
   el.replaceChildren();
@@ -202,19 +184,19 @@ function drawFunnel(el: HTMLElement, rows: { step: string; value: number | null 
   });
 }
 
-function etsyArea(el: HTMLElement, data: { date: string; visits: number }[]) {
+/** A per-day area chart with a hover readout; used for Etsy and the website. */
+function dailyArea(el: HTMLElement, data: { date: string; v: number }[], o: { color: string; id: string; what: string; aria: string }) {
   if (!data.length) return note(el, NO_DATA);
   el.replaceChildren();
-  const rows = data.map((r) => ({ date: parseDay(r.date)!, visits: r.visits })).filter((r) => r.date);
-  const color = COLORS.sun;
+  const rows = data.map((r) => ({ date: parseDay(r.date)!, v: r.v })).filter((r) => r.date);
+  const { color } = o;
   const w = el.clientWidth || 360;
   const h = 210;
   const m = { t: 12, r: 26, b: 24, l: 34 };
   const x = d3.scaleTime().domain(d3.extent(rows, (r) => r.date) as [Date, Date]).range([m.l, w - m.r]);
-  const y = d3.scaleLinear().domain([0, Math.max(1, d3.max(rows, (r) => r.visits) ?? 1)]).nice().range([h - m.b, m.t]);
-  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img')
-    .attr('aria-label', 'Etsy shop visits per day over the last 30 days');
-  const grad = svg.append('defs').append('linearGradient').attr('id', 'lm-etsy-grad').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+  const y = d3.scaleLinear().domain([0, Math.max(1, d3.max(rows, (r) => r.v) ?? 1)]).nice().range([h - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img').attr('aria-label', o.aria);
+  const grad = svg.append('defs').append('linearGradient').attr('id', o.id).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
   grad.append('stop').attr('offset', '0%').style('stop-color', color).style('stop-opacity', 0.4);
   grad.append('stop').attr('offset', '100%').style('stop-color', color).style('stop-opacity', 0);
   svg.append('g').attr('class', 'lm-axis').attr('transform', `translate(0,${h - m.b})`)
@@ -223,12 +205,12 @@ function etsyArea(el: HTMLElement, data: { date: string; visits: number }[]) {
   svg.append('g').attr('class', 'lm-grid').attr('transform', `translate(${m.l},0)`)
     .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('d')).tickSize(-(w - m.l - m.r)))
     .call((g) => g.select('.domain').remove());
-  svg.append('path').datum(rows).attr('fill', 'url(#lm-etsy-grad)')
-    .attr('d', d3.area<{ date: Date; visits: number }>().x((r) => x(r.date)).y0(h - m.b).y1((r) => y(r.visits)));
+  svg.append('path').datum(rows).attr('fill', `url(#${o.id})`)
+    .attr('d', d3.area<{ date: Date; v: number }>().x((r) => x(r.date)).y0(h - m.b).y1((r) => y(r.v)));
   svg.append('path').datum(rows).attr('fill', 'none').style('stroke', color).attr('stroke-width', 2)
-    .attr('d', d3.line<{ date: Date; visits: number }>().x((r) => x(r.date)).y((r) => y(r.visits)));
-  svg.selectAll('circle.p').data(rows.filter((r) => r.visits > 0)).join('circle').attr('class', 'p')
-    .attr('cx', (r) => x(r.date)).attr('cy', (r) => y(r.visits)).attr('r', 2.5).style('fill', color);
+    .attr('d', d3.line<{ date: Date; v: number }>().x((r) => x(r.date)).y((r) => y(r.v)));
+  svg.selectAll('circle.p').data(rows.filter((r) => r.v > 0)).join('circle').attr('class', 'p')
+    .attr('cx', (r) => x(r.date)).attr('cy', (r) => y(r.v)).attr('r', 2.5).style('fill', color);
   const tip = makeTip(el);
   const dot = svg.append('circle').attr('r', 5).style('fill', color).style('stroke', '#120d2b').attr('stroke-width', 2).style('display', 'none');
   svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', w - m.l - m.r).attr('height', h - m.t - m.b).attr('fill', 'transparent')
@@ -236,13 +218,22 @@ function etsyArea(el: HTMLElement, data: { date: string; visits: number }[]) {
       const [px] = d3.pointer(ev);
       const r = rows[d3.bisector((q: { date: Date }) => q.date).center(rows, x.invert(px))];
       if (!r) return;
-      dot.style('display', null).attr('cx', x(r.date)).attr('cy', y(r.visits));
-      tip.show(ev, [[d3.timeFormat('%a %b %-d')(r.date), null], ['Shop visits', fmtN(r.visits)]]);
+      dot.style('display', null).attr('cx', x(r.date)).attr('cy', y(r.v));
+      tip.show(ev, [[d3.timeFormat('%a %b %-d')(r.date), null], [o.what, fmtN(r.v)]]);
     })
     .on('pointerleave', () => {
       tip.hide();
       dot.style('display', 'none');
     });
+}
+
+/** "12 visits, up from 8 the week before (+50%)", or the plain count when there is nothing to compare. */
+function weekLine(now: number, before: number, what: string): string {
+  if (before === 0 && now === 0) return `No ${what} recorded, same as the week before`;
+  if (before === 0) return `${fmtN(now)} ${what}, up from none the week before`;
+  const pct = (now - before) / before;
+  const dir = now > before ? 'up from' : now < before ? 'down from' : 'same as';
+  return `${fmtN(now)} ${what}, ${dir} ${fmtN(before)} the week before${now === before ? '' : ` (${pct > 0 ? '+' : ''}${d3.format('.0%')(pct)})`}`;
 }
 
 function td(text: string, cls?: string) {
@@ -382,6 +373,8 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
     setText('kpi-pins', social ? fmtN(social.totals.pinterestOutbound) : '—');
     setText('kpi-site', nOr(metricOf(snaps.website?.totals, 'Visits')));
     setText('kpi-pageviews', nOr(metricOf(snaps.website?.totals, 'Page views')));
+    const siteWeek = weekCompare(snaps.website?.daily);
+    setText('kpi-site-week', siteWeek ? `Last 7 days ${fmtN(siteWeek.visits)} · week before ${fmtN(siteWeek.prevVisits)}` : '');
     setText('kpi-etsy', nOr(metricOf(snaps.etsy?.totals, 'Shop visits')));
     setText('kpi-favorites', nOr(metricOf(snaps.etsy?.totals, 'Favorites')));
     const rev = metricOf(snaps.etsy?.totals, 'Revenue (CA$)');
@@ -390,7 +383,7 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
 
     spark($('spark-impressions'), social ? social.byDay.map((r) => ({ date: r.date, v: r.total })) : [], COLORS.pink);
     spark($('spark-followers'), social ? social.followersByDay.map((r) => ({ date: r.date, v: r.followers })) : [], COLORS.sky);
-    miniBars($('spark-sources'), (snaps.website?.referrers ?? []).map((r) => ({ label: r.source, v: r.visits })), COLORS.mint);
+    spark($('spark-site'), (snaps.website?.daily ?? []).map((r) => ({ date: r.date, v: r.visits })), COLORS.mint);
     spark($('spark-etsy'), (snaps.etsy?.daily ?? []).map((r) => ({ date: r.date, v: r.visits })), COLORS.sun);
 
     drawFunnel($('chart-funnel'), funnel(social, snaps));
@@ -419,6 +412,17 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
 
     // ----- website, Etsy, downloads
     const w = snaps.website;
+    dailyArea($('chart-site-daily'), (w?.daily ?? []).map((r) => ({ date: r.date, v: r.visits })), {
+      color: COLORS.mint, id: 'lm-site-grad', what: 'Visits (estimate)', aria: 'Website visits per day over the last 30 days',
+    });
+    const wk = weekCompare(w?.daily);
+    const wkEl = $('site-week');
+    wkEl.classList.remove('lm-good', 'lm-bad');
+    if (wk) {
+      wkEl.textContent = `${fmtDay(wk.from)} to ${fmtDay(wk.to)}: ${weekLine(wk.visits, wk.prevVisits, 'visits')}; ${weekLine(wk.pageViews, wk.prevPageViews, 'page views')}.`;
+      if (wk.visits > wk.prevVisits) wkEl.classList.add('lm-good');
+      if (wk.visits < wk.prevVisits) wkEl.classList.add('lm-bad');
+    } else wkEl.textContent = w ? 'The day-by-day numbers arrive with the next live read.' : NO_DATA;
     hbars($('chart-refs'), (w?.referrers ?? []).map((r) => ({ label: r.source, v: r.visits })), COLORS.mint, 'Visits');
     hbars($('chart-pages'), (w?.pages ?? []).slice(0, 8).map((r) => ({ label: r.path, v: r.visits })), COLORS.mint, 'Visits');
     // Every book and series page, in shelf order, with its 30-day visits
@@ -454,7 +458,9 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
       });
     } else emptyRow(clickBody, 4);
     hbars($('chart-countries'), (w?.countries ?? []).map((r) => ({ label: r.country, v: r.visits })), COLORS.mint, 'Visits');
-    etsyArea($('chart-etsy'), snaps.etsy?.daily ?? []);
+    dailyArea($('chart-etsy'), (snaps.etsy?.daily ?? []).map((r) => ({ date: r.date, v: r.visits })), {
+      color: COLORS.sun, id: 'lm-etsy-grad', what: 'Shop visits', aria: 'Etsy shop visits per day over the last 30 days',
+    });
     hbars($('chart-listings'), (snaps.etsy?.listings ?? []).map((r) => ({ label: r.listing, v: r.views })), COLORS.sun, 'Views');
 
     const fb = $('table-freebies');
