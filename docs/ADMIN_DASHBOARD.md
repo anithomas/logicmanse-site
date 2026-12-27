@@ -62,11 +62,11 @@ the last loaded file. A part the Worker can't give keeps showing the file.
 | Part | Live from | What stays from the file |
 |---|---|---|
 | Website | Cloudflare Web Analytics, last 30 days | nothing |
-| Free downloads | Cloudflare request analytics, last 14 days (`FREEBIE_DAYS`) | nothing |
-| Etsy | Etsy API: orders and revenue, last 30 days, cancelled and fully refunded left out | shop visits, favourites, daily visits, listing views (Etsy has no API for them) |
+| Free downloads | Cloudflare request analytics, last 14 days (`FREEBIE_DAYS`); only full answers (status 200) count, not partial 206 or cached 304 requests | nothing |
+| Etsy | Etsy API: orders, items, revenue (items after discounts and refunds, no tax or shipping, before Etsy fees), orders per day and per listing, last 30 days; cancelled and fully refunded left out | shop visits, favourites, daily visits, listing views (Etsy has no API for them) |
 | Social | YouTube, Facebook, Instagram and TikTok from their own APIs; Pinterest once its access is approved. YouTube views per day come from the channel total kept each day (KV `social:youtube-views`) | networks not connected, and days before the live counts began |
 | Buy-button clicks | Cloudflare request analytics, last 30 days: the site posts to `/c/<store>/<book>/` when a Buy button is pressed (BaseLayout), the Worker counts those POSTs (`buyClicks`), ignoring crawlers and paths that don't match | nothing (shown in the Website source) |
-| KDP royalties | not live: Amazon has no API | not on the page |
+| KDP royalties | not live: Amazon has no API; typed in with "Add my numbers" | shown only once typed in |
 
 **Who can call it.** Every call carries the studio admin's Firebase sign-in.
 The Worker checks the token's signature against Google's keys, the project,
@@ -120,6 +120,14 @@ Publish the updated `firebase/firestore.rules` (Firebase Console, project
 *Publish*; or `cd firebase && npm run deploy:rules`). Until then the
 Dashboard tab says it could not read the numbers, and nothing is exposed,
 because the old rules close every unknown collection.
+
+## History, typed-in numbers, and the per-book view
+
+- **History.** Every live read saves its days in KV (`history:website`, `history:etsy`, `history:freebies`; 800 days kept), and the daily cron (11:30 UTC) reads every source once, so the record grows by itself. Website visits and page views and Etsy orders and revenue are kept per day; Buy clicks and downloads, which only exist as rolling totals, are kept once a day. `GET /api/dashboard/history`. The Trends charts and the 30-day and 7-day comparisons read it; a comparison only shows once both periods are covered.
+- **Add my numbers.** Amazon has no API, so KDP royalties and units (per book, per month), ad spend and the ad report's sales, other costs (Etsy fees, printing), email list size (from Hostinger Reach), review counts and ratings, and targets are typed in through the dialog. They are checked by `src/lib/dashboard/manual.ts` in the page and again in the Worker, and stored in KV (`manual:v1`) through `GET/POST /api/dashboard/manual`, so they do not depend on the Firestore rules. POST only from the studio's own origin and only for the admin.
+- **Each book** joins page visits, Buy clicks, Etsy orders (by Etsy listing number), the newest KDP month and the latest reviews. **Money in and out** works out, per month and per currency, Etsy revenue + KDP royalties - ad spend - other costs. Currencies are never added together.
+- **Download tables (CSV)** exports the per-book table, the day-by-day record and the typed-in numbers.
+- **Alerts** under the buttons: stale Etsy visits, no orders in 14 days, Pinterest not connected, KDP or email numbers missing or old.
 
 ## Rules that keep the numbers honest
 

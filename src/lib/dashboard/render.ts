@@ -4,17 +4,28 @@
 import * as d3 from 'd3';
 import {
   NETWORKS,
+  changeText,
+  compareHistory,
+  etsyByMonth,
   funnel,
   metricOf,
+  money,
   periodOf,
+  previousPeriod,
   safeLink,
+  scorecard,
   socialView,
+  visitsByPath,
   weekCompare,
+  type Compare,
+  type HistoryRow,
   type Meta,
   type Network,
   type Snapshots,
   type SocialView,
+  type Tracked,
 } from './data';
+import { latest, moneyByMonth, parseManual, EMPTY_MANUAL, type Manual } from './manual';
 
 const COLORS = { pink: '#ff4d8d', sky: '#38bdf8', mint: '#12d6b0', sun: '#ffb020', violet: '#7c5cff' };
 const SERIES = [COLORS.pink, COLORS.sky, COLORS.mint, COLORS.sun, COLORS.violet];
@@ -160,7 +171,7 @@ function drawFunnel(el: HTMLElement, rows: { step: string; value: number | null 
   const vw = d3.max(rows, (r) => measure(nOr(r.value), 'lm-val')) || 40;
   tmp.remove();
   const left = lw + 14;
-  const x = d3.scaleSqrt().domain([0, d3.max(rows, (r) => r.value || 0) || 1]).range([0, Math.max(40, w - left - vw - 14)]);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.value || 0) || 1]).range([0, Math.max(40, w - left - vw - 14)]);
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img')
     .attr('aria-label', `Funnel: ${rows.map((r) => `${r.step} ${r.value == null ? 'unknown' : fmtN(r.value)}`).join(', ')}`);
   const tip = makeTip(el);
@@ -243,7 +254,6 @@ function td(text: string, cls?: string) {
   return c;
 }
 
-type Tracked = { key?: string; label: string; kind: string; path: string };
 function readTracked(): Tracked[] {
   try {
     const v = JSON.parse(document.getElementById('tracked-pages')?.textContent ?? '[]');
@@ -265,16 +275,31 @@ function emptyRow(body: HTMLElement, cols: number) {
 
 /** Where a part's numbers came from: live from its source, or a loaded file. */
 export type SourceNote = { live: boolean; at?: Date };
-type State = { snaps: Snapshots; notes: Partial<Record<keyof Snapshots, SourceNote>>; days: number; focus: Network | null };
+type State = {
+  snaps: Snapshots;
+  notes: Partial<Record<keyof Snapshots, SourceNote>>;
+  days: number;
+  focus: Network | null;
+  history: HistoryRow[];
+  manual: Manual;
+};
 
-export type Dashboard = { update(snaps: Snapshots, notes: State['notes']): void };
+export type Extra = { history?: HistoryRow[]; manual?: Manual };
+export type Dashboard = { update(snaps: Snapshots, notes: State['notes'], extra?: Extra): void };
 
-type Handlers = { onLoadFiles(files: File[]): void; onRefresh(): Promise<void>; onConnect(network: string): void };
+type Handlers = {
+  onLoadFiles(files: File[]): void;
+  onRefresh(): Promise<void>;
+  onConnect(network: string): void;
+  /** Saves the whole set of typed-in numbers and gives back the checked copy. */
+  onSaveManual(next: Manual): Promise<Manual>;
+};
 
 /** Wires the dashboard's controls and draws it. Call once; then update(). */
-export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers): Dashboard {
-  const state: State = { snaps: {}, notes: {}, days: 28, focus: null };
+export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual }: Handlers): Dashboard {
+  const state: State = { snaps: {}, notes: {}, days: 28, focus: null, history: [], manual: EMPTY_MANUAL };
   const root = $('dash-view');
+  let lastCsv: () => string = () => '';
 
   root.querySelectorAll<HTMLButtonElement>('.lm-seg button[data-days]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -305,6 +330,111 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
     }
   });
 
+  $('dash-csv').addEventListener('click', () => {
+    const blob = new Blob(['\ufeff', lastCsv()], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `logicmanse-dashboard-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+
+  // ---- "Add my numbers": the numbers only the publisher has
+  const dialog = $('manual-dialog') as HTMLDialogElement;
+  const form = $('manual-form') as HTMLFormElement;
+  const typeSel = $('manual-type') as HTMLSelectElement;
+  const errors = $('manual-errors');
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  const showType = () => {
+    form.querySelectorAll<HTMLElement>('[data-for]').forEach((l) => (l.hidden = !(l.dataset.for ?? '').split(' ').includes(typeSel.value)));
+    errors.textContent = '';
+  };
+  typeSel.addEventListener('change', showType);
+  const saveManual = async (next: Manual): Promise<boolean> => {
+    try {
+      state.manual = await onSaveManual(next);
+      errors.textContent = '';
+      draw();
+      renderSaved();
+      return true;
+    } catch (err) {
+      errors.textContent = (err as Error).message || 'Could not save.';
+      return false;
+    }
+  };
+  function renderSaved() {
+    const list = $('manual-list');
+    list.replaceChildren();
+    const m = state.manual;
+    type Kind = 'kdp' | 'ads' | 'costs' | 'email' | 'reviews';
+    const rows: { text: string; kind: Kind; index: number }[] = [
+      ...m.kdp.map((r, index) => ({ kind: 'kdp' as Kind, index, text: `KDP ${r.month} · ${r.book} · ${r.units} units · ${money(r.royalties, r.currency)}` })),
+      ...m.ads.map((r, index) => ({ kind: 'ads' as Kind, index, text: `Ads ${r.month} · ${r.channel} · spent ${money(r.spend, r.currency)} · sold ${money(r.sales, r.currency)} · ${r.orders} orders` })),
+      ...m.costs.map((r, index) => ({ kind: 'costs' as Kind, index, text: `Cost ${r.month} · ${r.category} · ${money(r.amount, r.currency)}` })),
+      ...m.email.map((r, index) => ({ kind: 'email' as Kind, index, text: `Email list ${r.date} · ${r.subscribers} people` })),
+      ...m.reviews.map((r, index) => ({ kind: 'reviews' as Kind, index, text: `Reviews ${r.date} · ${r.book} · ${r.channel} · ${r.count} at ${r.rating.toFixed(1)}` })),
+    ];
+    if (!rows.length) {
+      const li = document.createElement('li');
+      li.className = 'lm-muted';
+      li.textContent = 'Nothing saved yet.';
+      list.append(li);
+    }
+    for (const row of rows) {
+      const li = document.createElement('li');
+      const span = document.createElement('span');
+      span.textContent = row.text;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'danger-btn';
+      b.textContent = 'Remove';
+      b.addEventListener('click', () => {
+        const copy = structuredClone(state.manual);
+        copy[row.kind].splice(row.index, 1);
+        void saveManual(copy);
+      });
+      li.append(span, b);
+      list.append(li);
+    }
+  }
+  $('dash-manual').addEventListener('click', () => {
+    const sel = field('book') as unknown as HTMLSelectElement;
+    sel.replaceChildren(...readTracked().map((t) => Object.assign(document.createElement('option'), { value: t.key ?? t.label, textContent: t.label })));
+    const t = state.manual.targets;
+    field('tVisits').value = t.visits ? String(t.visits) : '';
+    field('tOrders').value = t.orders ? String(t.orders) : '';
+    field('tRevenue').value = t.revenue ? String(t.revenue) : '';
+    field('tSubscribers').value = t.subscribers ? String(t.subscribers) : '';
+    showType();
+    renderSaved();
+    dialog.showModal();
+  });
+  $('manual-close').addEventListener('click', () => dialog.close());
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const next = structuredClone(state.manual);
+    const v = (n: string) => field(n).value.trim();
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+    try {
+      switch (typeSel.value) {
+        case 'kdp': next.kdp.push({ month: v('month'), book: v('book'), units: v('units') as never, royalties: v('royalties') as never, currency: v('currency') as never }); break;
+        case 'ads': next.ads.push({ month: v('month'), channel: v('adChannel'), spend: v('spend') as never, sales: v('adSales') as never, orders: v('adOrders') as never, currency: v('currency') as never }); break;
+        case 'costs': next.costs.push({ month: v('month'), category: v('category'), amount: v('amount') as never, currency: v('currency') as never }); break;
+        case 'email': next.email.push({ date: v('date') || today, subscribers: v('subscribers') as never }); break;
+        case 'reviews': next.reviews.push({ date: v('date') || today, book: v('book'), channel: v('reviewChannel'), count: v('count') as never, rating: v('rating') as never }); break;
+        case 'targets': next.targets = { visits: (v('tVisits') || 0) as never, orders: (v('tOrders') || 0) as never, revenue: (v('tRevenue') || 0) as never, subscribers: (v('tSubscribers') || 0) as never }; break;
+      }
+      const clean = parseManual(next);
+      if (await saveManual(clean)) {
+        for (const n of ['units', 'royalties', 'spend', 'adSales', 'adOrders', 'amount', 'subscribers', 'count', 'rating']) field(n).value = '';
+      }
+    } catch (err) {
+      errors.textContent = (err as Error).message;
+    }
+  });
+
   const setFocus = (n: Network) => {
     state.focus = state.focus === n ? null : n;
     draw();
@@ -321,6 +451,12 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
     if (root.hidden) return;
     const { snaps } = state;
     const social: SocialView | null = snaps.social ? socialView(snaps.social, periodOf(snaps.social, state.days)) : null;
+
+    // ----- the day-by-day record: kept history, with this load's own days laid over it
+    const days = mergeDays(state.history, snaps);
+    const manual = state.manual;
+    const tracked = readTracked();
+    const prevSocial: SocialView | null = social && snaps.social && hasDataBefore(snaps.social, previousPeriod(social.period).from) ? socialView(snaps.social, previousPeriod(social.period)) : null;
 
     // ----- lede and headline numbers
     const lede = $('dash-lede');
@@ -353,40 +489,75 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
     // Etsy gives shop visits no live source, so say how old they are.
     const etsyDay = (snaps.etsy?.daily ?? []).reduce((d, r) => (r.date > d ? r.date : d), '');
     const etsyDate = etsyDay ? parseDay(etsyDay) : null;
-    if (etsyDate) {
-      const old = Math.floor((Date.now() - etsyDate.getTime()) / 86_400_000);
-      fresh.push(`${old > 8 ? '⚠ ' : ''}Etsy shop visits: read ${d3.timeFormat('%b %-d')(etsyDate)}${old > 8 ? `, ${old} days ago` : ''}`);
-    }
+    const etsyOld = etsyDate ? Math.floor((Date.now() - etsyDate.getTime()) / 86_400_000) : 0;
+    if (etsyDate) fresh.push(`${etsyOld > 8 ? '⚠ ' : ''}Etsy shop visits: read ${d3.timeFormat('%b %-d')(etsyDate)}${etsyOld > 8 ? `, ${etsyOld} days ago` : ''}`);
     setText('dash-fresh', fresh.join(' · '));
+    drawAlerts($('dash-alerts'), alertsFor(snaps, social, etsyOld, manual, days));
+
+    const vs = (id: string, now: number | null, before: number | null, label: string) => {
+      setText(id, now == null || before == null ? '' : `${label}: ${changeText(now, before) || 'none either time'} (was ${fmtN(before)})`);
+    };
+    const goal = (id: string, value: number | null, target: number, what: string, cash = false) => {
+      setText(id, target > 0 && value != null ? `Goal: ${cash ? 'CA$' : ''}${fmtN(target)} ${what} · ${Math.round((value / target) * 100)}% there` : '');
+    };
 
     setText('kpi-impressions', social ? fmtN(social.totals.impressions) : '—');
     setText('kpi-interactions', social ? fmtN(social.totals.interactions) : '—');
+    vs('kpi-impressions-vs', social?.totals.impressions ?? null, prevSocial ? prevSocial.totals.impressions : null, `Against the ${social?.period.days ?? ''} days before`);
     setText('kpi-followers', social ? fmtN(social.totals.followers) : '—');
     const ch = $('kpi-follower-change');
     ch.classList.remove('lm-good', 'lm-bad');
-    if (social) {
-      const c = social.totals.followerChange;
-      ch.textContent = `${c > 0 ? '+' : ''}${fmtN(c)}`;
-      if (c > 0) ch.classList.add('lm-good');
-      if (c < 0) ch.classList.add('lm-bad');
+    const fc = social?.totals.followerChange ?? null;
+    if (fc != null) {
+      ch.textContent = `${fc > 0 ? '+' : ''}${fmtN(fc)}`;
+      if (fc > 0) ch.classList.add('lm-good');
+      if (fc < 0) ch.classList.add('lm-bad');
     } else ch.textContent = '—';
-    setText('kpi-pins', social ? fmtN(social.totals.pinterestOutbound) : '—');
-    setText('kpi-site', nOr(metricOf(snaps.website?.totals, 'Visits')));
+    const pins = social?.totals.pinterestOutbound ?? null;
+    setText('kpi-pins', pins == null ? '—' : fmtN(pins));
+    setText('kpi-pins-note', pins == null ? 'Pinterest is not connected yet, so there is nothing to count' : 'Pin clicks to your site or shop, in the period');
+    const visits = metricOf(snaps.website?.totals, 'Visits');
+    setText('kpi-site', nOr(visits));
     setText('kpi-pageviews', nOr(metricOf(snaps.website?.totals, 'Page views')));
     const siteWeek = weekCompare(snaps.website?.daily);
     setText('kpi-site-week', siteWeek ? `Last 7 days ${fmtN(siteWeek.visits)} · week before ${fmtN(siteWeek.prevVisits)}` : '');
+    const v30 = compareHistory(days, 'visits', 30);
+    vs('kpi-site-vs', v30?.now ?? null, v30?.before ?? null, 'Last 30 days against the 30 before');
+    goal('kpi-site-goal', visits, manual.targets.visits, 'visits');
     setText('kpi-etsy', nOr(metricOf(snaps.etsy?.totals, 'Shop visits')));
     setText('kpi-favorites', nOr(metricOf(snaps.etsy?.totals, 'Favorites')));
+    setText('kpi-etsy-age', etsyDate ? `${etsyOld > 8 ? '⚠ ' : ''}From the file read ${d3.timeFormat('%b %-d')(etsyDate)}${etsyOld > 8 ? ` (${etsyOld} days old)` : ''}` : '');
     const rev = metricOf(snaps.etsy?.totals, 'Revenue (CA$)');
     setText('kpi-revenue', rev == null ? '—' : fmtMoney(rev));
-    setText('kpi-orders', nOr(metricOf(snaps.etsy?.totals, 'Orders')));
+    const orders = metricOf(snaps.etsy?.totals, 'Orders');
+    setText('kpi-orders', nOr(orders));
+    setText('kpi-items', nOr(metricOf(snaps.etsy?.totals, 'Items sold')));
+    const r7 = compareHistory(days, 'revenue', 7);
+    const o7 = compareHistory(days, 'orders', 7);
+    vs('kpi-revenue-vs', r7?.now ?? null, r7?.before ?? null, 'Last 7 days against the 7 before (CA$)');
+    vs('kpi-orders-vs', o7?.now ?? null, o7?.before ?? null, 'Last 7 days against the 7 before');
+    goal('kpi-revenue-goal', rev, manual.targets.revenue, 'revenue', true);
+    goal('kpi-orders-goal', orders, manual.targets.orders, 'orders');
+    const clickTotal = snaps.website ? snaps.website.clicks.reduce((a, c) => a + c.clicks, 0) : null;
+    setText('kpi-clicks', nOr(clickTotal));
+    const byPath = visitsByPath(snaps.website);
+    const bookVisits = tracked.reduce((a, t) => a + (byPath.get(t.path.length > 1 ? t.path.replace(/\/+$/, '') : t.path) ?? 0), 0);
+    setText('kpi-click-rate', clickTotal != null && bookVisits ? fmtPct(clickTotal / bookVisits) : '—');
+    const em = latest(manual.email);
+    setText('kpi-email', em ? fmtN(em.subscribers) : '—');
+    setText('kpi-email-note', em ? `As typed in on ${fmtDay(em.date)}` : 'Type the size in from Hostinger Reach ("Add my numbers")');
+    goal('kpi-email-goal', em?.subscribers ?? null, manual.targets.subscribers, 'subscribers');
 
     spark($('spark-impressions'), social ? social.byDay.map((r) => ({ date: r.date, v: r.total })) : [], COLORS.pink);
     spark($('spark-followers'), social ? social.followersByDay.map((r) => ({ date: r.date, v: r.followers })) : [], COLORS.sky);
     spark($('spark-site'), (snaps.website?.daily ?? []).map((r) => ({ date: r.date, v: r.visits })), COLORS.mint);
     spark($('spark-etsy'), (snaps.etsy?.daily ?? []).map((r) => ({ date: r.date, v: r.visits })), COLORS.sun);
 
-    drawFunnel($('chart-funnel'), funnel(social, snaps));
+    drawFunnel($('chart-funnel'), funnel(tracked, snaps));
+    scoreTable($('table-score'), $('score-kdp-head'), scorecard(tracked, snaps, manual), manual);
+    moneyTables($('table-money'), $('table-ads'), $('money-note'), days, manual);
+    trends($('chart-trend-visits'), $('chart-trend-revenue'), $('trend-note'), days);
+    lastCsv = () => csvOf(scorecard(tracked, snaps, manual), days, manual);
 
     // ----- social
     const filter = $('net-filter');
@@ -427,7 +598,6 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
     hbars($('chart-pages'), (w?.pages ?? []).slice(0, 8).map((r) => ({ label: r.path, v: r.visits })), COLORS.mint, 'Visits');
     // Every book and series page, in shelf order, with its 30-day visits
     // (0 when Cloudflare lists none, so a page nobody found still shows).
-    const tracked = readTracked();
     const bookBody = $('table-bookpages');
     bookBody.replaceChildren();
     if (tracked.length) {
@@ -495,12 +665,159 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect }: Handlers):
   }
 
   return {
-    update(snaps, notes) {
+    update(snaps, notes, extra) {
       state.snaps = snaps;
       state.notes = notes;
+      if (extra?.history) state.history = extra.history;
+      if (extra?.manual) state.manual = extra.manual;
       draw();
     },
   };
+}
+
+// ---------------------------------------------------------------- new sections
+
+/** The saved day-by-day record, with the days of this load laid over it. */
+function mergeDays(history: HistoryRow[], snaps: Snapshots): HistoryRow[] {
+  const byDate = new Map<string, HistoryRow>(history.map((r) => [r.date, { ...r }]));
+  const at = (date: string) => {
+    let r = byDate.get(date);
+    if (!r) byDate.set(date, (r = { date }));
+    return r;
+  };
+  for (const r of snaps.website?.daily ?? []) Object.assign(at(r.date), { visits: r.visits, pageViews: r.pageViews });
+  for (const r of snaps.etsy?.ordersDaily ?? []) Object.assign(at(r.date), { orders: r.orders, revenue: r.revenue });
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Whether the social numbers reach back to `from`, so a comparison is not made against missing days. */
+function hasDataBefore(s: NonNullable<Snapshots['social']>, from: string): boolean {
+  const dates = [...s.daily.map((r) => r.date), ...s.posts.map((r) => r.date), ...s.youtube.map((r) => r.date)];
+  return dates.length > 0 && dates.reduce((a, b) => (a < b ? a : b)) <= from;
+}
+
+function alertsFor(snaps: Snapshots, social: SocialView | null, etsyOld: number, manual: Manual, days: HistoryRow[]): string[] {
+  const out: string[] = [];
+  if (snaps.etsy && etsyOld > 8) out.push(`Etsy shop visits, favourites and listing views are ${etsyOld} days old (Etsy gives no live source). Load the new weekly file.`);
+  if (snaps.etsy?.ordersDaily.length) {
+    const last14 = days.filter((r) => r.orders != null).slice(-14);
+    if (last14.length >= 14 && last14.every((r) => !r.orders)) out.push('No Etsy orders in the last 14 days.');
+  }
+  if (social && social.totals.pinterestOutbound == null) out.push('Pinterest is not connected, so its clicks and followers are not counted anywhere on this page.');
+  const month = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }).slice(0, 7);
+  const prev = (() => {
+    const d = new Date(`${month}-15T12:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - 1);
+    return d.toISOString().slice(0, 7);
+  })();
+  const kdp = manual.kdp.reduce((m, r) => (r.month > m ? r.month : m), '');
+  if (!kdp) out.push('No Amazon KDP numbers have been typed in yet ("Add my numbers"), so Amazon sales are missing.');
+  else if (kdp < prev) out.push(`KDP numbers stop at ${kdp}; add the latest month.`);
+  const em = latest(manual.email);
+  if (!em) out.push('The email list size has not been typed in yet.');
+  else if (Date.now() - new Date(`${em.date}T12:00:00Z`).getTime() > 35 * 86_400_000) out.push(`The email list size was last typed in on ${em.date}.`);
+  return out;
+}
+
+function drawAlerts(ul: HTMLElement, items: string[]) {
+  ul.replaceChildren(...items.map((t) => Object.assign(document.createElement('li'), { textContent: `⚠ ${t}` })));
+  ul.hidden = !items.length;
+}
+
+function scoreTable(body: HTMLElement, kdpHead: HTMLElement, rows: ReturnType<typeof scorecard>, manual: Manual) {
+  body.replaceChildren();
+  const month = manual.kdp.reduce((m, r) => (r.month > m ? r.month : m), '');
+  kdpHead.textContent = month ? `KDP units (${month})` : 'KDP units';
+  if (!rows.length) return emptyRow(body, 10);
+  const dash = (v: number | null, f: (n: number) => string = fmtN) => (v == null ? '—' : f(v));
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    tr.append(
+      td(r.label), td(dash(r.visits), 'n'), td(dash(r.etsyClicks), 'n'), td(dash(r.amazonClicks), 'n'), td(dash(r.clickRate, fmtPct), 'n'),
+      td(dash(r.orders), 'n'), td(dash(r.revenue, (n) => `CA$${fmtMoney(n)}`), 'n'), td(dash(r.kdpUnits), 'n'), td(r.kdpRoyalties || '—'), td(r.reviews || '—'),
+    );
+    body.append(tr);
+  }
+}
+
+function moneyTables(moneyBody: HTMLElement, adsBody: HTMLElement, noteEl: HTMLElement, days: HistoryRow[], manual: Manual) {
+  moneyBody.replaceChildren();
+  const { months, firstDay } = etsyByMonth(days);
+  const rows = moneyByMonth(manual, months);
+  if (!rows.length) emptyRow(moneyBody, 7);
+  for (const r of rows) {
+    const partial = firstDay && r.month === firstDay.slice(0, 7) && firstDay.slice(8) !== '01';
+    const tr = document.createElement('tr');
+    tr.append(
+      td(partial ? `${r.month} (Etsy from ${fmtDay(firstDay!)})` : r.month), td(r.currency),
+      td(r.etsy ? money(r.etsy, r.currency) : '—', 'n'), td(r.kdp ? money(r.kdp, r.currency) : '—', 'n'),
+      td(r.ads ? money(r.ads, r.currency) : '—', 'n'), td(r.costs ? money(r.costs, r.currency) : '—', 'n'), td(money(r.net, r.currency), 'n'),
+    );
+    moneyBody.append(tr);
+  }
+  noteEl.textContent = `Worked out only from what is on this page: Etsy revenue (saved day by day${firstDay ? ` since ${fmtDay(firstDay)}` : ''}), and the KDP royalties, ad spend and costs you typed in. Currencies are never added together. "Left over" does not include print costs or Etsy fees unless you typed them in. It is not a tax or accounting statement.`;
+  adsBody.replaceChildren();
+  if (!manual.ads.length) emptyRow(adsBody, 6);
+  for (const a of manual.ads.slice().sort((x, y) => y.month.localeCompare(x.month))) {
+    const tr = document.createElement('tr');
+    tr.append(td(a.month), td(a.channel), td(money(a.spend, a.currency), 'n'), td(money(a.sales, a.currency), 'n'), td(fmtN(a.orders), 'n'), td(a.sales ? fmtPct(a.spend / a.sales) : '—', 'n'));
+    adsBody.append(tr);
+  }
+}
+
+/** Weeks (Monday to Sunday) for which every one of the 7 days is saved. */
+function weekly(days: HistoryRow[], key: 'visits' | 'revenue'): { date: string; v: number }[] {
+  const weeks = new Map<string, { sum: number; n: number }>();
+  for (const r of days) {
+    const val = r[key];
+    if (val == null) continue;
+    const d = new Date(`${r.date}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    const wk = d.toISOString().slice(0, 10);
+    const w = weeks.get(wk) ?? { sum: 0, n: 0 };
+    w.sum += val;
+    w.n += 1;
+    weeks.set(wk, w);
+  }
+  return [...weeks].filter(([, w]) => w.n === 7).map(([date, w]) => ({ date, v: Math.round(w.sum) })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function trends(visitsEl: HTMLElement, revenueEl: HTMLElement, noteEl: HTMLElement, days: HistoryRow[]) {
+  const first = days[0]?.date;
+  noteEl.textContent = first
+    ? `Saved day by day since ${fmtDay(first)} (${days.length} days). Only whole weeks (Monday to Sunday) are drawn. The record grows by itself every day, so these charts get longer over time.`
+    : 'No days saved yet. The record starts the first time live numbers load.';
+  const draw = (el: HTMLElement, key: 'visits' | 'revenue', o: { color: string; id: string; what: string; aria: string }) => {
+    const rows = weekly(days, key);
+    if (rows.length < 2) return note(el, 'Needs two whole saved weeks. It fills in by itself.');
+    dailyArea(el, rows, o);
+  };
+  draw(visitsEl, 'visits', { color: COLORS.mint, id: 'lm-trend-visits', what: 'Visits that week (estimate)', aria: 'Website visits per week' });
+  draw(revenueEl, 'revenue', { color: COLORS.violet, id: 'lm-trend-revenue', what: 'CA$ that week', aria: 'Etsy revenue per week' });
+}
+
+/** Cells that a spreadsheet could read as a formula get a quote in front. */
+const csvCell = (v: unknown) => {
+  let t = v == null ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+
+function csvOf(rows: ReturnType<typeof scorecard>, days: HistoryRow[], manual: Manual): string {
+  const line = (...c: unknown[]) => c.map(csvCell).join(',');
+  const out: string[] = [line('EACH BOOK (last 30 days)'), line('Book', 'Type', 'Visits', 'Etsy clicks', 'Amazon clicks', 'Clicks per visit', 'Etsy orders', 'Etsy items', 'Etsy revenue CAD', 'KDP units (newest month)', 'KDP royalties', 'Reviews')];
+  for (const r of rows) out.push(line(r.label, r.kind, r.visits, r.etsyClicks, r.amazonClicks, r.clickRate == null ? '' : r.clickRate.toFixed(4), r.orders, r.items, r.revenue, r.kdpUnits, r.kdpRoyalties, r.reviews));
+  out.push('', line('DAY BY DAY'), line('Date', 'Visits (estimate)', 'Page views', 'Etsy orders', 'Etsy revenue CAD', 'Buy clicks, last 30 days as of this day', 'Downloads, last 14 days as of this day'));
+  for (const r of days) out.push(line(r.date, r.visits, r.pageViews, r.orders, r.revenue, r.clicks30, r.downloads14));
+  out.push('', line('KDP'), line('Month', 'Book', 'Units', 'Royalties', 'Currency'));
+  for (const r of manual.kdp) out.push(line(r.month, r.book, r.units, r.royalties, r.currency));
+  out.push('', line('ADS'), line('Month', 'Channel', 'Spend', 'Sales', 'Orders', 'Currency'));
+  for (const r of manual.ads) out.push(line(r.month, r.channel, r.spend, r.sales, r.orders, r.currency));
+  out.push('', line('OTHER COSTS'), line('Month', 'Category', 'Amount', 'Currency'));
+  for (const r of manual.costs) out.push(line(r.month, r.category, r.amount, r.currency));
+  out.push('', line('EMAIL LIST'), line('Date', 'People'));
+  for (const r of manual.email) out.push(line(r.date, r.subscribers));
+  return `${out.join('\r\n')}\r\n`;
 }
 
 // ---------------------------------------------------------------- social charts

@@ -184,6 +184,9 @@ export async function website(env: CfEnv) {
 
 type HttpRow = { count: number; dimensions: { clientRequestHTTPHost: string; clientRequestPath: string; edgeResponseStatus: number; userAgent: string } };
 
+// Only real files count, and only full answers (status 200). A 206 is one
+// slice of a file and a 304 only checks a cached copy, and one person opening
+// a PDF can cause several of either, so they would inflate the count.
 // Only real files count. The error pages Cloudflare serves on the downloads
 // address load their own style sheet and pictures, which are not downloads.
 const FILE_TYPES = ['pdf', 'xlsx', 'zip', 'epub'];
@@ -195,7 +198,7 @@ query Freebies($zone: string!, $since: Time!, $until: Time!, $hosts: [string!], 
     zones(filter: { zoneTag: $zone }) {
       files: httpRequestsAdaptiveGroups(
         limit: 5000
-        filter: { datetime_geq: $since, datetime_lt: $until, clientRequestHTTPHost_in: $hosts, edgeResponseStatus_in: [200, 206, 304], OR: [${FILE_TYPES.map((t) => `{ clientRequestPath_like: "%.${t}" }`).join(', ')}] }
+        filter: { datetime_geq: $since, datetime_lt: $until, clientRequestHTTPHost_in: $hosts, edgeResponseStatus_in: [200], OR: [${FILE_TYPES.map((t) => `{ clientRequestPath_like: "%.${t}" }`).join(', ')}] }
       ) {
         count
         dimensions { clientRequestHTTPHost clientRequestPath edgeResponseStatus userAgent }

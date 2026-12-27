@@ -44,17 +44,50 @@ async function accessToken(env: EtsyEnv): Promise<string> {
   return t.access_token;
 }
 
-type Receipt = { status?: string; grandtotal?: { amount: number; divisor: number; currency_code: string } };
+type Money = { amount: number; divisor: number; currency_code: string };
+type Receipt = {
+  status?: string;
+  created_timestamp?: number;
+  create_timestamp?: number;
+  subtotal?: Money;
+  total_price?: Money;
+  discount_amt?: Money;
+  grandtotal?: Money;
+  total_shipping_cost?: Money;
+  total_tax_cost?: Money;
+  total_vat_cost?: Money;
+  refunds?: { amount?: Money }[];
+  transactions?: { listing_id?: number; title?: string; quantity?: number; price?: Money }[];
+};
 const NOT_A_SALE = new Set(['canceled', 'cancelled', 'fully refunded']);
 
-export async function etsy(env: EtsyEnv) {
+const value = (m?: Money) => (m && Number.isFinite(m.amount) ? m.amount / (m.divisor || 1) : 0);
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** What the order earned for the shop before Etsy's own fees: the items after
+    discounts, with no tax or shipping (the buyer's grand total includes both),
+    less any refund. Null when the order is not in Canadian dollars. */
+export function orderRevenue(r: Receipt): { revenue: number; refunded: number } | null {
+  const cur = (r.subtotal ?? r.total_price ?? r.grandtotal)?.currency_code;
+  if (cur !== 'CAD') return null;
+  let items: number;
+  if (r.subtotal) items = value(r.subtotal);
+  else if (r.total_price) items = value(r.total_price) - value(r.discount_amt);
+  else items = value(r.grandtotal) - value(r.total_shipping_cost) - value(r.total_tax_cost) - value(r.total_vat_cost);
+  const refunded = (r.refunds ?? []).reduce((s, x) => s + (x.amount?.currency_code === 'CAD' ? value(x.amount) : 0), 0);
+  return { revenue: Math.max(0, round2(items - refunded)), refunded: round2(refunded) };
+}
+
+const torontoDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+
+export async function etsy(env: EtsyEnv, now = new Date()) {
   const shopId = env.ETSY_SHOP_ID || (await env.DASH_KV.get('etsy:shop_id')) || '';
   if (!env.ETSY_API_KEY || !env.ETSY_SHARED_SECRET || !shopId || !(env.ETSY_REFRESH_TOKEN || (await env.DASH_KV.get(KV_REFRESH)))) {
     throw new Error('Etsy is not set up yet: save the Etsy app keys, then press Connect Etsy in the studio.');
   }
   const token = await accessToken(env);
   const headers = { 'x-api-key': `${env.ETSY_API_KEY}:${env.ETSY_SHARED_SECRET}`, Authorization: `Bearer ${token}` };
-  const to = new Date();
+  const to = now;
   const minCreated = Math.floor(to.getTime() / 1000) - 30 * 86_400;
 
   const receipts: Receipt[] = [];
@@ -73,22 +106,63 @@ export async function etsy(env: EtsyEnv) {
   }
 
   const sales = receipts.filter((r) => !NOT_A_SALE.has((r.status ?? '').toLowerCase()));
-  const cad = sales.filter((r) => r.grandtotal && r.grandtotal.currency_code === 'CAD');
-  const revenue = cad.reduce((s, r) => s + r.grandtotal!.amount / (r.grandtotal!.divisor || 1), 0);
-  const other = sales.length - cad.length;
+  let revenue = 0;
+  let refunds = 0;
+  let cadOrders = 0;
+  let items = 0;
+  const perDay = new Map<string, { orders: number; revenue: number }>();
+  const perListing = new Map<string, { listingId: number | null; listing: string; orders: number; items: number; revenue: number }>();
+  for (const r of sales) {
+    const made = orderRevenue(r);
+    const when = r.created_timestamp ?? r.create_timestamp;
+    const day = when ? torontoDay(new Date(when * 1000)) : '';
+    if (day) {
+      const d = perDay.get(day) ?? { orders: 0, revenue: 0 };
+      d.orders += 1;
+      d.revenue += made?.revenue ?? 0;
+      perDay.set(day, d);
+    }
+    if (made) {
+      revenue += made.revenue;
+      refunds += made.refunded;
+      cadOrders += 1;
+    }
+    const seen = new Set<string>();
+    for (const t of r.transactions ?? []) {
+      const qty = Math.max(1, Number(t.quantity) || 1);
+      items += qty;
+      const key = t.listing_id ? String(t.listing_id) : String(t.title ?? 'Other').slice(0, 200);
+      const row = perListing.get(key) ?? { listingId: t.listing_id ?? null, listing: String(t.title ?? 'Other').slice(0, 200), orders: 0, items: 0, revenue: 0 };
+      if (!seen.has(key)) row.orders += 1;
+      seen.add(key);
+      row.items += qty;
+      if (t.price?.currency_code === 'CAD') row.revenue += value(t.price) * qty;
+      perListing.set(key, row);
+    }
+  }
+  const other = sales.length - cadOrders;
+  const ordersDaily = Array.from({ length: 30 }, (_, i) => torontoDay(new Date(to.getTime() - (29 - i) * 86_400_000))).map((date) => ({
+    date,
+    orders: perDay.get(date)?.orders ?? 0,
+    revenue: round2(perDay.get(date)?.revenue ?? 0),
+  }));
   return {
     kind: 'etsy',
     meta: [
       {
         label: 'Live',
-        value: `Orders and revenue from the Etsy API, last 30 days to ${to.toISOString().slice(0, 10)}, cancelled and fully refunded orders left out${other ? `; ${other} order(s) in another currency are counted but not in revenue` : ''}.`,
+        value: `Orders and revenue from the Etsy API, last 30 days to ${to.toISOString().slice(0, 10)}. Revenue is the items after discounts and refunds, without tax or shipping, and before Etsy's own fees. Cancelled and fully refunded orders are left out${other ? `; ${other} order(s) in another currency are counted but not in revenue` : ''}. Listing revenue uses the listed item price.`,
       },
     ],
     totals: [
       { metric: 'Orders', value: sales.length },
-      { metric: 'Revenue (CA$)', value: Math.round(revenue * 100) / 100 },
+      { metric: 'Revenue (CA$)', value: round2(revenue) },
+      { metric: 'Items sold', value: items },
+      { metric: 'Refunds (CA$)', value: round2(refunds) },
     ],
     daily: [],
     listings: [],
+    sales: [...perListing.values()].map((r) => ({ ...r, revenue: round2(r.revenue) })).sort((a, b) => b.orders - a.orders),
+    ordersDaily,
   };
 }
