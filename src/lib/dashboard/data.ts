@@ -6,6 +6,8 @@
 // writable only by the admin (firebase/firestore.rules). Nothing in this
 // public repository holds a business number.
 
+import type { Manual } from './manual';
+
 export const KINDS = ['website', 'etsy', 'freebies', 'social'] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -31,6 +33,10 @@ export type EtsySnap = {
   totals: MetricRow[];
   daily: { date: string; visits: number }[];
   listings: { listing: string; views: number; orders: number }[];
+  /** Orders per listing, last 30 days, live from the Etsy API. */
+  sales: { listingId: number | null; listing: string; orders: number; items: number; revenue: number }[];
+  /** Orders and revenue per day, last 30 days, live from the Etsy API. */
+  ordersDaily: { date: string; orders: number; revenue: number }[];
 };
 export type FreebiesSnap = {
   meta: Meta[];
@@ -158,6 +164,18 @@ export function parseSnapshot(kind: Kind, o: unknown): Snapshots[Kind] {
           views: num(r.views, `${at} views`),
           orders: numOrNull(r.orders, `${at} orders`) ?? 0,
         })),
+        sales: rows(o, 'sales', kind, (r, at) => ({
+          listingId: numOrNull(r.listingId, `${at} listingId`),
+          listing: str(r.listing, `${at} listing`, 200),
+          orders: num(r.orders, `${at} orders`),
+          items: numOrNull(r.items, `${at} items`) ?? 0,
+          revenue: numOrNull(r.revenue, `${at} revenue`) ?? 0,
+        }), false),
+        ordersDaily: rows(o, 'ordersDaily', kind, (r, at) => ({
+          date: date(r.date, `${at} date`),
+          orders: num(r.orders, `${at} orders`),
+          revenue: numOrNull(r.revenue, `${at} revenue`) ?? 0,
+        }), false).sort((a, b) => a.date.localeCompare(b.date)),
       } satisfies EtsySnap;
     case 'freebies':
       return {
@@ -256,7 +274,7 @@ export type SocialView = {
   followersByDay: { date: string; followers: number }[];
   byNetwork: NetworkRow[];
   byDay: DayRow[];
-  totals: { impressions: number; interactions: number; followers: number; followerChange: number; pinterestOutbound: number };
+  totals: { impressions: number; interactions: number; followers: number; followerChange: number | null; pinterestOutbound: number | null };
   topPosts: Post[];
 };
 
@@ -315,8 +333,10 @@ export function socialView(s: SocialSnap, period: Period): SocialView {
       impressions: sum(byNetwork, (r) => r.impressions),
       interactions: sum(byNetwork, (r) => r.interactions),
       followers: sum(followers, (r) => r.followers),
-      followerChange: sum(followers, (r) => r.change),
-      pinterestOutbound: sum(daily, (r) => r.pinterestOutboundClicks),
+      // Unknown stays unknown: no network with a change, or no Pinterest clicks
+      // read at all, is "—" on the page, never a made-up 0.
+      followerChange: followers.some((r) => r.change != null) ? sum(followers, (r) => r.change) : null,
+      pinterestOutbound: daily.some((r) => r.pinterestOutboundClicks != null) ? sum(daily, (r) => r.pinterestOutboundClicks) : null,
     },
     topPosts: posts
       .slice()
@@ -351,14 +371,170 @@ export function weekCompare(daily: WebsiteSnap['daily'] | undefined): WeekCompar
 
 export type FunnelStep = { step: string; value: number | null };
 
-export function funnel(social: SocialView | null, snaps: Snapshots): FunnelStep[] {
+/** Tracked pages (every book and series page the site lists), as the studio page hands them over. */
+export type Tracked = { key?: string; label: string; kind: string; path: string; etsy?: string };
+
+const slashless = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
+
+/** Visits per page, with and without a trailing slash treated as the same page. */
+export function visitsByPath(w: WebsiteSnap | undefined): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of w?.pages ?? []) out.set(slashless(r.path), (out.get(slashless(r.path)) ?? 0) + r.visits);
+  return out;
+}
+
+/** The funnel, in one unit: people on the website, then on a book or series
+    page, then pressing a Buy button, then Etsy orders. Social reach is a
+    different kind of number and has its own tile. Etsy orders can also come
+    from people who found the shop on Etsy itself, so the last step can exceed
+    the one before it. */
+export function funnel(tracked: Tracked[], snaps: Snapshots): FunnelStep[] {
+  const w = snaps.website;
+  const byPath = visitsByPath(w);
   return [
-    { step: 'Social impressions', value: social ? social.totals.impressions : null },
-    { step: 'Website visits', value: metricOf(snaps.website?.totals, 'Visits') },
-    { step: 'Etsy shop visits', value: metricOf(snaps.etsy?.totals, 'Shop visits') },
-    { step: 'Etsy listing views', value: snaps.etsy ? sum(snaps.etsy.listings, (r) => r.views) : null },
+    { step: 'Website visits', value: metricOf(w?.totals, 'Visits') },
+    { step: 'On a book or series page', value: w ? sum(tracked, (t) => byPath.get(slashless(t.path))) : null },
+    { step: 'Pressed a Buy button', value: w ? sum(w.clicks, (c) => c.clicks) : null },
     { step: 'Etsy orders', value: metricOf(snaps.etsy?.totals, 'Orders') },
   ];
+}
+
+// ---------------------------------------------------------------- per-title scorecard
+
+export type ScoreRow = {
+  key: string;
+  label: string;
+  kind: string;
+  visits: number | null;
+  etsyClicks: number | null;
+  amazonClicks: number | null;
+  /** Buy clicks per page visit; null when there are no visits to divide by. */
+  clickRate: number | null;
+  orders: number | null;
+  items: number | null;
+  revenue: number | null;
+  /** From the monthly KDP numbers typed in: the newest month entered. */
+  kdpUnits: number | null;
+  kdpRoyalties: string;
+  reviews: string;
+};
+
+const MONEY: Record<string, string> = { CAD: 'CA$', USD: 'US$', GBP: '£', EUR: '€', AUD: 'A$' };
+export const money = (n: number, cur: string) => `${n < 0 ? '\u2212' : ''}${MONEY[cur] ?? `${cur} `}${Math.abs(n).toFixed(2)}`;
+
+/** One row per book and series: its page visits, Buy clicks, Etsy orders
+    and revenue, KDP royalties and reviews, joined by the book's key (clicks,
+    KDP, reviews) or Etsy listing number (orders). Etsy sales on a listing
+    that matches no title are gathered in one "Other Etsy listings" row. */
+export function scorecard(tracked: Tracked[], snaps: Snapshots, manual: Manual): ScoreRow[] {
+  const w = snaps.website;
+  const byPath = visitsByPath(w);
+  const clicks = new Map<string, { etsy: number; amazon: number }>();
+  for (const c of w?.clicks ?? []) {
+    const r = clicks.get(c.book) ?? { etsy: 0, amazon: 0 };
+    if (c.store === 'etsy' || c.store === 'amazon') r[c.store] += c.clicks;
+    clicks.set(c.book, r);
+  }
+  const sales = snaps.etsy?.sales;
+  const kdpMonth = manual.kdp.reduce((m, r) => (r.month > m ? r.month : m), '');
+  const used = new Set<number>();
+  const rows: ScoreRow[] = tracked.map((t) => {
+    const key = t.key ?? t.label;
+    const c = clicks.get(key);
+    const visits = w ? (byPath.get(slashless(t.path)) ?? 0) : null;
+    const mine = t.etsy && sales ? sales.filter((x) => String(x.listingId) === t.etsy) : [];
+    for (const x of mine) if (x.listingId != null) used.add(x.listingId);
+    const kdp = manual.kdp.filter((r) => r.book === key && r.month === kdpMonth);
+    const royalties = new Map<string, number>();
+    for (const r of kdp) royalties.set(r.currency, (royalties.get(r.currency) ?? 0) + r.royalties);
+    const rev = new Map<string, ScoreRow['reviews']>();
+    for (const channel of ['Amazon', 'Etsy']) {
+      const latestRow = manual.reviews.filter((r) => r.book === key && r.channel === channel).sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (latestRow) rev.set(channel, `${channel} ${latestRow.rating.toFixed(1)}★ (${latestRow.count})`);
+    }
+    const total = c ? c.etsy + c.amazon : 0;
+    return {
+      key,
+      label: t.label,
+      kind: t.kind,
+      visits,
+      etsyClicks: w ? (c?.etsy ?? 0) : null,
+      amazonClicks: w ? (c?.amazon ?? 0) : null,
+      clickRate: visits ? total / visits : null,
+      orders: t.etsy && sales ? sum(mine, (x) => x.orders) : null,
+      items: t.etsy && sales ? sum(mine, (x) => x.items) : null,
+      revenue: t.etsy && sales ? Math.round(sum(mine, (x) => x.revenue) * 100) / 100 : null,
+      kdpUnits: kdp.length ? sum(kdp, (r) => r.units) : null,
+      kdpRoyalties: [...royalties].map(([cur, v]) => money(v, cur)).join(' + '),
+      reviews: [...rev.values()].join(' · '),
+    };
+  });
+  const rest = (sales ?? []).filter((x) => x.listingId == null || !used.has(x.listingId));
+  if (rest.length) {
+    rows.push({
+      key: 'other-etsy', label: 'Other Etsy listings', kind: 'Etsy', visits: null, etsyClicks: null, amazonClicks: null, clickRate: null,
+      orders: sum(rest, (x) => x.orders), items: sum(rest, (x) => x.items), revenue: Math.round(sum(rest, (x) => x.revenue) * 100) / 100,
+      kdpUnits: null, kdpRoyalties: '', reviews: '',
+    });
+  }
+  return rows;
+}
+
+// ---------------------------------------------------------------- history and comparisons
+
+export type HistoryRow = {
+  date: string;
+  visits?: number;
+  pageViews?: number;
+  orders?: number;
+  revenue?: number;
+  clicks30?: number;
+  downloads14?: number;
+};
+
+export type Compare = { now: number; before: number; days: number };
+
+/** The last `days` days of one history column against the `days` before,
+    ending on the newest day that column has. Null until the history covers
+    both periods, so a short record never shows a made-up change. */
+export function compareHistory(history: HistoryRow[], key: 'visits' | 'pageViews' | 'orders' | 'revenue', days: number): Compare | null {
+  const have = history.filter((r) => r[key] != null);
+  if (!have.length) return null;
+  const to = have.reduce((d, r) => (r.date > d ? r.date : d), '');
+  const first = have.reduce((d, r) => (r.date < d ? r.date : d), to);
+  if (first > addDays(to, -(2 * days - 1))) return null;
+  const from = addDays(to, -(days - 1));
+  const prevFrom = addDays(to, -(2 * days - 1));
+  const now = sum(have.filter((r) => r.date >= from), (r) => r[key]);
+  const before = sum(have.filter((r) => r.date >= prevFrom && r.date < from), (r) => r[key]);
+  return { now, before, days };
+}
+
+/** Etsy revenue per calendar month in the history, and the first day it covers
+    (a month the record only partly covers is flagged by the caller). */
+export function etsyByMonth(history: HistoryRow[]): { months: Map<string, number>; firstDay: string | null } {
+  const months = new Map<string, number>();
+  let firstDay: string | null = null;
+  for (const r of history) {
+    if (r.revenue == null) continue;
+    months.set(r.date.slice(0, 7), (months.get(r.date.slice(0, 7)) ?? 0) + r.revenue);
+    if (!firstDay || r.date < firstDay) firstDay = r.date;
+  }
+  for (const [k, v] of months) months.set(k, Math.round(v * 100) / 100);
+  return { months, firstDay };
+}
+
+/** Previous social period of the same length, ending the day before this one starts. */
+export function previousPeriod(p: Period): Period {
+  return { from: addDays(p.from, -p.days), to: addDays(p.from, -1), days: p.days };
+}
+
+/** A person-readable change: "+12%", "−8%", "new" (from nothing) or "" when both are zero. */
+export function changeText(now: number, before: number): string {
+  if (!before && !now) return '';
+  if (!before) return 'new';
+  const pct = Math.round(((now - before) / before) * 100);
+  return pct === 0 ? 'no change' : `${pct > 0 ? '+' : '\u2212'}${Math.abs(pct)}%`;
 }
 
 // ---------------------------------------------------------------- live numbers

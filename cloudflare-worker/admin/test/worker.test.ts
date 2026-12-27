@@ -1,11 +1,14 @@
 // Tests for the dashboard Worker, run with fake sources (no network, no
 // real keys):  npm test
-import { mergeSocialLive } from '../../../src/lib/dashboard/data';
+import { mergeSocialLive, scorecard, compareHistory, funnel, socialView, periodOf, changeText, etsyByMonth, type Snapshots, type SocialSnap } from '../../../src/lib/dashboard/data';
+import { EMPTY_MANUAL, moneyByMonth, parseManual } from '../../../src/lib/dashboard/manual';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { type Env } from '../src/index';
 import { verifyIdToken, AuthError } from '../src/auth';
 import { referrerName, isCrawler } from '../src/cloudflare';
+import { orderRevenue } from '../src/etsy';
+import { rowsFrom } from '../src/history';
 
 const PROJECT = 'logicmanse-site';
 const ADMIN = 'admin-uid';
@@ -297,13 +300,149 @@ test('Etsy: renewed sign-in is kept, cancelled orders are left out', async () =>
   };
   const res = await get(e, '/api/dashboard/etsy', await token());
   const body = (await res.json()) as { totals: { metric: string; value: number }[] };
-  assert.deepEqual(body.totals, [{ metric: 'Orders', value: 2 }, { metric: 'Revenue (CA$)', value: 6.98 }]);
+  assert.deepEqual(body.totals, [{ metric: 'Orders', value: 2 }, { metric: 'Revenue (CA$)', value: 6.98 }, { metric: 'Items sold', value: 0 }, { metric: 'Refunds (CA$)', value: 0 }]);
   assert.equal(kv.m.get('etsy:refresh_token'), 'refresh-1');
   // When the hour-long access token is gone, the renewed refresh token is the one used.
   kv.m.delete('etsy:access_token');
   kv.m.delete('cache:etsy');
   await get(e, '/api/dashboard/etsy', await token());
   assert.equal(refreshes, 2);
+});
+
+test('Etsy revenue: items after discounts and refunds, no tax or shipping', () => {
+  const cad = (amount: number) => ({ amount, divisor: 100, currency_code: 'CAD' });
+  // The buyer paid 6.99 + 0.91 tax + 0 shipping; the shop earned the items.
+  assert.deepEqual(orderRevenue({ subtotal: cad(699), grandtotal: cad(790), total_tax_cost: cad(91) }), { revenue: 6.99, refunded: 0 });
+  assert.deepEqual(orderRevenue({ total_price: cad(1000), discount_amt: cad(200), grandtotal: cad(1000) }), { revenue: 8, refunded: 0 });
+  assert.deepEqual(orderRevenue({ grandtotal: cad(790), total_tax_cost: cad(91) }), { revenue: 6.99, refunded: 0 });
+  assert.deepEqual(orderRevenue({ subtotal: cad(699), refunds: [{ amount: cad(300) }] }), { revenue: 3.99, refunded: 3 });
+  assert.equal(orderRevenue({ subtotal: { amount: 500, divisor: 100, currency_code: 'USD' } }), null);
+});
+
+test('Etsy: daily orders, items and per-listing sales come with the totals', async () => {
+  const e = env();
+  const cad = (amount: number) => ({ amount, divisor: 100, currency_code: 'CAD' });
+  const now = Math.floor(Date.now() / 1000);
+  upstream['https://api.etsy.com/v3/public/oauth/token'] = () => Response.json({ access_token: 'a', refresh_token: 'r', expires_in: 3600 });
+  upstream['https://openapi.etsy.com/v3/application/shops/123/receipts'] = () => Response.json({ results: [
+    { status: 'Paid', created_timestamp: now - 60, subtotal: cad(699), grandtotal: cad(790), total_tax_cost: cad(91),
+      transactions: [{ listing_id: 11, title: 'Rental book', quantity: 1, price: cad(399) }, { listing_id: 12, title: 'Renovation book', quantity: 2, price: cad(150) }] },
+    { status: 'Completed', created_timestamp: now - 60, subtotal: cad(399), transactions: [{ listing_id: 11, title: 'Rental book', quantity: 1, price: cad(399) }] },
+  ] });
+  const body = (await (await get(e, '/api/dashboard/etsy', await token())).json()) as {
+    totals: { metric: string; value: number }[]; sales: { listingId: number; orders: number; items: number; revenue: number }[]; ordersDaily: { orders: number; revenue: number }[];
+  };
+  assert.deepEqual(body.totals, [{ metric: 'Orders', value: 2 }, { metric: 'Revenue (CA$)', value: 10.98 }, { metric: 'Items sold', value: 4 }, { metric: 'Refunds (CA$)', value: 0 }]);
+  assert.deepEqual(body.sales.find((r) => r.listingId === 11), { listingId: 11, listing: 'Rental book', orders: 2, items: 2, revenue: 7.98 });
+  assert.equal(body.ordersDaily.length, 30);
+  assert.equal(body.ordersDaily.reduce((s, r) => s + r.orders, 0), 2);
+  // The history keeps the day-by-day orders for good.
+  const h = (await (await get(e, '/api/dashboard/history', await token())).json()) as { history: { orders?: number; revenue?: number }[] };
+  assert.equal(h.history.reduce((s, r) => s + (r.orders ?? 0), 0), 2);
+});
+
+test('downloads count only full answers, not partial or cached ones', async () => {
+  const e = env();
+  let query = '';
+  upstream['https://api.cloudflare.com/client/v4/graphql'] = async (req) => {
+    query = ((await req.json()) as { query: string }).query;
+    return Response.json({ data: { viewer: { zones: [{ statuses: [], files: [] }] } } });
+  };
+  await get(e, '/api/dashboard/freebies', await token());
+  assert.match(query, /edgeResponseStatus_in: \[200\]/);
+});
+
+test('history rows: daily visits and orders, rolling totals dated today', () => {
+  assert.deepEqual(rowsFrom('website', { daily: [{ date: '2026-12-01', visits: 20, pageViews: 50 }], clicks: [{ clicks: 3 }, { clicks: 4 }] }, '2026-12-27'), [
+    { date: '2026-12-01', visits: 20, pageViews: 50 },
+    { date: '2026-12-27', clicks30: 7 },
+  ]);
+  assert.deepEqual(rowsFrom('freebies', { totals: [{ metric: 'People downloads', value: 9 }] }, '2026-12-27'), [{ date: '2026-12-27', downloads14: 9 }]);
+  assert.deepEqual(rowsFrom('social', {}), []);
+});
+
+test('history survives later reads and is for the admin only', async () => {
+  const e = env();
+  upstream['https://api.cloudflare.com/client/v4/graphql'] = () => Response.json({ data: { viewer: { accounts: [{ total: [{ count: 9, sum: { visits: 3 } }], www: [], referrers: [], pages: [], countries: [], days: [{ count: 9, sum: { visits: 3 }, dimensions: { date: '2026-12-20' } }] }], zones: [{ rows: [] }] } } });
+  assert.equal((await get(e, '/api/dashboard/history')).status, 401);
+  await get(e, '/api/dashboard/website', await token());
+  const h = (await (await get(e, '/api/dashboard/history', await token())).json()) as { history: { date: string; visits?: number }[] };
+  assert.equal(h.history.find((r) => r.date === '2026-12-20')?.visits, 3);
+  assert.equal((await get(e, '/api/dashboard/history', await token(), 'https://www.logicmanse.ca')).status, 403);
+});
+
+// ---------- numbers typed in by the publisher ----------
+
+const post = async (e: Env, path: string, body: string, origin = 'https://admin.logicmanse.ca', tok?: string) =>
+  worker.fetch(new Request(`https://admin.logicmanse.ca${path}`, {
+    method: 'POST',
+    headers: { 'Cf-Access-Jwt-Assertion': await accessToken(), ...(tok === '' ? {} : { Authorization: `Bearer ${tok ?? (await token())}` }), ...(origin ? { Origin: origin } : {}) },
+    body,
+  }), e);
+
+test('manual numbers: saved after checks, read back, admin and own site only', async () => {
+  const e = env();
+  const good = { kdp: [{ month: '2026-11', book: 'rental-log', units: 3, royalties: '8.5', currency: 'USD' }], ads: [{ month: '2026-12', channel: 'Amazon Ads', spend: 12, sales: 40, orders: 3, currency: 'USD' }], targets: { visits: 500 }, extra: 'dropped' };
+  assert.equal((await post(e, '/api/dashboard/manual', JSON.stringify(good), 'https://www.logicmanse.ca')).status, 403);
+  assert.equal((await post(e, '/api/dashboard/manual', JSON.stringify(good), 'https://admin.logicmanse.ca', '')).status, 401);
+  assert.equal((await post(e, '/api/dashboard/manual', JSON.stringify(good), 'https://admin.logicmanse.ca', await token({ sub: 'stranger' }))).status, 403);
+  const saved = await post(e, '/api/dashboard/manual', JSON.stringify(good));
+  assert.equal(saved.status, 200);
+  const back = ((await (await get(e, '/api/dashboard/manual', await token())).json()) as { manual: Record<string, unknown> }).manual;
+  assert.deepEqual(back.kdp, [{ month: '2026-11', book: 'rental-log', units: 3, royalties: 8.5, currency: 'USD' }]);
+  assert.equal((back.targets as { visits: number }).visits, 500);
+  assert.ok(!('extra' in back));
+  for (const bad of ['not json', JSON.stringify({ kdp: [{ month: '2026-13', book: 'x', units: 1, royalties: 1, currency: 'USD' }] }), JSON.stringify({ kdp: [{ month: '2026-11', book: '<b>', units: 1, royalties: 1, currency: 'USD' }] }), JSON.stringify({ ads: [{ month: '2026-11', channel: 'Amazon Ads', spend: -1, sales: 0, orders: 0, currency: 'USD' }] }), JSON.stringify({ kdp: [{ month: '2026-11', book: 'x', units: 1.5, royalties: 1, currency: 'USD' }] })]) {
+    assert.equal((await post(e, '/api/dashboard/manual', bad)).status, 400, bad);
+  }
+});
+
+// ---------- the page's own arithmetic ----------
+
+test('scorecard joins visits, clicks, Etsy orders by listing number, KDP and reviews', () => {
+  const tracked = [{ key: 'rental', label: 'Rental book', kind: 'Book', path: '/books/rental/', etsy: '11' }, { key: 'bundle-x', label: 'X (bundle)', kind: 'Series', path: '/books/x/', etsy: '99' }];
+  const snaps: Snapshots = {
+    website: { meta: [], totals: [], referrers: [], countries: [], daily: [], pages: [{ path: '/books/rental', visits: 100 }], clicks: [{ book: 'rental', store: 'etsy', clicks: 8 }, { book: 'rental', store: 'amazon', clicks: 2 }] },
+    etsy: { meta: [], totals: [], daily: [], listings: [], ordersDaily: [], sales: [{ listingId: 11, listing: 'Rental', orders: 3, items: 3, revenue: 11.97 }, { listingId: 55, listing: 'Old', orders: 1, items: 1, revenue: 2 }] },
+  };
+  const manual = parseManual({ kdp: [{ month: '2026-11', book: 'rental', units: 2, royalties: 6, currency: 'USD' }], reviews: [{ date: '2026-12-01', book: 'rental', channel: 'Amazon', count: 4, rating: 4.5 }] });
+  const rows = scorecard(tracked, snaps, manual);
+  assert.deepEqual(rows[0], { key: 'rental', label: 'Rental book', kind: 'Book', visits: 100, etsyClicks: 8, amazonClicks: 2, clickRate: 0.1, orders: 3, items: 3, revenue: 11.97, kdpUnits: 2, kdpRoyalties: 'US$6.00', reviews: 'Amazon 4.5★ (4)' });
+  assert.equal(rows[1].visits, 0);
+  assert.equal(rows[1].orders, 0);
+  assert.equal(rows[2].label, 'Other Etsy listings');
+  assert.equal(rows[2].orders, 1);
+  // Without live Etsy orders the order columns are unknown, not 0.
+  assert.equal(scorecard(tracked, { website: snaps.website }, EMPTY_MANUAL)[0].orders, null);
+});
+
+test('funnel is one unit and comparisons wait for enough days', () => {
+  const tracked = [{ key: 'a', label: 'A', kind: 'Book', path: '/a/' }];
+  const f = funnel(tracked, { website: { meta: [], totals: [{ metric: 'Visits', value: 200 }], referrers: [], countries: [], daily: [], pages: [{ path: '/a', visits: 40 }], clicks: [{ book: 'a', store: 'etsy', clicks: 5 }] }, etsy: { meta: [], totals: [{ metric: 'Orders', value: 2 }], daily: [], listings: [], sales: [], ordersDaily: [] } });
+  assert.deepEqual(f.map((r) => r.value), [200, 40, 5, 2]);
+  const day = (n: number) => `2026-12-${String(n).padStart(2, '0')}`;
+  const short = Array.from({ length: 13 }, (_, i) => ({ date: day(i + 1), orders: 1 }));
+  assert.equal(compareHistory(short, 'orders', 7), null);
+  const ok = Array.from({ length: 14 }, (_, i) => ({ date: day(i + 1), orders: i < 7 ? 1 : 3 }));
+  assert.deepEqual(compareHistory(ok, 'orders', 7), { now: 21, before: 7, days: 7 });
+  assert.equal(changeText(21, 7), '+200%');
+  assert.equal(changeText(2, 0), 'new');
+  assert.equal(changeText(0, 0), '');
+});
+
+test('unknown stays unknown: no Pinterest numbers is null, not 0', () => {
+  const social: SocialSnap = { meta: [], youtube: [], posts: [], daily: [{ date: '2026-12-20', instagramFollowers: 5, facebookFollowers: null, tiktokFollowers: null, youtubeSubscribers: null, pinterestFollowers: null, pinterestOutboundClicks: null }] };
+  const v = socialView(social, periodOf(social, 28));
+  assert.equal(v.totals.pinterestOutbound, null);
+  const withPins = { ...social, daily: [{ ...social.daily[0], pinterestOutboundClicks: 0 }] };
+  assert.equal(socialView(withPins, periodOf(withPins, 28)).totals.pinterestOutbound, 0);
+});
+
+test('money by month never mixes currencies', () => {
+  const m = parseManual({ kdp: [{ month: '2026-12', book: 'a', units: 1, royalties: 5, currency: 'USD' }], ads: [{ month: '2026-12', channel: 'Amazon Ads', spend: 3, sales: 9, orders: 1, currency: 'USD' }], costs: [{ month: '2026-12', category: 'Etsy fees', amount: 1.5, currency: 'CAD' }] });
+  const rows = moneyByMonth(m, new Map([['2026-12', 20]]));
+  assert.deepEqual(rows.map((r) => [r.currency, r.etsy, r.kdp, r.ads, r.costs, r.net]), [['CAD', 20, 0, 0, 1.5, 18.5], ['USD', 0, 5, 3, 0, 2]]);
+  assert.deepEqual(etsyByMonth([{ date: '2026-12-02', revenue: 1.5 }, { date: '2026-12-09', revenue: 2 }]).months.get('2026-12'), 3.5);
 });
 
 // ---------- social: YouTube and Pinterest ----------
@@ -801,7 +940,7 @@ test('Connect Etsy: PKCE check code, tokens and the shop ID kept, nothing typed 
   const stats = await get(e, '/api/dashboard/etsy', await token());
   assert.equal(stats.status, 200, await stats.clone().text());
   const body = (await stats.json()) as { totals: { metric: string; value: number }[] };
-  assert.deepEqual(body.totals, [{ metric: 'Orders', value: 1 }, { metric: 'Revenue (CA$)', value: 5 }]);
+  assert.deepEqual(body.totals, [{ metric: 'Orders', value: 1 }, { metric: 'Revenue (CA$)', value: 5 }, { metric: 'Items sold', value: 0 }, { metric: 'Refunds (CA$)', value: 0 }]);
 });
 
 test('files: weekly snapshots saved in KV are served to the admin only, broken ones skipped', async () => {

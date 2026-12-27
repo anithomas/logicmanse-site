@@ -42,9 +42,11 @@ const seedJson = JSON.stringify(seed).replace(/</g, '\\u003c');
 // Titles that the Books page shows inside a series card, not on their own.
 const seriesOf = JSON.stringify(Object.fromEntries(SERIES.flatMap((s) => s.books.map((k) => [k, s.title])))).replace(/</g, '\\u003c');
 // Every book page and series page, for the dashboard's page-visits table.
+// `etsy` is the Etsy listing number, so orders can be matched to the title.
+const etsyId = (url?: string) => /\/listing\/(\d+)/.exec(url ?? '')?.[1];
 const trackedJson = JSON.stringify([
-  ...BOOKS.map((b) => ({ key: b.key, label: b.title, kind: 'Book', path: b.productHref })),
-  ...SERIES.map((s) => ({ key: `bundle-${s.slug}`, label: `${s.title} (bundle)`, kind: 'Series', path: s.productHref })),
+  ...BOOKS.map((b) => ({ key: b.key, label: b.title, kind: 'Book', path: b.productHref, etsy: etsyId(BOOK_LINKS[b.key].etsy) })),
+  ...SERIES.map((s) => ({ key: `bundle-${s.slug}`, label: `${s.title} (bundle)`, kind: 'Series', path: s.productHref, etsy: etsyId(s.bundle?.etsy) })),
 ]).replace(/</g, '\\u003c');
 // Etsy bundle link -> its series page, so a bundle added in the studio can open it.
 const bundlePages = JSON.stringify(Object.fromEntries(SERIES.filter((s) => s.bundle).map((s) => [s.bundle!.etsy, onPublicSite(s.productHref)]))).replace(/</g, '\\u003c');
@@ -372,6 +374,13 @@ const CSP = [
       .lm-pill { display: inline-flex; align-items: center; gap: 6px; }
       .lm-good { color: #8ff5df; }
       .lm-bad { color: #ffb3c9; }
+      .lm-alerts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: #ffe0a3; }
+      .lm-alerts[hidden] { display: none; }
+      .manual-h { margin: 18px 0 6px; color: #5a5470; font-size: 13px; }
+      .manual-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 180px; overflow: auto; font-size: 13px; color: var(--ink); }
+      .manual-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+      .manual-list .danger-btn { padding: 4px 10px; color: #c2185b; border-color: rgba(194,24,91,.4); }
+      .manual-list .lm-muted { color: #5a5470; }
       .lm-gaps ul, .lm-sources { margin: 0; padding-left: 1.2em; line-height: 1.7; color: var(--muted); }
       .lm-sources b, .lm-gaps b { color: var(--text); }
       @media (prefers-reduced-motion: no-preference) {

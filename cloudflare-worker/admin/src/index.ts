@@ -7,6 +7,10 @@
  *   /api/dashboard/freebies
  *   /api/dashboard/etsy
  *   /api/dashboard/social      YouTube, Pinterest, Facebook, Instagram, TikTok (social.ts)
+
+ *   /api/dashboard/history     the day-by-day record of the key totals (history.ts)
+ *   /api/dashboard/manual      GET / POST the numbers only the publisher can
+ *                              supply: KDP, ad spend, costs, email, reviews, targets
  *   /api/dashboard/files       weekly snapshot files a scheduled run saved
  *                              in KV (file:<kind>), for the parts no API gives
  *   POST /api/connect/<net>    starts a network's one-time sign-in
@@ -28,6 +32,8 @@ import { freebies, website, type CfEnv } from './cloudflare';
 import { etsy, type EtsyEnv } from './etsy';
 import { OAuthError, PROVIDERS, finishConnect, startConnect } from './oauth';
 import { social, type SocialEnv } from './social';
+import { readHistory, recordHistory } from './history';
+import { ManualError, readManual, saveManual } from './manual';
 
 export interface Env extends CfEnv, EtsyEnv, AccessEnv, SocialEnv {
   ASSETS: Fetcher;
@@ -149,6 +155,29 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     if (origin && origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
     return (await admin(request, env)) ?? files(env);
   }
+  if (m?.[1] === 'history') {
+    if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
+    return (await admin(request, env)) ?? json({ history: await readHistory(env) });
+  }
+  if (m?.[1] === 'manual') {
+    const origin = request.headers.get('Origin');
+    if (request.method === 'GET') {
+      if (origin && origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
+      return (await admin(request, env)) ?? json({ manual: await readManual(env.DASH_KV) });
+    }
+    if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+    // A saving call: it must come from the studio page itself.
+    if (origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
+    const refused = await admin(request, env);
+    if (refused) return refused;
+    try {
+      return json({ manual: await saveManual(env.DASH_KV, await request.text()) });
+    } catch (err) {
+      return json({ error: err instanceof ManualError ? err.message : 'Could not save the numbers.' }, 400);
+    }
+  }
   if (!m || !(m[1] in SOURCES)) return json({ error: 'Not found.' }, 404);
   if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
   const origin = request.headers.get('Origin');
@@ -167,6 +196,8 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   try {
     const body = { ...(await SOURCES[source](env)), fetchedAt: new Date().toISOString() };
     await env.DASH_KV.put(cacheKey, JSON.stringify(body), { expirationTtl: ttl });
+    // The history is a bonus: a failure to save it never costs the numbers.
+    await recordHistory(env, source, body).catch(() => undefined);
     return json(body);
   } catch (err) {
     // The message names the source and what failed, never a key.
@@ -197,13 +228,19 @@ export default {
     return withHeaders(res, html ? { 'Cache-Control': 'no-store' } : {});
   },
 
-  /** Daily: reads the social networks once, so the followers history fills
-      in even on days the dashboard isn't opened. */
+  /** Daily: reads every source once, so the followers and the history of the
+      key totals fill in even on days the dashboard isn't opened. */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(
-      social(env)
-        .then((body) => env.DASH_KV.put('cache:social', JSON.stringify({ ...body, fetchedAt: new Date().toISOString() }), { expirationTtl: Math.max(60, Number(env.CACHE_SECONDS) || 900) }))
-        .catch(() => undefined),
-    );
+    const ttl = Math.max(60, Number(env.CACHE_SECONDS) || 900);
+    for (const source of Object.keys(SOURCES) as Source[]) {
+      ctx.waitUntil(
+        SOURCES[source](env)
+          .then(async (body) => {
+            await env.DASH_KV.put(`cache:${source}`, JSON.stringify({ ...body, fetchedAt: new Date().toISOString() }), { expirationTtl: ttl });
+            await recordHistory(env, source, body);
+          })
+          .catch(() => undefined),
+      );
+    }
   },
 };

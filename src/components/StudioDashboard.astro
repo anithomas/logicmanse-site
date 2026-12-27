@@ -12,12 +12,15 @@
     <p class="lm-lede" id="dash-lede">Loading the latest numbers…</p>
     <div class="lm-hero-row">
       <div class="lm-seg" role="group" aria-label="Social media period">
+        <button type="button" data-days="7" aria-pressed="false">Last 7 days</button>
         <button type="button" data-days="28" aria-pressed="true">Last 28 days</button>
         <button type="button" data-days="90" aria-pressed="false">Last 90 days</button>
       </div>
       <div class="lm-actions">
         <button type="button" class="ghost-btn" id="dash-refresh">Get fresh numbers</button>
         <button type="button" class="ghost-btn" id="dash-load">Load new numbers</button>
+        <button type="button" class="ghost-btn" id="dash-manual">Add my numbers</button>
+        <button type="button" class="ghost-btn" id="dash-csv">Download tables (CSV)</button>
         <button type="button" class="ghost-btn" data-connect="pinterest">Connect Pinterest</button>
         <button type="button" class="ghost-btn" data-connect="meta">Connect Facebook and Instagram</button>
         <button type="button" class="ghost-btn" data-connect="tiktok">Connect TikTok</button>
@@ -26,6 +29,7 @@
       </div>
     </div>
     <p class="lm-muted" id="dash-fresh"></p>
+    <ul class="lm-alerts" id="dash-alerts" aria-live="polite"></ul>
   </header>
 
   <section class="lm-kpis" aria-label="Headline numbers">
@@ -33,6 +37,7 @@
       <span class="lm-label">Social impressions</span>
       <span class="lm-big" id="kpi-impressions">—</span>
       <span class="lm-muted"><span id="kpi-interactions">—</span> interactions</span>
+      <span class="lm-muted" id="kpi-impressions-vs"></span>
       <div class="lm-spark" id="spark-impressions" aria-hidden="true"></div>
     </div>
     <div class="lm-card lm-kpi" style="--lm-accent: var(--sky)">
@@ -46,31 +51,107 @@
       <span class="lm-big" id="kpi-site">—</span>
       <span class="lm-muted">Last 30 days · <span id="kpi-pageviews">—</span> page views · estimates</span>
       <span class="lm-muted" id="kpi-site-week"></span>
+      <span class="lm-muted" id="kpi-site-vs"></span>
+      <span class="lm-muted" id="kpi-site-goal"></span>
       <div class="lm-spark" id="spark-site" aria-hidden="true"></div>
     </div>
     <div class="lm-card lm-kpi" style="--lm-accent: var(--sun)">
       <span class="lm-label">Etsy shop visits</span>
       <span class="lm-big" id="kpi-etsy">—</span>
       <span class="lm-muted">Last 30 days · <span id="kpi-favorites">—</span> favourites</span>
+      <span class="lm-muted" id="kpi-etsy-age"></span>
       <div class="lm-spark" id="spark-etsy" aria-hidden="true"></div>
     </div>
     <div class="lm-card lm-kpi" style="--lm-accent: var(--violet)">
       <span class="lm-label">Etsy revenue</span>
       <span class="lm-big">CA$<span id="kpi-revenue">—</span></span>
-      <span class="lm-muted">Last 30 days · <span id="kpi-orders">—</span> orders · Amazon not included</span>
+      <span class="lm-muted">Last 30 days · items after discounts and refunds, no tax or shipping, before Etsy fees</span>
+      <span class="lm-muted" id="kpi-revenue-vs"></span>
+      <span class="lm-muted" id="kpi-revenue-goal"></span>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--violet)">
+      <span class="lm-label">Etsy orders</span>
+      <span class="lm-big" id="kpi-orders">—</span>
+      <span class="lm-muted">Last 30 days · <span id="kpi-items">—</span> items · Amazon not included</span>
+      <span class="lm-muted" id="kpi-orders-vs"></span>
+      <span class="lm-muted" id="kpi-orders-goal"></span>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--mint)">
+      <span class="lm-label">Buy-button clicks</span>
+      <span class="lm-big" id="kpi-clicks">—</span>
+      <span class="lm-muted">Last 30 days · <span id="kpi-click-rate">—</span> of book-page visits</span>
+    </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--sky)">
+      <span class="lm-label">Email list</span>
+      <span class="lm-big" id="kpi-email">—</span>
+      <span class="lm-muted" id="kpi-email-note">Type the size in from Hostinger Reach ("Add my numbers")</span>
+      <span class="lm-muted" id="kpi-email-goal"></span>
     </div>
     <div class="lm-card lm-kpi" style="--lm-accent: var(--pink)">
       <span class="lm-label">Pinterest clicks out</span>
       <span class="lm-big" id="kpi-pins">—</span>
-      <span class="lm-muted">Pin clicks to your site or shop, in the period</span>
+      <span class="lm-muted" id="kpi-pins-note">Pin clicks to your site or shop, in the period</span>
     </div>
   </section>
 
   <section class="lm-section">
     <div class="lm-card">
       <h3>From attention to sales</h3>
-      <p class="lm-muted">Each step and the share that made it to the next. Social is the period picked above; the rest is the last 30 days. Bar lengths use a square-root scale so the small steps stay visible.</p>
+      <p class="lm-muted">All steps are people over the last 30 days, on one scale. Etsy orders also include shoppers who found the shop on Etsy itself, so that step can be larger than the one before it. Social reach is a different kind of number and is shown above and below.</p>
       <div class="lm-chart" id="chart-funnel" style="min-height: 230px"></div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <h3 class="lm-h2">Each book</h3>
+    <div class="lm-card">
+      <p class="lm-muted">One row per book and series: page visits and Buy clicks (last 30 days, Cloudflare), Etsy orders and revenue (last 30 days, Etsy), and the newest month of KDP royalties and the reviews you typed in. Clicks per visit can look high because visit counts are rounded estimates. Revenue here uses the listed item price.</p>
+      <div class="lm-tablewrap">
+        <table class="lm-table">
+          <thead><tr><th>Book</th><th class="n">Visits</th><th class="n">Etsy clicks</th><th class="n">Amazon clicks</th><th class="n">Clicks per visit</th><th class="n">Etsy orders</th><th class="n">Etsy revenue</th><th class="n" id="score-kdp-head">KDP units</th><th>KDP royalties</th><th>Reviews</th></tr></thead>
+          <tbody id="table-score"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <h3 class="lm-h2">Money in and out</h3>
+    <div class="lm-card">
+      <p class="lm-muted" id="money-note">Worked out only from what is on this page: Etsy revenue (kept by the dashboard since it started recording), KDP royalties, ad spend and costs you typed in. Currencies are never added together. It is not a tax or accounting statement.</p>
+      <div class="lm-tablewrap">
+        <table class="lm-table">
+          <thead><tr><th>Month</th><th>Currency</th><th class="n">Etsy revenue</th><th class="n">KDP royalties</th><th class="n">Ad spend</th><th class="n">Other costs</th><th class="n">Left over</th></tr></thead>
+          <tbody id="table-money"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="lm-card">
+      <h3>Ads</h3>
+      <p class="lm-muted">From the ad reports you typed in. Cost of sales is spend divided by what the ad report says it sold.</p>
+      <div class="lm-tablewrap">
+        <table class="lm-table">
+          <thead><tr><th>Month</th><th>Channel</th><th class="n">Spend</th><th class="n">Ad sales</th><th class="n">Orders</th><th class="n">Cost of sales</th></tr></thead>
+          <tbody id="table-ads"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-section">
+    <h3 class="lm-h2">Trends</h3>
+    <p class="lm-muted" id="trend-note">—</p>
+    <div class="lm-grid2">
+      <div class="lm-card">
+        <h3>Website visits per week</h3>
+        <p class="lm-muted">Estimates, kept day by day so the record grows past 30 days</p>
+        <div class="lm-chart" id="chart-trend-visits"></div>
+      </div>
+      <div class="lm-card">
+        <h3>Etsy revenue per week (CA$)</h3>
+        <p class="lm-muted">Kept day by day from the Etsy orders</p>
+        <div class="lm-chart" id="chart-trend-revenue"></div>
+      </div>
     </div>
   </section>
 
@@ -211,8 +292,58 @@
     <h3 class="lm-h2">Not on the page yet</h3>
     <div class="lm-card">
       <ul>
-        <li><b>Amazon KDP royalties</b>: Amazon has no API for them. Download the monthly report from KDP to add them.</li>
+        <li><b>Amazon sales</b>: Amazon has no API. KDP royalties, units, ad reports and reviews appear when you type them in ("Add my numbers", about once a month).</li>
+        <li><b>Pinterest</b>: needs a Pinterest app to be approved and connected first, so its tile says "not connected".</li>
+        <li><b>Etsy fees</b>: type them in under other costs; the Etsy order data does not include them.</li>
+        <li><b>Which post caused a sale</b>: Cloudflare does not keep link tags, so visits are grouped by site only, not by post or pin.</li>
+        <li><b>Email list size</b>: typed in from Hostinger Reach until Reach offers a way to read it.</li>
       </ul>
     </div>
   </section>
 </section>
+
+<dialog id="manual-dialog" class="dialog">
+  <form id="manual-form" method="dialog" class="dialog-body" novalidate>
+    <h3 class="dialog-title">Add my numbers</h3>
+    <p class="dialog-sub">Numbers only you have. They are saved on the admin service, never in the public site code.</p>
+    <div class="fields">
+      <label class="field span2"><span>What are you adding?</span>
+        <select name="type" id="manual-type">
+          <option value="kdp">Amazon KDP month, one book</option>
+          <option value="ads">Ad campaign, one month</option>
+          <option value="costs">Other cost, one month</option>
+          <option value="email">Email list size</option>
+          <option value="reviews">Reviews for a book</option>
+          <option value="targets">My targets (last 30 days)</option>
+        </select>
+      </label>
+      <label class="field" data-for="kdp ads costs"><span>Month (like 2026-12)</span><input name="month" maxlength="7" placeholder="2026-12" /></label>
+      <label class="field" data-for="email reviews"><span>Date (like 2026-12-27)</span><input name="date" maxlength="10" placeholder="2026-12-27" /></label>
+      <label class="field" data-for="kdp reviews"><span>Book</span><select name="book" id="manual-book"></select></label>
+      <label class="field" data-for="kdp"><span>Units sold</span><input name="units" inputmode="numeric" maxlength="8" /></label>
+      <label class="field" data-for="kdp"><span>Royalties</span><input name="royalties" inputmode="decimal" maxlength="10" /></label>
+      <label class="field" data-for="ads"><span>Channel</span><select name="adChannel"><option>Amazon Ads</option><option>Etsy Ads</option><option>Other</option></select></label>
+      <label class="field" data-for="ads"><span>Spend</span><input name="spend" inputmode="decimal" maxlength="10" /></label>
+      <label class="field" data-for="ads"><span>Sales the ad report shows</span><input name="adSales" inputmode="decimal" maxlength="10" /></label>
+      <label class="field" data-for="ads"><span>Orders the ad report shows</span><input name="adOrders" inputmode="numeric" maxlength="8" /></label>
+      <label class="field" data-for="costs"><span>Category</span><select name="category"><option>Etsy fees</option><option>Printing</option><option>Other</option></select></label>
+      <label class="field" data-for="costs"><span>Amount</span><input name="amount" inputmode="decimal" maxlength="10" /></label>
+      <label class="field" data-for="kdp ads costs"><span>Currency</span><select name="currency"><option>CAD</option><option>USD</option><option>GBP</option><option>EUR</option><option>AUD</option></select></label>
+      <label class="field" data-for="email"><span>People on the list</span><input name="subscribers" inputmode="numeric" maxlength="8" /></label>
+      <label class="field" data-for="reviews"><span>Store</span><select name="reviewChannel"><option>Amazon</option><option>Etsy</option></select></label>
+      <label class="field" data-for="reviews"><span>Number of reviews</span><input name="count" inputmode="numeric" maxlength="6" /></label>
+      <label class="field" data-for="reviews"><span>Average rating (0 to 5)</span><input name="rating" inputmode="decimal" maxlength="4" /></label>
+      <label class="field" data-for="targets"><span>Website visits, 30 days</span><input name="tVisits" inputmode="numeric" maxlength="8" /></label>
+      <label class="field" data-for="targets"><span>Etsy orders, 30 days</span><input name="tOrders" inputmode="numeric" maxlength="8" /></label>
+      <label class="field" data-for="targets"><span>Etsy revenue, 30 days (CA$)</span><input name="tRevenue" inputmode="decimal" maxlength="10" /></label>
+      <label class="field" data-for="targets"><span>Email list size</span><input name="tSubscribers" inputmode="numeric" maxlength="8" /></label>
+    </div>
+    <p id="manual-errors" class="errors" role="alert"></p>
+    <h4 class="manual-h">Saved rows</h4>
+    <ul id="manual-list" class="manual-list"></ul>
+    <div class="dialog-actions">
+      <button type="button" class="ghost-btn dark" id="manual-close">Close</button>
+      <button type="submit" class="save-btn" id="manual-save">Save this</button>
+    </div>
+  </form>
+</dialog>

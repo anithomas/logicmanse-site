@@ -14,11 +14,13 @@ import {
   mergeSocialLive,
   parseSnapshot,
   readStored,
+  type HistoryRow,
   type Kind,
   type LiveKind,
   type Snapshots,
 } from './data';
 import { mountDashboard, type Dashboard, type SourceNote } from './render';
+import { EMPTY_MANUAL, parseManual, type Manual } from './manual';
 
 export const DASHBOARD_COLLECTION = 'dashboard';
 const LIVE_PATH = '/api/dashboard/';
@@ -50,6 +52,37 @@ async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<Li
     return { kind, snap: parseSnapshot(kind, body) as Snapshots[LiveKind], networks, at: body.fetchedAt ? new Date(body.fetchedAt) : new Date() };
   } catch (err) {
     return { kind, error: (err as Error).message || 'could not be reached' };
+  }
+}
+
+const authed = async (user: User, init: RequestInit = {}): Promise<RequestInit> => ({
+  ...init,
+  headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${await user.getIdToken()}` },
+  cache: 'no-store',
+  credentials: 'same-origin', // carries the Cloudflare Access session cookie
+  referrerPolicy: 'no-referrer',
+});
+
+/** The saved day-by-day record of the key totals; empty when the Worker has none yet. */
+async function fetchHistory(user: User): Promise<HistoryRow[]> {
+  try {
+    const res = await fetch(`${LIVE_PATH}history`, await authed(user));
+    if (!res.ok || !(res.headers.get('Content-Type') ?? '').includes('application/json')) return [];
+    const body = (await res.json()) as { history?: HistoryRow[] };
+    return Array.isArray(body.history) ? body.history.filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The numbers typed in by the publisher (KDP, ads, costs, email list, reviews, targets). */
+async function fetchManual(user: User): Promise<Manual | null> {
+  try {
+    const res = await fetch(`${LIVE_PATH}manual`, await authed(user));
+    if (!res.ok || !(res.headers.get('Content-Type') ?? '').includes('application/json')) return null;
+    return parseManual(((await res.json()) as { manual?: unknown }).manual);
+  } catch {
+    return null;
   }
 }
 
@@ -88,10 +121,12 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
     const user = currentUser();
     const snaps: Snapshots = {};
     const notes: Partial<Record<Kind, SourceNote>> = {};
-    const [stored, live, saved] = await Promise.all([
+    const [stored, live, saved, history, manual] = await Promise.all([
       Promise.allSettled(KINDS.map((k) => getDoc(doc(db, DASHBOARD_COLLECTION, k)))),
       user ? Promise.all(LIVE_KINDS.map((k) => fetchLive(k, user, fresh))) : Promise.resolve([] as LiveResult[]),
       user ? fetchFiles(user) : Promise.resolve({} as Awaited<ReturnType<typeof fetchFiles>>),
+      user ? fetchHistory(user) : Promise.resolve([] as HistoryRow[]),
+      user ? fetchManual(user) : Promise.resolve(null),
     ]);
 
     let failed = 0;
@@ -128,7 +163,7 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
       } else if (r.error && !(r.kind === 'social' && /not connected yet/.test(r.error))) errors.push(`${r.kind}: ${r.error}`);
     }
     if (errors.length) notify(`Live numbers missing for ${errors.join('; ')}. Showing the last loaded file instead.`, true);
-    view.update(snaps, notes);
+    view.update(snaps, notes, { history, ...(manual ? { manual } : {}) });
   }
 
   async function loadFiles(files: File[]) {
@@ -185,6 +220,14 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
     onLoadFiles: (files) => void loadFiles(files),
     onRefresh: () => refresh(true),
     onConnect: (network) => void connect(network),
+    onSaveManual: async (next) => {
+      const user = currentUser();
+      if (!user) throw new Error('You are signed out.');
+      const res = await fetch(`${LIVE_PATH}manual`, await authed(user, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) }));
+      const body = (await res.json().catch(() => ({}))) as { manual?: unknown; error?: string };
+      if (!res.ok) throw new Error(body.error || `The save answered ${res.status}.`);
+      return parseManual(body.manual);
+    },
   });
-  return { refresh, wipe: () => view.update({}, {}) };
+  return { refresh, wipe: () => view.update({}, {}, { history: [], manual: EMPTY_MANUAL }) };
 }
