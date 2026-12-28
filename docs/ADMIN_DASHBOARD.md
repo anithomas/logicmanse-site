@@ -64,7 +64,7 @@ the last loaded file. A part the Worker can't give keeps showing the file.
 | Website | Cloudflare Web Analytics, last 30 days | nothing |
 | Free downloads | Cloudflare request analytics, last 14 days (`FREEBIE_DAYS`); only full answers (status 200) count, not partial 206 or cached 304 requests | nothing |
 | Etsy | Etsy API: orders, items, revenue (items after discounts and refunds, no tax or shipping, before Etsy fees), orders per day and per listing, last 30 days; cancelled and fully refunded left out | shop visits, favourites, daily visits, listing views (Etsy has no API for them) |
-| Social | YouTube, Facebook, Instagram and TikTok from their own APIs; Pinterest once its access is approved. YouTube views per day come from the channel total kept each day (KV `social:youtube-views`) | networks not connected, and days before the live counts began |
+| Social | YouTube, Facebook, Instagram and TikTok from their own APIs; Pinterest from its API after "Connect Pinterest" (connected 2026-12-28; its analytics lag a day or two). YouTube views per day come from the channel total kept each day (KV `social:youtube-views`) | networks not connected, and days before the live counts began |
 | Buy-button clicks | Cloudflare request analytics, last 30 days: the site posts to `/c/<store>/<book>/` when a Buy button is pressed (BaseLayout), the Worker counts those POSTs (`buyClicks`), ignoring crawlers and paths that don't match | nothing (shown in the Website source) |
 | KDP royalties | not live: Amazon has no API; typed in with "Add my numbers" | shown only once typed in |
 
