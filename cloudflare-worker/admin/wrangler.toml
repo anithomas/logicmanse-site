@@ -59,7 +59,7 @@ CF_WEB_ANALYTICS_SITE_TAG = "793e1cd3b8a24afd879db4c329e99e4c"
 # YouTube channel handle for the live social numbers (with its @).
 YOUTUBE_HANDLE = "@antz311"
 # Pinterest app ID from developers.pinterest.com (not secret; its secret is).
-PINTEREST_APP_ID = ""
+PINTEREST_APP_ID = "1659501"
 # Meta app ID (Facebook and Instagram), not secret; its secret is.
 META_APP_ID = "29831794256452809"
 # TikTok sandbox client key (not secret). Swap for the production key
