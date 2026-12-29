@@ -15,10 +15,11 @@
 // while amazon.ca ships it free over CAD 35 — so sending a Canadian
 // reader to the US store costs them real money. This is a static site
 // on GitHub Pages with no server to look at a request's country, so the
-// HTML ships with the .com link and the script below rewrites it to .ca
-// for visitors whose browser reports a Canadian time zone. It is
-// progressive enhancement: with JS off, or a zone we don't recognise,
-// the .com link is still there and still works.
+// HTML shows BOTH stores as their own buttons, so anyone can pick the
+// one they use. The script below only puts amazon.ca first for visitors
+// whose browser reports a Canadian time zone. It is progressive
+// enhancement: with JS off, or a zone we don't recognise, the order
+// stays .com first and both links still work.
 import { BOOK_LINKS, ETSY_PRICES_CHECKED, etsyPriceLabel } from '../data/site';
 
 interface Props {
@@ -35,8 +36,11 @@ const { etsy, etsyPrice, amazon } = BOOK_LINKS[bookKey];
 const etsyPriceText = etsyPriceLabel(etsyPrice);
 
 // Fall back sensibly when a title is on only one of the two stores.
-const amazonHref = amazon.com || amazon.ca;
-const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
+const amazonStores = [
+  { href: amazon.com, store: 'amazon', name: 'Amazon.com', region: 'US store', ca: false },
+  { href: amazon.ca, store: 'amazon-ca', name: 'Amazon.ca', region: 'Canadian store', ca: true },
+].filter((s) => s.href);
+const bothAmazon = amazonStores.length === 2;
 ---
 
 <div class="grid sm:grid-cols-2 gap-3">
@@ -47,7 +51,7 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
       data-umami-event="buy-click"
       data-umami-event-store="etsy"
       data-umami-event-book={bookKey}
-      class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-forest hover:bg-forest-light text-white transition-colors duration-150"
+      class={`flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-forest hover:bg-forest-light text-white transition-colors duration-150 ${bothAmazon ? 'sm:col-span-2' : ''}`}
     >
       <span class="text-[0.65rem] font-bold uppercase tracking-widest opacity-80">
         Digital · instant download
@@ -64,22 +68,26 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
     </span>
   )}
 
-  {amazonHref ? (
-    <a
-      href={amazonHref}
-      rel="noopener"
-      data-umami-event="buy-click"
-      data-umami-event-store="amazon"
-      data-umami-event-book={bookKey}
-      data-amazon-ca={amazonSwapTo || undefined}
-      class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-forest hover:bg-forest-light text-white transition-colors duration-150"
-    >
-      <span class="text-[0.65rem] font-bold uppercase tracking-widest opacity-80">
-        {amazonLabel}
-      </span>
-      <span class="text-lg font-bold leading-tight">Buy on Amazon &rarr;</span>
-      <span class="text-sm opacity-90">Price as listed on Amazon</span>
-    </a>
+  {amazonStores.length ? (
+    <div class={`grid gap-3 ${bothAmazon ? 'grid-cols-2 sm:col-span-2' : ''}`} data-amazon-stores>
+      {amazonStores.map((s) => (
+        <a
+          href={s.href}
+          rel="noopener"
+          data-umami-event="buy-click"
+          data-umami-event-store={s.store}
+          data-umami-event-book={bookKey}
+          data-amazon-store={s.ca ? 'ca' : 'com'}
+          class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-forest hover:bg-forest-light text-white transition-colors duration-150"
+        >
+          <span class="text-[0.65rem] font-bold uppercase tracking-widest opacity-80">
+            {bothAmazon ? s.region : amazonLabel}
+          </span>
+          <span class="text-lg font-bold leading-tight">{bothAmazon ? `Buy on ${s.name}` : 'Buy on Amazon'} &rarr;</span>
+          <span class="text-sm opacity-90">{bothAmazon ? amazonLabel : 'Price as listed on Amazon'}</span>
+        </a>
+      ))}
+    </div>
   ) : (
     <span class="flex flex-col gap-1 text-center rounded-lg px-5 py-4 bg-slate-50 border border-dashed border-slate-300 text-slate-600 cursor-default">
       <span class="text-[0.65rem] font-bold uppercase tracking-widest">{amazonLabel}</span>
@@ -94,9 +102,9 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
 )}
 
 <script>
-  // Send Canadian visitors to amazon.ca instead of amazon.com. Astro
-  // bundles this once per page no matter how many times the component
-  // is used, and it runs over every Amazon link on the page.
+  // Put amazon.ca first for Canadian visitors. Both buttons stay on the
+  // page; only their order changes. Astro bundles this once per page no
+  // matter how many times the component is used.
   const CANADIAN_TIME_ZONES = new Set([
     'America/Atikokan', 'America/Blanc-Sablon', 'America/Cambridge_Bay',
     'America/Creston', 'America/Dawson', 'America/Dawson_Creek',
@@ -113,6 +121,11 @@ const amazonSwapTo = amazon.com && amazon.ca ? amazon.ca : '';
   try {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (CANADIAN_TIME_ZONES.has(zone)) {
+      document.querySelectorAll<HTMLAnchorElement>('a[data-amazon-store="ca"]').forEach((a) => {
+        a.style.order = '-1';
+      });
+      // The compact phone buy bar has room for one Amazon button, so it
+      // is sent to the Canadian store instead.
       document.querySelectorAll<HTMLAnchorElement>('a[data-amazon-ca]').forEach((a) => {
         a.href = a.dataset.amazonCa!;
       });
