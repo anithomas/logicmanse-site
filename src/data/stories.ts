@@ -107,6 +107,39 @@ export const STORIES: Story[] = [
     cast: ['Zorro the Jackal', 'The Lion', 'The Tiger'],
     youtubeId: '5X0rX6VZsyA',
   },
+  {
+    slug: 'the-tortoise-who-talked-too-much',
+    title: 'The Tortoise Who Talked Too Much',
+    subtitle: 'A bedtime story about thinking before you speak',
+    lesson: 'Think Before You Speak',
+    ageRange: 'Ages 4–8',
+    description:
+      "Tinku the tortoise never stops talking. Two kind geese offer to fly him to a sparkling new lake, with just one rule: keep your mouth shut tight. Then the cheeky monkeys start to laugh…",
+    cast: ['Tinku the Tortoise', 'Golu the Goose', 'Molu the Goose'],
+    youtubeId: 'hI6zdXIfcKc',
+  },
+  {
+    slug: 'clever-rabbit-and-lion',
+    title: 'The Clever Rabbit and the Lion in the Well',
+    subtitle: 'A bedtime story about quick thinking',
+    lesson: 'Quick Thinking',
+    ageRange: 'Ages 4–8',
+    description:
+      'Greedy King Raja rules the forest with a loud roar, and tiny Cheeku the rabbit is next in line to face him. With one calm, clever idea and an old stone well, Cheeku outsmarts the biggest bully in the woods.',
+    cast: ['Cheeku the Rabbit', 'King Raja the Lion', 'The Parakeet'],
+    youtubeId: 'I7L2yS6H28s',
+  },
+  {
+    slug: 'the-ant-and-the-dove',
+    title: 'The Ant and the Dove',
+    subtitle: 'A bedtime story about kindness returned',
+    lesson: 'Kindness',
+    ageRange: 'Ages 4–8',
+    description:
+      'Mira the dove drops a willow leaf to rescue Pip, a tiny red ant swept away by a rushing stream. She never imagines how soon that small act of kindness will come back to save her own life.',
+    cast: ['Pip the Ant', 'Mira the Dove', 'The Bird-catcher'],
+    youtubeId: '8Hvh_ed8puU',
+  },
 ];
 
 /** Newest-first order for display — stories above are listed oldest to
