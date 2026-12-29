@@ -1,6 +1,7 @@
 // Tests for the dashboard Worker, run with fake sources (no network, no
 // real keys):  npm test
 import { mergeSocialLive, scorecard, compareHistory, funnel, socialView, periodOf, changeText, etsyByMonth, type Snapshots, type SocialSnap } from '../../../src/lib/dashboard/data';
+import { summarize } from '../../../src/lib/dashboard/summary';
 import { EMPTY_MANUAL, moneyByMonth, parseManual } from '../../../src/lib/dashboard/manual';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -957,4 +958,57 @@ test('files: weekly snapshots saved in KV are served to the admin only, broken o
   assert.deepEqual(Object.keys(body.files), ['etsy']);
   assert.equal(body.files.etsy.savedAt, '2026-12-22T12:12:00.000Z');
   assert.deepEqual(body.files.etsy.totals, [{ metric: 'Shop visits', value: 40 }]);
+});
+
+// ---------- executive summary (made-up numbers)
+
+const sumTracked = [{ key: 'red', label: 'Red Book', kind: 'book', path: '/books/red/' }, { key: 'blue', label: 'Blue Book', kind: 'book', path: '/books/blue/' }];
+const sumSite = (visits: number, red: number, clicks: number) => ({
+  meta: [], totals: [{ metric: 'Visits', value: visits }], referrers: [{ source: 'Instagram', visits: 30 }, { source: 'Google search', visits: 9 }],
+  pages: [{ path: '/', visits }, { path: '/books/red', visits: red }], countries: [], daily: [], clicks: clicks ? [{ book: 'red', store: 'etsy', clicks }] : [],
+});
+const sumEtsy = (orders: number, revenue = 0) => ({ meta: [], totals: [{ metric: 'Orders', value: orders }, { metric: 'Revenue (CA$)', value: revenue }], daily: [], listings: [], sales: [], ordersDaily: [] });
+const sumPosts = (network: string, count: number, impressions: number) =>
+  Array.from({ length: count }, (_, i) => ({ date: `2026-01-${String(20 + i).padStart(2, '0')}`, network, format: 'Video', impressions, interactions: 0, link: '', text: `${network} post #tag` }));
+const sumOf = (snaps: Snapshots, manual = EMPTY_MANUAL, etsyOld = 0) => {
+  const social = snaps.social ? socialView(snaps.social, periodOf(snaps.social, 28, '2026-01-28')) : null;
+  return summarize({ snaps, social, prevSocial: null, manual, tracked: sumTracked, etsyOld, today: '2026-01-28' });
+};
+
+test('summary: nothing loaded gives no summary; missing numbers are named, never read as 0', () => {
+  assert.equal(sumOf({}), null);
+  const s = sumOf({ etsy: sumEtsy(0) }, EMPTY_MANUAL, 12)!;
+  assert.match(s.conclusion, /Website numbers are missing/);
+  assert.ok(!s.points.some((p) => p.title === 'Website' || p.title === 'Social media'));
+  assert.match(s.unseen.join(';'), /Amazon sales.*Etsy shop visits of the last 12 days.*website visits.*social media/);
+  assert.match(sumOf({ website: sumSite(100, 5, 0) })!.status.label, /Not enough|sales/);
+});
+
+test('summary: the conclusion names the first weak step', () => {
+  const c = (visits: number, red: number, clicks: number, orders: number) => sumOf({ website: sumSite(visits, red, clicks), etsy: sumEtsy(orders) })!;
+  assert.match(c(100, 50, 5, 0).conclusion, /main limit is visitors/);
+  assert.match(c(100, 50, 5, 0).actions[0].why, /About 30 of 100 visits/);
+  assert.match(c(1000, 100, 50, 0).conclusion, /only 10% go on to a book page/);
+  assert.match(c(1000, 500, 5, 0).conclusion, /only 1% press Buy/);
+  assert.match(c(1000, 500, 100, 0).conclusion, /stop at the shop, or buy on Amazon/);
+  const good = c(1000, 500, 100, 7);
+  assert.equal(good.status.tone, 'good');
+  assert.match(good.conclusion, /Books are selling and no step stands out/);
+});
+
+test('summary: compares networks per post, and does not call an uncounted network weak', () => {
+  const social = { meta: [], daily: [], youtube: [], posts: [...sumPosts('TikTok', 6, 300), ...sumPosts('Facebook', 6, 50), ...sumPosts('Pinterest', 6, 0)] };
+  const s = sumOf({ website: sumSite(100, 5, 0), etsy: sumEtsy(0), social })!;
+  assert.match(s.actions.map((a) => a.what).join(' '), /TikTok first, and spend less time on Facebook/);
+  assert.match(s.unseen.join(';'), /Pinterest views/);
+  assert.match(s.points.find((p) => p.title === 'Best post')!.text, /"TikTok post" on TikTok, 300 views/);
+  assert.ok(s.actions.length <= 3);
+});
+
+test('summary: Amazon sales typed in count as sales', () => {
+  const manual = { ...EMPTY_MANUAL, kdp: [{ month: '2025-12', book: 'red', units: 3, royalties: 9, currency: 'CAD' as const }] };
+  const s = sumOf({ website: sumSite(1000, 500, 100), etsy: sumEtsy(0) }, manual)!;
+  assert.equal(s.status.label, 'Selling');
+  assert.match(s.points[0].text, /No Etsy orders in the last 30 days\. Amazon: 3 copies in 2025-12/);
+  assert.ok(!s.unseen.some((u) => /Amazon/.test(u)));
 });

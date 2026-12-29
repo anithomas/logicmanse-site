@@ -6,6 +6,25 @@
 ---
 
 <section id="dash-view" class="lm" hidden aria-label="Business dashboard">
+  <section class="lm-card lm-sum" id="dash-summary" aria-labelledby="sum-h" hidden>
+    <div class="lm-sum-head">
+      <h2 id="sum-h">Executive summary</h2>
+      <span class="lm-badge" id="sum-status"></span>
+    </div>
+    <p class="lm-sum-conclusion" id="sum-conclusion"></p>
+    <div class="lm-sum-grid">
+      <div>
+        <h3>How things are</h3>
+        <ul id="sum-points"></ul>
+      </div>
+      <div>
+        <h3>What to do next</h3>
+        <ol id="sum-actions"></ol>
+      </div>
+    </div>
+    <p class="lm-muted" id="sum-note"></p>
+  </section>
+
   <header class="lm-hero">
     <p class="lm-eyebrow">LogicManse Publications · Business dashboard</p>
     <h2 class="lm-h1">How the business is doing</h2>

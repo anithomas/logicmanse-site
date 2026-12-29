@@ -17,6 +17,17 @@ day, followers, best posts, with a 28 / 90 day switch and a click-to-focus
 network filter), website traffic, Etsy shop visits and listing views, and free
 downloads.
 
+## Executive summary
+
+The first card on the page says how things are, gives one conclusion and up to
+three recommendations. It is rewritten every time the page opens, refreshes or
+the 7 / 28 / 90 day period changes. It is worked out by fixed rules in
+`src/lib/dashboard/summary.ts` (no AI service, no cost): the conclusion names
+the first weak step on the way from visits, to book pages, to Buy presses, to
+orders. The limits it uses are named constants at the top of that file. What
+the page can't see (Amazon sales not typed in, old Etsy visits, a network that
+was not read) is listed under the card and never treated as 0.
+
 ## Where the numbers live
 
 **Not in this repository.** The repository is public, so no business number is

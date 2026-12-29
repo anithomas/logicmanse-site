@@ -25,6 +25,7 @@ import {
   type SocialView,
   type Tracked,
 } from './data';
+import { summarize, type Summary } from './summary';
 import { latest, moneyByMonth, parseManual, EMPTY_MANUAL, type Manual } from './manual';
 
 const COLORS = { pink: '#ff4d8d', sky: '#38bdf8', mint: '#12d6b0', sun: '#ffb020', violet: '#7c5cff' };
@@ -493,6 +494,7 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual
     if (etsyDate) fresh.push(`${etsyOld > 8 ? '⚠ ' : ''}Etsy shop visits: read ${d3.timeFormat('%b %-d')(etsyDate)}${etsyOld > 8 ? `, ${etsyOld} days ago` : ''}`);
     setText('dash-fresh', fresh.join(' · '));
     drawAlerts($('dash-alerts'), alertsFor(snaps, social, etsyOld, manual, days));
+    drawSummary($, summarize({ snaps, social, prevSocial, manual, tracked, etsyOld }));
 
     const vs = (id: string, now: number | null, before: number | null, label: string) => {
       setText(id, now == null || before == null ? '' : `${label}: ${changeText(now, before) || 'none either time'} (was ${fmtN(before)})`);
@@ -717,6 +719,28 @@ function alertsFor(snaps: Snapshots, social: SocialView | null, etsyOld: number,
   if (!em) out.push('The email list size has not been typed in yet.');
   else if (Date.now() - new Date(`${em.date}T12:00:00Z`).getTime() > 35 * 86_400_000) out.push(`The email list size was last typed in on ${em.date}.`);
   return out;
+}
+
+/** The executive summary card, rewritten on every draw. Text only, never HTML. */
+function drawSummary($: (id: string) => HTMLElement, s: Summary | null) {
+  $('dash-summary').hidden = !s;
+  if (!s) return;
+  const el = (tag: string, text: string, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+  const badge = $('sum-status');
+  badge.textContent = s.status.label;
+  badge.className = `lm-badge lm-tone-${s.status.tone}`;
+  $('sum-conclusion').textContent = s.conclusion;
+  $('sum-points').replaceChildren(...s.points.map((p) => {
+    const li = el('li', '', `lm-tone-${p.tone}`);
+    li.append(el('b', p.title), el('span', p.text));
+    return li;
+  }));
+  $('sum-actions').replaceChildren(...s.actions.map((a) => {
+    const li = el('li', '');
+    li.append(el('b', a.what), el('span', a.why, 'lm-muted'));
+    return li;
+  }));
+  $('sum-note').textContent = `Written from the numbers on this page each time it opens.${s.unseen.length ? ` Not included: ${s.unseen.join('; ')}.` : ''}`;
 }
 
 function drawAlerts(ul: HTMLElement, items: string[]) {
