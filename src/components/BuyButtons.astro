@@ -102,35 +102,7 @@ const bothAmazon = amazonStores.length === 2;
 )}
 
 <script>
-  // Put amazon.ca first for Canadian visitors. Both buttons stay on the
-  // page; only their order changes. Astro bundles this once per page no
-  // matter how many times the component is used.
-  const CANADIAN_TIME_ZONES = new Set([
-    'America/Atikokan', 'America/Blanc-Sablon', 'America/Cambridge_Bay',
-    'America/Creston', 'America/Dawson', 'America/Dawson_Creek',
-    'America/Edmonton', 'America/Fort_Nelson', 'America/Glace_Bay',
-    'America/Goose_Bay', 'America/Halifax', 'America/Inuvik',
-    'America/Iqaluit', 'America/Moncton', 'America/Montreal',
-    'America/Nipigon', 'America/Pangnirtung', 'America/Rainy_River',
-    'America/Rankin_Inlet', 'America/Regina', 'America/Resolute',
-    'America/St_Johns', 'America/Swift_Current', 'America/Thunder_Bay',
-    'America/Toronto', 'America/Vancouver', 'America/Whitehorse',
-    'America/Winnipeg', 'America/Yellowknife',
-  ]);
-
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (CANADIAN_TIME_ZONES.has(zone)) {
-      document.querySelectorAll<HTMLAnchorElement>('a[data-amazon-store="ca"]').forEach((a) => {
-        a.style.order = '-1';
-      });
-      // The compact phone buy bar has room for one Amazon button, so it
-      // is sent to the Canadian store instead.
-      document.querySelectorAll<HTMLAnchorElement>('a[data-amazon-ca]').forEach((a) => {
-        a.href = a.dataset.amazonCa!;
-      });
-    }
-  } catch {
-    // No Intl, or a locked-down browser — the .com link in the HTML stands.
-  }
+  // Put amazon.ca first for Canadian visitors (shared with QuickBuy).
+  import { applyAmazonRegion } from '../lib/amazon-region';
+  applyAmazonRegion();
 </script>

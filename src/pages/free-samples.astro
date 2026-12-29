@@ -4,6 +4,7 @@
 // The samples themselves are listed in src/data/samples.ts; this page
 // just shows them, in the same order.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import QuickBuy from '../components/QuickBuy.astro';
 import FreeUpdatesOptIn from '../components/FreeUpdatesOptIn.astro';
 import { FREE_SAMPLES } from '../data/samples';
 import { bookBySlug, coverThumb } from '../data/books';
@@ -54,6 +55,7 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
                 >Download free sample ({s.size})</a>
                 <a href={b.productHref} class="inline-flex items-center gap-2 border border-navy text-navy font-semibold rounded-lg px-5 py-3 hover:bg-navy hover:text-white">See the full book &rarr;</a>
               </div>
+              <div class="mt-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-600 mb-2">Buy the full book</p><QuickBuy bookKey={b.key} /></div>
             </div>
           </div>
         </article>

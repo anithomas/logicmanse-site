@@ -7,6 +7,7 @@
 // always match the real product page.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { bookBySlug, coverThumb } from '../data/books';
+import { BOOK_LINKS, etsyPriceLabel } from '../data/site';
 
 type Pick = { slug: string; why: string };
 const CHOICES: { id: string; label: string; ask: string; options: { label: string; picks: Pick[] }[] }[] = [
@@ -62,7 +63,18 @@ const CHOICES: { id: string; label: string; ask: string; options: { label: strin
 const books = Object.fromEntries(
   [...new Set(CHOICES.flatMap((c) => c.options.flatMap((o) => o.picks.map((p) => p.slug))))].map((slug) => {
     const b = bookBySlug(slug);
-    return [slug, { title: b.title, href: b.productHref, cover: coverThumb(b), category: b.category }];
+    const l = BOOK_LINKS[b.key as keyof typeof BOOK_LINKS];
+    return [slug, {
+      key: b.key,
+      title: b.title,
+      href: b.productHref,
+      cover: coverThumb(b),
+      category: b.category,
+      etsy: l?.etsy || '',
+      etsyPrice: l ? etsyPriceLabel(l.etsyPrice) : '',
+      amazonCom: l?.amazon.com || '',
+      amazonCa: l?.amazon.ca || '',
+    }];
   }),
 );
 ---
@@ -138,14 +150,38 @@ const books = Object.fromEntries(
       choice.options.forEach(function (o) { q2.appendChild(btn(o.label, function () { finish(o.picks); })); });
       show(step2);
     }
+    // Direct store links under each suggestion, so the quiz ends at a store in one more tap.
+    function buyRow(b) {
+      var row = document.createElement('div');
+      row.className = 'flex flex-wrap gap-2 mt-3';
+      var pill = 'inline-flex items-center whitespace-nowrap rounded-md border border-forest px-3 py-2 text-xs font-semibold text-forest-dark hover:bg-forest hover:text-white transition-colors';
+      function add(href, text, store) {
+        if (!href) return;
+        var l = document.createElement('a');
+        l.href = href; l.rel = 'noopener'; l.className = pill; l.textContent = text;
+        l.setAttribute('data-umami-event', 'buy-click');
+        l.setAttribute('data-umami-event-store', store);
+        l.setAttribute('data-umami-event-book', b.key);
+        l.setAttribute('data-umami-event-from', 'quiz');
+        if (store === 'amazon-ca') l.setAttribute('data-amazon-store', 'ca');
+        row.appendChild(l);
+      }
+      add(b.etsy, b.etsyPrice ? 'Etsy · ' + b.etsyPrice : 'Etsy', 'etsy');
+      var both = b.amazonCom && b.amazonCa;
+      add(b.amazonCom, both ? 'Amazon.com' : 'Amazon', 'amazon');
+      add(b.amazonCa, both ? 'Amazon.ca' : 'Amazon', 'amazon-ca');
+      return row;
+    }
     function finish(picks) {
       document.getElementById('result-title').textContent = picks.length > 1 ? 'We suggest these' : 'We suggest this one';
       var list = document.getElementById('result-list'); list.innerHTML = '';
       picks.forEach(function (p) {
         var b = books[p.slug];
+        var card = document.createElement('div');
+        card.className = 'rounded-xl bg-white border-2 border-forest p-4';
         var a = document.createElement('a');
         a.href = b.href;
-        a.className = 'flex items-center gap-4 rounded-xl bg-white border-2 border-forest p-4';
+        a.className = 'flex items-center gap-4';
         var img = document.createElement('img');
         img.src = b.cover; img.alt = ''; img.width = 72; img.className = 'shrink-0 w-[72px] h-auto rounded shadow-sm';
         var box = document.createElement('span');
@@ -153,8 +189,11 @@ const books = Object.fromEntries(
         var t = document.createElement('span'); t.className = 'block font-serif font-bold text-navy leading-snug'; t.textContent = b.title;
         var w = document.createElement('span'); w.className = 'block text-sm text-slate-600 mt-1'; w.textContent = p.why;
         var go = document.createElement('span'); go.className = 'block text-sm font-semibold text-forest mt-2'; go.textContent = 'See the book →';
-        box.append(cat, t, w, go); a.append(img, box); list.appendChild(a);
+        box.append(cat, t, w, go); a.append(img, box); card.appendChild(a);
+        card.appendChild(buyRow(b));
+        list.appendChild(card);
       });
+      if (window.applyAmazonRegion) window.applyAmazonRegion(list);
       show(result);
     }
     var q1 = document.getElementById('q1');
@@ -162,5 +201,9 @@ const books = Object.fromEntries(
     document.getElementById('back').addEventListener('click', function () { show(step1); });
     document.getElementById('again').addEventListener('click', function () { show(step1); });
     quiz.hidden = false;
+  </script>
+  <script>
+    import { applyAmazonRegion } from '../lib/amazon-region';
+    (window as any).applyAmazonRegion = applyAmazonRegion;
   </script>
 </BaseLayout>

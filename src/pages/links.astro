@@ -5,6 +5,7 @@
 // big tap targets, every book one tap away, nothing to dig through.
 // The book list reads from SHELF, so a new title appears here automatically.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import QuickBuy from '../components/QuickBuy.astro';
 import { SHELF, coverThumb } from '../data/books';
 import { SITE, SOCIAL_LINKS } from '../data/site';
 
@@ -56,11 +57,12 @@ const discord = SOCIAL_LINKS.find((l) => l.label === 'Discord');
       <p class="pt-4 pb-1 text-xs font-bold uppercase tracking-widest text-slate-600">Our books</p>
 
       {SHELF.map((book) => (
+        <div class="relative rounded-xl bg-white border border-slate-200 p-3 hover:border-forest transition-colors">
         <a
           href={book.productHref}
           data-umami-event="links-click"
           data-umami-event-target={book.slug}
-          class="flex items-center gap-4 rounded-xl bg-white border border-slate-200 p-3 hover:border-forest transition-colors"
+          class="flex items-center gap-4 after:absolute after:inset-0 after:rounded-xl"
         >
           <img
             src={coverThumb(book)}
@@ -74,6 +76,8 @@ const discord = SOCIAL_LINKS.find((l) => l.label === 'Discord');
             <span class="block font-serif font-bold text-navy leading-snug">{book.title}</span>
           </span>
         </a>
+        <div class="relative z-10 mt-3"><QuickBuy bookKey={book.key} /></div>
+        </div>
       ))}
 
       <p class="pt-4 pb-1 text-xs font-bold uppercase tracking-widest text-slate-600">More</p>

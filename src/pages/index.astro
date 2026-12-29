@@ -3,7 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import CTAButton from '../components/CTAButton.astro';
 import { SITE, BOOK_LINKS, etsyPriceLabel } from '../data/site';
-import { DISPLAY_SHELF, SERIES, coverThumb, bookByKey, seriesBadge, seriesShortBadge, seriesFromPrice } from '../data/books';
+import { DISPLAY_SHELF, SHELF, SERIES, coverThumb, bookByKey, seriesBadge, seriesShortBadge, seriesFromPrice } from '../data/books';
+import QuickBuy from '../components/QuickBuy.astro';
 import PromoVideo from '../components/PromoVideo.astro';
 import { STORIES_NEWEST_FIRST, youtubeThumb } from '../data/stories';
 
@@ -97,6 +98,33 @@ const CATEGORIES = [
     </div>
   </section>
 
+  <!-- ============ SHOP NOW ============ -->
+  <!-- Every book with its store links, one tap from the landing page. The
+       fanned shelf below shows one title at a time, so this is the
+       always-visible way to reach Etsy or Amazon without opening a page. -->
+  <section id="shop" class="bg-white scroll-mt-20">
+    <div class="max-w-6xl mx-auto px-6 py-12 md:py-14">
+      <div class="mb-6">
+        <p class="uppercase tracking-widest text-sm font-semibold text-forest mb-1">Buy a book</p>
+        <p class="text-slate-600 text-sm">Printable download from Etsy, or a paperback from Amazon. Tap a store to go straight there.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {SHELF.map((book) => (
+          <div class="flex gap-4 items-start rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <a href={book.productHref} class="shrink-0" tabindex="-1" aria-hidden="true">
+              <img src={coverThumb(book)} alt="" width="56" loading="lazy" decoding="async" class="w-14 h-auto rounded shadow-sm" />
+            </a>
+            <div class="min-w-0">
+              <p class="text-[0.7rem] font-bold uppercase tracking-wide text-forest">{book.category}</p>
+              <a href={book.productHref} class="block font-serif font-bold text-navy leading-snug hover:text-forest-dark mb-2">{book.title}</a>
+              <QuickBuy bookKey={book.key} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
   <!-- ============ CREDIBILITY STRIP ============ -->
   <section class="bg-slate-50 border-y border-slate-200">
     <div class="max-w-5xl mx-auto px-6 py-8 grid sm:grid-cols-3 gap-6 text-center" data-stagger>
@@ -166,6 +194,7 @@ const CATEGORIES = [
                   Printable <span data-catalog-price={item.book.key}>{etsyPriceLabel(BOOK_LINKS[item.book.key].etsyPrice)}</span> on Etsy
                 </p>
               )}
+              <div class="mb-4"><QuickBuy bookKey={item.book.key} /></div>
               <a href={item.book.productHref} class="inline-block text-sm font-semibold text-forest hover:text-forest-dark">
                 Learn more &rarr;
               </a>
@@ -181,6 +210,14 @@ const CATEGORIES = [
               {seriesFromPrice(item.series) && (
                 <p class="text-sm font-semibold text-navy mb-5">Printables from {seriesFromPrice(item.series)} on Etsy</p>
               )}
+              <div class="space-y-3 mb-4">
+                {item.series.books.map((key) => (
+                  <div>
+                    <p class="text-xs font-semibold text-navy mb-1.5">{bookByKey(key).title}</p>
+                    <QuickBuy bookKey={key} />
+                  </div>
+                ))}
+              </div>
               <a href={item.series.productHref} class="inline-block text-sm font-semibold text-forest hover:text-forest-dark">
                 Learn more &rarr;
               </a>
