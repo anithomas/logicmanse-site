@@ -108,6 +108,8 @@ export interface Book {
       visitor arrives on #companion (the printed QR of the Renovation book),
       so that printed URL keeps working. */
   buyersOnly?: boolean;
+  /** A small text link under the closing buy buttons (e.g. a free review copy offer). */
+  footerLink?: { href: string; label: string };
   /** A picture of the spreadsheet, shown in its own band under the hero. */
   spreadsheetPicture?: { src: string; alt: string; caption: string };
   /** A short safety note shown on the product page under the closing buy
@@ -765,6 +767,7 @@ export const BOOKS: Book[] = [
       'Monthly income & expense trackers and a portfolio-wide annual summary built for tax time',
     ],
     buyersOnly: true,
+    footerLink: { href: '/landlord-review-copy/', label: 'Own rental property? Ask for a free copy in return for your honest opinion →' },
     spreadsheetPicture: {
       src: '/rental-management-log/spreadsheet-rent-tracker.jpg',
       alt: 'Rent Tracker tab of the Rental Property spreadsheet, filled in with example figures',

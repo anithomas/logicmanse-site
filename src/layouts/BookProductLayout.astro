@@ -548,6 +548,11 @@ const faqLd = faqJsonLd(book.faq);
       <div class="fade-in-up max-w-xl mx-auto text-left" data-buy-zone>
         <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
       </div>
+      {book.footerLink && (
+        <p class="fade-in-up text-sm text-slate-600 mt-6">
+          <a href={book.footerLink.href} class="text-forest font-semibold hover:underline">{book.footerLink.label}</a>
+        </p>
+      )}
 
       {!book.buyersOnly && <p class="fade-in-up text-sm text-slate-600 mt-8">
         {book.companion ? (
