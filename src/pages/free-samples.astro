@@ -20,14 +20,25 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
     <div class="max-w-3xl mx-auto px-6 py-14 text-center">
       <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-3">Free goodies</p>
       <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">Real pages from every book, free</h1>
-      <p class="text-white/80">Print them, try them, keep them. No sign-up and no email needed.</p>
+      <p class="text-white/80 mb-6">Print them, try them, keep them. No sign-up and no email needed.</p>
+      <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-2">Jump to your book</p>
+      <nav aria-label="Jump to a free sample" class="flex flex-wrap justify-center gap-2">
+        {items.map(({ s, b }) => (
+          <a
+            href={`#${s.slug}`}
+            data-umami-event="sample-jump"
+            data-umami-event-book={s.slug}
+            class="rounded-full bg-white/10 hover:bg-white/20 border border-white/30 text-white text-sm font-semibold px-4 py-2"
+          >{b.title.split(/[:\u2013\u2014-]/)[0].trim()}</a>
+        ))}
+      </nav>
     </div>
   </section>
 
   <section class="bg-slate-50">
     <div class="max-w-5xl mx-auto px-5 py-12 space-y-8">
       {items.map(({ s, b }) => (
-        <article class="fade-in-up rounded-2xl bg-white border border-slate-200 p-5 md:p-7 shadow-sm">
+        <article id={s.slug} class="scroll-mt-4 fade-in-up rounded-2xl bg-white border border-slate-200 p-5 md:p-7 shadow-sm">
           <div class="flex flex-col md:flex-row gap-6">
             <a href={b.productHref} class="shrink-0 self-center md:self-start">
               <img src={coverThumb(b)} alt={b.coverAlt} loading="lazy" decoding="async" class="w-28 md:w-32 h-auto rounded shadow-md" />

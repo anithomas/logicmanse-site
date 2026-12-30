@@ -130,6 +130,26 @@ const structuredData = { '@context': 'https://schema.org', '@graph': [publisher,
       }, true);
     </script>
 
+    <!-- Social visits that arrive "Direct": in-app browsers (TikTok, Instagram,
+         Facebook) often send no referrer. Profile links carry ?utm_source=
+         (see docs/social-profiles.md); when it is there, send one Umami event
+         per visit naming the source, so those visits are counted by network.
+         Nothing personal is read or stored; skipped on "Don't count me". -->
+    <script is:inline>
+      window.addEventListener('load', function () {
+        try {
+          if (localStorage.getItem('umami.disabled') === '1') return;
+          var q = new URLSearchParams(location.search);
+          var src = (q.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+          if (!src || !window.umami || !window.umami.track) return;
+          var key = 'social-visit-' + src;
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, '1');
+          window.umami.track('social-visit', { source: src, medium: (q.get('utm_medium') || '').slice(0, 30), campaign: (q.get('utm_campaign') || '').slice(0, 40), page: location.pathname });
+        } catch (err) { /* counting is optional */ }
+      });
+    </script>
+
     <!-- Runs before first paint so the scroll-driven progress bar and parallax
          is in place immediately. Visitors who ask for reduced motion never
          get the "motion" class and see the plain static layout instead. -->
