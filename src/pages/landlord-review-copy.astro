@@ -1,0 +1,80 @@
+---
+// "Free review copy" offer for landlords, linked from the free-samples page.
+// Requests arrive as ordinary e-mail to the publisher address (a prefilled
+// mailto link), so nothing is stored on this site and no new form is needed.
+// The full PDF is the paid Etsy product, so it is sent by hand to each person
+// who asks; it is never linked from the site.
+//
+// Amazon rules this page follows: the review is optional, honest and
+// can be negative, nothing is given or promised in return, and the reviewer
+// is asked to say they received a free copy.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, BOOK_LINKS } from '../data/site';
+
+const subject = 'Free review copy: Rental Property Record Book';
+const body = [
+  'Hello,',
+  '',
+  'I own rental property and would like the free PDF copy of the Rental Property Record Book.',
+  'I understand that writing a review is optional and that any review should be honest.',
+  '',
+  'My first name: ',
+].join('\n');
+const mailto = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+---
+
+<BaseLayout
+  noindex
+  title="Free copy for landlords: Rental Property Record Book"
+  description="Own rental property? Get a free PDF copy of the Rental Property Record Book and tell us what you honestly think."
+>
+  <section class="bg-navy text-white">
+    <div class="max-w-3xl mx-auto px-6 py-14 text-center">
+      <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-3">For landlords</p>
+      <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">Get a free copy and tell us what you think</h1>
+      <p class="text-white/80">We would like a few landlords to try the Rental Property Record Book for real.</p>
+    </div>
+  </section>
+
+  <section class="bg-white">
+    <div class="max-w-2xl mx-auto px-6 py-12 text-slate-700 leading-relaxed space-y-5">
+      <p>
+        The <strong>Rental Property Record Book</strong> is a rent ledger, tenant and lease log, maintenance record and
+        tax-time summary for a landlord with 1 to 6 properties. If you own rental property, we will email you the
+        full printable PDF for free.
+      </p>
+
+      <h2 class="font-serif font-bold text-navy text-xl pt-2">What we ask</h2>
+      <ul class="list-disc pl-6 space-y-2">
+        <li>Use a few pages for real, for a month or two if you can.</li>
+        <li>If you like, leave a review on Amazon. <strong>That is optional.</strong> You can skip it and still keep the book.</li>
+        <li>If you do review, be honest. A fair review that says what did not work is welcome.</li>
+        <li>Please say in the review that you received a free copy.</li>
+      </ul>
+
+      <h2 class="font-serif font-bold text-navy text-xl pt-2">What you get</h2>
+      <p>
+        The full PDF, sent to your email by hand, usually within a day or two. Nothing else is promised or exchanged,
+        and we will never ask for a good review. Your email is used only to send the book and answer you. It is not added
+        to a mailing list unless you ask for that.
+      </p>
+
+      <div class="text-center pt-4">
+        <a
+          href={mailto}
+          class="inline-block rounded-lg bg-forest text-white font-semibold px-6 py-3"
+          data-umami-event="review-copy-request"
+        >Ask for my free copy</a>
+        <p class="text-sm text-slate-600 mt-3">
+          This opens an email to {SITE.contactEmail}. If it does not open, write to that address and say you own rental property.
+        </p>
+      </div>
+
+      <p class="text-sm text-slate-600 pt-4">
+        Rather see it first? <a class="underline text-forest" href="/free-samples/">Download the free 5-page sample</a>,
+        or <a class="underline text-forest" href={BOOK_LINKS.rentalLog.amazon.com} rel="noopener">view the book on Amazon</a>.
+        Free copies are limited and meant for landlords.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
