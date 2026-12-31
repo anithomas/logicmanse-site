@@ -134,6 +134,10 @@ const MAILTO = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(
       // email us" message is shown for certain, rather than spinning
       // forever on a form that may never boot.
       let everReady = false;
+      // Sending swaps the tall form for a short thank-you, which used to leave
+      // the visitor looking at the footer. When the box shrinks to under half
+      // its tallest height and has slid above the screen, bring it back.
+      let tallest = 0;
       const check = () => {
         const f = frame();
         const h = f ? parseFloat(f.style.height) : 0;
@@ -141,6 +145,10 @@ const MAILTO = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(
           everReady = true;
           host.dataset.ready = '';
           delete host.dataset.failed;
+          if (h < tallest / 2) {
+            tallest = h;
+            if (host.getBoundingClientRect().top < 80) host.scrollIntoView({ block: 'start' });
+          } else tallest = Math.max(tallest, h);
         } else if (everReady) {
           delete host.dataset.ready;
         }
@@ -167,6 +175,7 @@ const MAILTO = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(
   <style>
     .reach-host {
       position: relative;
+      scroll-margin-top: 7rem;
       background: #f8fafc;
     }
     .reach-host:not([data-ready]) {
