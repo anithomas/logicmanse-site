@@ -64,10 +64,8 @@ const { story } = Astro.props;
 </figure>
 
 <script>
-  // Thumbnail-404-fallback and click-to-embed behavior lives in one
-  // shared place (src/lib/story-card-client.ts) so the /stories/ page
-  // and homepage teaser can re-bind it for cards fetched live from
-  // Firestore too, not just these statically-rendered ones.
+  // Thumbnail-404-fallback and click-to-embed behavior
+  // (src/lib/story-card-client.ts).
   import { bindStoryCardInteractions } from '../lib/story-card-client';
   bindStoryCardInteractions(document);
 </script>

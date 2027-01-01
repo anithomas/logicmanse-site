@@ -401,43 +401,6 @@ const CATEGORIES = [
 </BaseLayout>
 
 <script>
-  // The Story Time teaser above renders server-side from the static
-  // fallback list in src/data/stories.ts, so it's complete even with
-  // JavaScript off or Firestore unreachable. Once the page is up, this
-  // swaps those four cards for the four newest from the live Firestore
-  // list (project: logicmanse-site, `stories` collection) — so a new
-  // story published straight in the Firebase Console appears here with
-  // no rebuild or redeploy.
-  import { fetchStoriesNewestFirst } from '../lib/firebase';
-  import { renderStoryTeaserHTML } from '../lib/story-card-client';
-
-  (async () => {
-    try {
-      const stories = await fetchStoriesNewestFirst();
-      if (!stories.length) return; // keep the static fallback already on the page
-
-      const grid = document.getElementById('story-teaser-grid');
-      if (!grid) return;
-      grid.innerHTML = stories.slice(0, 4).map(renderStoryTeaserHTML).join('');
-
-      // These cards are injected after BaseLayout's scroll-reveal
-      // IntersectionObserver has already run its one-time setup, so it
-      // never sees them and they'd otherwise stay invisible (the
-      // ".fade-in-up" class starts at opacity: 0). Show them directly
-      // instead of leaving them to an observer that isn't watching.
-      grid.querySelectorAll('.fade-in-up').forEach((el) => el.classList.add('is-visible'));
-    } catch (err) {
-      // Firestore unreachable, offline, or empty — the statically
-      // rendered teaser already on the page stays exactly as it is.
-      console.warn(
-        'Story Time teaser: could not load the live story list from Firestore, showing the built-in list instead.',
-        err
-      );
-    }
-  })();
-</script>
-
-<script>
   // Hand-of-cards selector for the featured titles. Hover (mouse), focus,
   // arrow keys and the first tap on a card bring it to the front; a tap on
   // the already-front card follows its link. Without JS the first title
