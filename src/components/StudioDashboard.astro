@@ -59,6 +59,13 @@
       <span class="lm-muted" id="kpi-impressions-vs"></span>
       <div class="lm-spark" id="spark-impressions" aria-hidden="true"></div>
     </div>
+    <div class="lm-card lm-kpi" style="--lm-accent: var(--violet)">
+      <span class="lm-label">Comments</span>
+      <span class="lm-big" id="kpi-comments">—</span>
+      <span class="lm-muted"><span id="kpi-likes">—</span> likes in the period</span>
+      <span class="lm-muted" id="kpi-comments-by"></span>
+      <a class="ghost-btn" href="#comments">Read and reply</a>
+    </div>
     <div class="lm-card lm-kpi" style="--lm-accent: var(--sky)">
       <span class="lm-label">Followers, all networks</span>
       <span class="lm-big" id="kpi-followers">—</span>
@@ -202,7 +209,7 @@
         <p class="lm-muted">Most interactions in the period.</p>
         <div class="lm-tablewrap">
           <table class="lm-table">
-            <thead><tr><th>Date</th><th>Network</th><th>Format</th><th class="n">Impr.</th><th class="n">Inter.</th><th>Post</th></tr></thead>
+            <thead><tr><th>Date</th><th>Network</th><th>Format</th><th class="n">Impr.</th><th class="n">Inter.</th><th class="n">Likes</th><th class="n">Comments</th><th>Post</th></tr></thead>
             <tbody id="table-posts"></tbody>
           </table>
         </div>

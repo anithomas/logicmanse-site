@@ -10,6 +10,8 @@ import { verifyIdToken, AuthError } from '../src/auth';
 import { referrerName, isCrawler } from '../src/cloudflare';
 import { orderRevenue } from '../src/etsy';
 import { rowsFrom } from '../src/history';
+import { parseReply, CommentError } from '../src/comments';
+import { parseFeed, joinPosts, unanswered, routeOf, hashFor } from '../../../src/lib/dashboard/comments';
 
 const PROJECT = 'logicmanse-site';
 const ADMIN = 'admin-uid';
@@ -969,7 +971,7 @@ const sumSite = (visits: number, red: number, clicks: number) => ({
 });
 const sumEtsy = (orders: number, revenue = 0) => ({ meta: [], totals: [{ metric: 'Orders', value: orders }, { metric: 'Revenue (CA$)', value: revenue }], daily: [], listings: [], sales: [], ordersDaily: [] });
 const sumPosts = (network: string, count: number, impressions: number) =>
-  Array.from({ length: count }, (_, i) => ({ date: `2026-01-${String(20 + i).padStart(2, '0')}`, network, format: 'Video', impressions, interactions: 0, link: '', text: `${network} post #tag` }));
+  Array.from({ length: count }, (_, i) => ({ date: `2026-01-${String(20 + i).padStart(2, '0')}`, network, format: 'Video', impressions, interactions: 0, link: '', text: `${network} post #tag`, id: `${network}-${i}`, likes: null, comments: null }));
 const sumOf = (snaps: Snapshots, manual = EMPTY_MANUAL, etsyOld = 0) => {
   const social = snaps.social ? socialView(snaps.social, periodOf(snaps.social, 28, '2026-01-28')) : null;
   return summarize({ snaps, social, prevSocial: null, manual, tracked: sumTracked, etsyOld, today: '2026-01-28' });
@@ -1011,4 +1013,155 @@ test('summary: Amazon sales typed in count as sales', () => {
   assert.equal(s.status.label, 'Selling');
   assert.match(s.points[0].text, /No Etsy orders in the last 30 days\. Amazon: 3 copies in 2025-12/);
   assert.ok(!s.unseen.some((u) => /Amazon/.test(u)));
+});
+
+// ---------- comments and replies ----------
+
+const sendJson = (e: Env, path: string, body: unknown, tok?: string, origin: string | null = 'https://admin.logicmanse.ca') =>
+  (async () =>
+    worker.fetch(new Request(`https://admin.logicmanse.ca${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+        ...(origin ? { Origin: origin } : {}),
+        'Cf-Access-Jwt-Assertion': await accessToken(),
+      },
+      body: JSON.stringify(body),
+    }), e))();
+
+function commentsUpstream() {
+  const graph = 'https://graph.facebook.com/v25.0/';
+  upstream[graph] = (req) => {
+    const u = new URL(req.url);
+    if (u.pathname.endsWith('/PAGE/posts'))
+      return Response.json({
+        data: [{
+          id: 'PAGE_1', created_time: '2026-12-30T12:00:00+0000', message: 'Rental book', permalink_url: 'https://www.facebook.com/PAGE/posts/1',
+          reactions: { summary: { total_count: 7 } },
+          comments: {
+            summary: { total_count: 2 },
+            data: [{ id: 'C1', message: 'Is it for Canada?', created_time: '2026-12-31T10:00:00+0000', from: { id: 'U1', name: 'Sam' }, like_count: 1,
+              comments: { data: [{ id: 'C1R', message: 'Yes!', created_time: '2026-12-31T11:00:00+0000', from: { id: 'PAGE', name: 'LogicManse' }, like_count: 0 }] } }],
+          },
+        }],
+      });
+    if (u.pathname.endsWith('/PAGE')) return Response.json({ instagram_business_account: { id: 'IG', username: 'logicmanse' } });
+    if (u.pathname.endsWith('/IG/media'))
+      return Response.json({ data: [{ id: 'M1', timestamp: new Date().toISOString(), caption: 'Hi', permalink: 'https://www.instagram.com/p/x/', like_count: 3, comments_count: 1,
+        comments: { data: [{ id: 'IC1', text: 'Love it <b>', username: 'leia_fan', timestamp: new Date().toISOString(), like_count: 0 }] } }] });
+    if (u.pathname.endsWith('/C1/comments') && req.method === 'POST') return Response.json({ id: 'NEW1' });
+    return new Response('unexpected', { status: 599 });
+  };
+}
+
+test('comments: read as the admin, from Facebook and Instagram, with replies and our own marked', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:access_token', 'page-token');
+  kv.m.set('meta:page_id', 'PAGE');
+  commentsUpstream();
+  assert.equal((await get(e, '/api/comments')).status, 401);
+  const res = await get(e, '/api/comments', await token());
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.ok(!text.includes('page-token'));
+  const body = JSON.parse(text) as { networks: { network: string; connected: boolean; canReply: boolean; note?: string; posts: any[] }[] };
+  const fb = body.networks.find((n) => n.network === 'Facebook')!;
+  assert.equal(fb.connected, true);
+  assert.equal(fb.posts[0].likes, 7);
+  assert.equal(fb.posts[0].comments[0].author, 'Sam');
+  assert.equal(fb.posts[0].comments[0].replies[0].mine, true);
+  const ig = body.networks.find((n) => n.network === 'Instagram')!;
+  assert.equal(ig.posts[0].comments[0].text, 'Love it <b>', 'kept as plain text for the page to show as text');
+  const yt = body.networks.find((n) => n.network === 'YouTube')!;
+  assert.equal(yt.connected, false, 'no YouTube key in this test');
+  // A second read in two minutes is served from the short cache.
+  const before = calls.filter((c) => c.startsWith('https://graph.facebook.com/')).length;
+  await get(e, '/api/comments', await token());
+  assert.equal(calls.filter((c) => c.startsWith('https://graph.facebook.com/')).length, before);
+});
+
+test('comments: a network that refuses is explained, and the others still answer', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:access_token', 'page-token');
+  kv.m.set('meta:page_id', 'PAGE');
+  upstream['https://graph.facebook.com/v25.0/'] = () => Response.json({ error: { message: '(#10) Requires pages_read_user_content permission' } }, { status: 403 });
+  const body = (await (await get(e, '/api/comments', await token())).json()) as { networks: { network: string; note?: string; posts: unknown[] }[] };
+  const fb = body.networks.find((n) => n.network === 'Facebook')!;
+  assert.match(fb.note ?? '', /pages_read_user_content/);
+  assert.match(fb.note ?? '', /Connect Facebook and Instagram again/);
+  assert.equal(fb.posts.length, 0);
+  assert.equal(body.networks.length, 3);
+});
+
+test('comments: a reply needs the studio page, the admin and a valid comment', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:access_token', 'page-token');
+  kv.m.set('meta:page_id', 'PAGE');
+  commentsUpstream();
+  const ok = { network: 'facebook', commentId: 'C1', text: 'Thank you!' };
+  assert.equal((await sendJson(e, '/api/comments/reply', ok, await token(), 'https://evil.example')).status, 403);
+  assert.equal((await sendJson(e, '/api/comments/reply', ok, await token(), null)).status, 403);
+  assert.equal((await sendJson(e, '/api/comments/reply', ok, undefined)).status, 401);
+  assert.equal((await sendJson(e, '/api/comments/reply', { ...ok, network: 'tiktok' }, await token())).status, 400);
+  assert.equal((await sendJson(e, '/api/comments/reply', { ...ok, commentId: '../me' }, await token())).status, 400);
+  assert.equal((await sendJson(e, '/api/comments/reply', { ...ok, text: '   ' }, await token())).status, 400);
+  assert.equal((await sendJson(e, '/api/comments/reply', { ...ok, text: 'x'.repeat(1001) }, await token())).status, 400);
+  assert.equal(calls.filter((c) => c.includes('/C1/comments')).length, 0, 'nothing was posted by a refused call');
+
+  await get(e, '/api/comments', await token()); // fills the cache
+  assert.ok(kv.m.has('cache:comments'));
+  const res = await sendJson(e, '/api/comments/reply', ok, await token());
+  assert.equal(res.status, 200, JSON.stringify(await res.clone().json()));
+  assert.deepEqual(await res.json(), { id: 'NEW1' });
+  assert.ok(!kv.m.has('cache:comments'), 'the next read is fresh');
+  assert.equal((await get(e, '/api/comments', await token(), undefined, null as never)).status, 403, 'no Access sign-in, no answer');
+});
+
+test('comments: replying on YouTube says to connect first when there is no sign-in', async () => {
+  const res = await sendJson(env(), '/api/comments/reply', { network: 'youtube', commentId: 'Ugx12345', text: 'Thanks' }, await token());
+  assert.equal(res.status, 400);
+  assert.match(((await res.json()) as { error: string }).error, /not connected yet|not set up/);
+});
+
+test('comments: the reply check', () => {
+  assert.deepEqual(parseReply('{"network":"Instagram","commentId":"17890","text":" hi "}'), { network: 'instagram', commentId: '17890', text: 'hi' });
+  assert.throws(() => parseReply('nope'), CommentError);
+});
+
+test('comments page: the feed is checked, joined to the posts and linked by address', () => {
+  const feed = parseFeed({
+    fetchedAt: '2026-12-31T12:00:00Z',
+    networks: [
+      { network: 'Facebook', connected: true, canReply: true, posts: [
+        { id: 'PAGE_1', link: 'https://www.facebook.com/x', text: 'Rental', date: '2026-12-30T12:00:00Z', likes: 7, commentCount: 2,
+          comments: [
+            { id: 'C1', author: 'Sam', text: 'Hi', date: '2026-12-31T10:00:00Z', likes: 0, mine: false, replies: [] },
+            { id: 'C2', author: 'LogicManse', text: 'Hello', date: '2026-12-31T10:00:00Z', likes: 0, mine: true, replies: [] },
+            { id: 'C3', author: 'Pat', text: 'Q?', date: '2026-12-31T10:00:00Z', likes: 0, mine: false, replies: [{ id: 'C3R', author: 'LogicManse', text: 'A', date: '', likes: 0, mine: true }] },
+            { nope: true },
+          ] },
+      ] },
+      { network: 'Bluesky', posts: [] },
+    ],
+  });
+  assert.equal(feed.networks.length, 1, 'an unknown network is dropped');
+  const rows = joinPosts(feed, [
+    { date: '2026-12-30', network: 'Facebook', format: 'Post', impressions: 90, interactions: 9, link: 'https://www.facebook.com/x', text: 'Rental', id: 'PAGE_1', likes: 7, comments: 1 },
+    { date: '2026-12-29', network: 'TikTok', format: 'Video', impressions: 10, interactions: 2, link: 'https://www.tiktok.com/v', text: 'Clip', id: 'T1', likes: 1, comments: 3 },
+    { date: '2026-12-28', network: 'Pinterest', format: 'Pin', impressions: 5, interactions: 1, link: '', text: 'Pin', id: 'P1', likes: null, comments: null },
+    { date: '2026-12-01', network: 'Facebook', format: 'Post', impressions: 1, interactions: 0, link: '', text: 'No id', id: '', likes: null, comments: null },
+  ]);
+  assert.deepEqual(rows.map((r) => r.id), ['PAGE_1', 'T1', 'P1'], 'newest first; a post without an id cannot be opened');
+  assert.equal(rows[0].comments, 2, 'the network count wins over an older snapshot count');
+  assert.equal(rows[0].threads.length, 3);
+  assert.equal(unanswered(rows[0]).length, 1, 'only Sam is waiting');
+  assert.equal(rows[1].canRead, false);
+  assert.equal(rows[2].comments, null, 'unknown stays unknown');
+  assert.deepEqual(routeOf(hashFor('Facebook', 'PAGE_1')), { network: 'Facebook', id: 'PAGE_1' });
+  assert.equal(routeOf('#comments'), null);
+  assert.equal(routeOf('#comments/myspace/1'), null);
 });

@@ -1,0 +1,32 @@
+---
+// The Comments tab inside the Publisher's Studio (/admin/). Static markup
+// only: src/lib/dashboard/comments-view.ts fills it after the admin check.
+---
+
+<section id="comments-view" class="lm" hidden aria-label="Comments and replies">
+  <header class="lm-hero">
+    <p class="lm-eyebrow">LogicManse Publications · Social media</p>
+    <h2 class="lm-h1">Comments and replies</h2>
+    <p class="lm-lede" id="cm-lede">Loading comments…</p>
+    <div class="lm-hero-row">
+      <div class="lm-seg" role="group" aria-label="Network">
+        <button type="button" data-cm-filter="All" aria-pressed="true">All</button>
+        <button type="button" data-cm-filter="Facebook" aria-pressed="false">Facebook</button>
+        <button type="button" data-cm-filter="Instagram" aria-pressed="false">Instagram</button>
+        <button type="button" data-cm-filter="YouTube" aria-pressed="false">YouTube</button>
+        <button type="button" data-cm-filter="TikTok" aria-pressed="false">TikTok</button>
+        <button type="button" data-cm-filter="Pinterest" aria-pressed="false">Pinterest</button>
+      </div>
+      <div class="lm-actions">
+        <label class="lm-muted"><input type="checkbox" id="cm-only" checked /> Only posts with comments</label>
+        <button type="button" class="ghost-btn" id="cm-refresh">Get fresh comments</button>
+      </div>
+    </div>
+    <p class="lm-muted" id="cm-fresh"></p>
+    <p class="cm-bad" id="cm-error" role="alert" hidden></p>
+  </header>
+
+  <section class="cm-networks" id="cm-networks" aria-label="Comments by network"></section>
+  <section id="cm-list" class="cm-listing" aria-label="Posts and their comments"></section>
+  <section id="cm-detail" class="cm-listing" aria-label="One post in detail" hidden></section>
+</section>

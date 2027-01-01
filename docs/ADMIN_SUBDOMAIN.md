@@ -149,7 +149,9 @@ professional (Business or Creator) account and linked to that Page.
    If it asks for a **Configuration**, create one with a *User access
    token* and these permissions, and put its ID in `META_CONFIG_ID`:
    `pages_show_list`, `pages_read_engagement`, `read_insights`,
-   `instagram_basic`, `instagram_manage_insights`, `business_management`.
+   `instagram_basic`, `instagram_manage_insights`, `business_management`,
+   and, for the Comments tab, `pages_read_user_content`,
+   `pages_manage_engagement` and `instagram_manage_comments`.
 3. Leave the app in **Development** mode: as its admin you can use these
    permissions on your own Page without Meta's app review.
 4. **App settings → Basic**: put the **App ID** in `META_APP_ID` in
@@ -182,3 +184,40 @@ interactions. Stories aren't listed by Meta's API, so they stay from the file.
 6. In the studio's Dashboard tab, press **Connect TikTok**. The access token
    lasts a day and renews itself from the refresh token (a year), which
    TikTok may replace on each renewal; the new one is kept.
+
+### Comments and replies (the studio's Comments tab)
+
+The Comments tab shows each post's likes, comment count, every comment and
+its replies, with a detail page per post (`#comments/<network>/<post id>`,
+linked from the Dashboard's Comments card and top-posts table) and a reply box
+under each comment. What each network allows:
+
+| Network | Read comments | Reply |
+| --- | --- | --- |
+| Facebook, Instagram | yes | yes |
+| YouTube | yes (existing API key) | yes, after **Connect YouTube** |
+| TikTok | no (count only; TikTok gives apps no comment API) | no |
+| Pinterest | no (nothing; Pinterest v5 has no comment API) | no |
+
+**Facebook and Instagram.** Add the three comment permissions to the Meta
+configuration (step 2 above; with `META_CONFIG_ID` they come from the
+configuration, not the Worker), then press **Connect Facebook and Instagram**
+again so the saved token carries them. In Development mode, as the app's
+admin, no app review is needed for your own Page.
+
+**YouTube replies.** The API key can only read. To reply:
+
+1. Google Cloud Console, same project as the API key → APIs & Services →
+   **OAuth consent screen** (External, add your Google account as a test
+   user) → **Credentials → Create OAuth client ID → Web application**.
+2. Authorised redirect URI: `https://admin.logicmanse.ca/oauth/youtube/callback`.
+3. Put the **client ID** in `wrangler.toml` as `YOUTUBE_CLIENT_ID` (not
+   secret) and save the **client secret** as the Worker secret
+   `YOUTUBE_CLIENT_SECRET`.
+4. In the Comments tab press **Connect YouTube to reply** and choose the
+   channel's account. Only the refresh token is kept, in KV.
+
+Replies are posted as the Page / channel account itself, through the
+Worker, for the signed-in studio admin only (Cloudflare Access, Firebase
+admin check and the studio's own origin are all required). Comments are
+cached for two minutes; posting a reply clears that cache.

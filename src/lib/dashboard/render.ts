@@ -505,6 +505,9 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual
 
     setText('kpi-impressions', social ? fmtN(social.totals.impressions) : '—');
     setText('kpi-interactions', social ? fmtN(social.totals.interactions) : '—');
+    setText('kpi-comments', social?.totals.comments != null ? fmtN(social.totals.comments) : '—');
+    setText('kpi-likes', social?.totals.likes != null ? fmtN(social.totals.likes) : '—');
+    setText('kpi-comments-by', social ? social.byNetwork.filter((r) => r.comments != null).map((r) => `${r.network} ${fmtN(r.comments!)}`).join(' · ') : '');
     vs('kpi-impressions-vs', social?.totals.impressions ?? null, prevSocial ? prevSocial.totals.impressions : null, `Against the ${social?.period.days ?? ''} days before`);
     setText('kpi-followers', social ? fmtN(social.totals.followers) : '—');
     const ch = $('kpi-follower-change');
@@ -992,7 +995,7 @@ function followerBars(el: HTMLElement, s: SocialView, focus: Network | null, set
 
 function topPosts(body: HTMLElement, s: SocialView, focus: Network | null) {
   body.replaceChildren();
-  if (!s.topPosts.length) return emptyRow(body, 6);
+  if (!s.topPosts.length) return emptyRow(body, 8);
   for (const r of s.topPosts) {
     const tr = document.createElement('tr');
     if (focus && r.network === focus) tr.className = 'lm-row-hit';
@@ -1014,7 +1017,16 @@ function topPosts(body: HTMLElement, s: SocialView, focus: Network | null) {
       if (r.text) a.title = r.text;
       cell.append(a);
     }
-    tr.append(td(fmtDay(r.date)), net, td(r.format), td(fmtN(r.impressions), 'n'), td(fmtN(r.interactions), 'n'), cell);
+    // The post's own page: its comments, replies and a reply box.
+    if (r.id) {
+      const d = document.createElement('a');
+      d.href = `#comments/${r.network.toLowerCase()}/${encodeURIComponent(r.id)}`;
+      d.textContent = 'Details';
+      if (cell.childNodes.length) cell.append(' · ');
+      cell.append(d);
+    }
+    const cnt = (v: number | null) => td(v == null ? '—' : fmtN(v), 'n');
+    tr.append(td(fmtDay(r.date)), net, td(r.format), td(fmtN(r.impressions), 'n'), td(fmtN(r.interactions), 'n'), cnt(r.likes), cnt(r.comments), cell);
     body.append(tr);
   }
 }
