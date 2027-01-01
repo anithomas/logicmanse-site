@@ -140,6 +140,17 @@ export const STORIES: Story[] = [
     cast: ['Pip the Ant', 'Mira the Dove', 'The Bird-catcher'],
     youtubeId: '8Hvh_ed8puU',
   },
+  {
+    slug: 'the-lion-and-the-mouse',
+    title: 'The Lion and the Mouse',
+    subtitle: 'A bedtime story about keeping promises',
+    lesson: 'Keeping Promises',
+    ageRange: 'Ages 4–8',
+    description:
+      'When tiny Nibble the field mouse wakes King Duke from his royal nap, he makes a very big promise to the mighty lion. Everyone giggles, until the day King Duke steps into a hunter\'s net and only tiny teeth can set him free.',
+    cast: ['King Duke the Lion', 'Nibble the Mouse'],
+    youtubeId: 'wV3x7UN0vMo',
+  },
 ];
 
 /** Newest-first order for display — stories above are listed oldest to
