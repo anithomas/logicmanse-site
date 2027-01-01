@@ -59,8 +59,8 @@ CF_WEB_ANALYTICS_SITE_TAG = "793e1cd3b8a24afd879db4c329e99e4c"
 # YouTube channel handle for the live social numbers (with its @).
 YOUTUBE_HANDLE = "@antz311"
 # Google OAuth client ID for replying to YouTube comments (not secret; its
-# secret is YOUTUBE_CLIENT_SECRET). Empty until set up: docs/ADMIN_SUBDOMAIN.md.
-YOUTUBE_CLIENT_ID = ""
+# secret is YOUTUBE_CLIENT_SECRET): docs/ADMIN_SUBDOMAIN.md.
+YOUTUBE_CLIENT_ID = "157669082225-8gsil6rsr731rgt7j5v5hpu4j3t5r2ga.apps.googleusercontent.com"
 # Pinterest app ID from developers.pinterest.com (not secret; its secret is).
 PINTEREST_APP_ID = "1659501"
 # Meta app ID (Facebook and Instagram), not secret; its secret is.
