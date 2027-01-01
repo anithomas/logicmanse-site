@@ -8,6 +8,8 @@
  *   /api/dashboard/etsy
  *   /api/dashboard/social      YouTube, Pinterest, Facebook, Instagram, TikTok (social.ts)
 
+ *   GET  /api/comments         comments and replies on every network's recent posts
+ *   POST /api/comments/reply   posts one reply (comments.ts)
  *   /api/dashboard/history     the day-by-day record of the key totals (history.ts)
  *   /api/dashboard/manual      GET / POST the numbers only the publisher can
  *                              supply: KDP, ad spend, costs, email, reviews, targets
@@ -34,6 +36,7 @@ import { OAuthError, PROVIDERS, finishConnect, startConnect } from './oauth';
 import { social, type SocialEnv } from './social';
 import { readHistory, recordHistory } from './history';
 import { ManualError, readManual, saveManual } from './manual';
+import { CommentError, KV_COMMENTS, comments, parseReply, sendReply } from './comments';
 
 export interface Env extends CfEnv, EtsyEnv, AccessEnv, SocialEnv {
   ASSETS: Fetcher;
@@ -114,6 +117,7 @@ async function callback(env: Env, network: string, url: URL): Promise<Response> 
   try {
     const label = await finishConnect(env, network, url);
     await env.DASH_KV.delete('cache:social');
+    await env.DASH_KV.delete(KV_COMMENTS);
     return page(`${label} is connected`, `The dashboard will show ${label} numbers the next time you press Get fresh numbers.`);
   } catch (err) {
     const msg = err instanceof OAuthError ? err.message : 'The sign-in could not be finished.';
@@ -145,7 +149,45 @@ async function files(env: Env): Promise<Response> {
   return json({ files: out });
 }
 
+/** GET /api/comments and POST /api/comments/reply, for the admin only. */
+async function commentsApi(request: Request, env: Env, url: URL): Promise<Response> {
+  const origin = request.headers.get('Origin');
+  if (url.pathname === '/api/comments') {
+    if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
+    if (origin && origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
+    const refused = await admin(request, env);
+    if (refused) return refused;
+    if (url.searchParams.get('fresh') !== '1') {
+      const hit = await env.DASH_KV.get(KV_COMMENTS);
+      if (hit) return json(JSON.parse(hit));
+    }
+    const body = { ...(await comments(env)), fetchedAt: new Date().toISOString() };
+    // Kept only briefly: a new comment should show up within minutes.
+    await env.DASH_KV.put(KV_COMMENTS, JSON.stringify(body), { expirationTtl: 120 });
+    return json(body);
+  }
+  if (url.pathname === '/api/comments/reply') {
+    if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+    // A posting call: it must come from the studio page itself.
+    if (origin !== env.ADMIN_ORIGIN) return json({ error: 'Not allowed from this site.' }, 403);
+    const refused = await admin(request, env);
+    if (refused) return refused;
+    try {
+      const raw = await request.text();
+      if (raw.length > 4000) throw new CommentError('The reply is too long.');
+      const sent = await sendReply(env, parseReply(raw));
+      await env.DASH_KV.delete(KV_COMMENTS);
+      return json(sent);
+    } catch (err) {
+      if (err instanceof CommentError) return json({ error: err.message }, err.status);
+      return json({ error: 'Could not post the reply.' }, 502);
+    }
+  }
+  return json({ error: 'Not found.' }, 404);
+}
+
 async function api(request: Request, env: Env, url: URL): Promise<Response> {
+  if (url.pathname === '/api/comments' || url.pathname.startsWith('/api/comments/')) return commentsApi(request, env, url);
   const c = /^\/api\/connect\/([a-z]+)$/.exec(url.pathname);
   if (c) return connect(request, env, c[1]);
   const m = /^\/api\/dashboard\/([a-z]+)$/.exec(url.pathname);

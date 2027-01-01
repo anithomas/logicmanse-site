@@ -31,7 +31,21 @@ export type SocialEnv = OAuthEnv & {
 type Network = 'Instagram' | 'Facebook' | 'TikTok' | 'YouTube' | 'Pinterest';
 type FollowerKey = 'instagramFollowers' | 'facebookFollowers' | 'tiktokFollowers' | 'youtubeSubscribers' | 'pinterestFollowers';
 
-export type Post = { date: string; network: Network; format: string; impressions: number; interactions: number; link: string; text: string };
+export type Post = {
+  date: string;
+  network: Network;
+  format: string;
+  impressions: number;
+  interactions: number;
+  link: string;
+  text: string;
+  /** The network's own ID for the post, used to open its comments. */
+  id: string;
+  /** Likes (reactions on Facebook); null where the network does not say. */
+  likes: number | null;
+  /** Comments on the post; null where the network does not say. */
+  comments: number | null;
+};
 type Day = Record<FollowerKey, number | null> & { date: string; pinterestOutboundClicks: number | null };
 
 type Part = {
@@ -145,6 +159,9 @@ export async function youtube(env: SocialEnv): Promise<Part> {
         interactions: num(s.likeCount) + num(s.commentCount),
         link: `https://www.youtube.com/watch?v=${encodeURIComponent(b.id)}`,
         text: clip(x.snippet?.title, 300),
+        id: b.id,
+        likes: s.likeCount == null ? null : num(s.likeCount),
+        comments: s.commentCount == null ? null : num(s.commentCount),
       });
     }
   }
@@ -208,6 +225,9 @@ export async function pinterest(env: SocialEnv): Promise<Part> {
         interactions: num(m.ENGAGEMENT),
         link: `https://www.pinterest.com/pin/${encodeURIComponent(String(p.id))}/`,
         text: clip(p.title || p.description, 300),
+        id: String(p.id),
+        likes: null,
+        comments: null,
       });
     }
     bookmark = page.bookmark ?? '';
@@ -305,6 +325,9 @@ export async function facebook(env: SocialEnv): Promise<Part> {
       interactions: stats ? (stats.post_reactions_by_type_total ?? 0) + (stats.post_clicks ?? 0) + num(p.comments?.summary?.total_count) + num(p.shares?.count) : UNKNOWN,
       link: /^https:\/\/(www\.)?facebook\.com\//.test(p.permalink_url ?? '') ? p.permalink_url : `https://www.facebook.com/${encodeURIComponent(p.id)}`,
       text: clip(p.message, 300),
+      id: String(p.id),
+      likes: stats ? (stats.post_reactions_by_type_total ?? 0) : null,
+      comments: p.comments?.summary ? num(p.comments.summary.total_count) : null,
     })),
   };
 }
@@ -319,7 +342,7 @@ export async function instagram(env: SocialEnv): Promise<Part> {
   const page = await graph(pageId, { fields: 'instagram_business_account{id,followers_count}' }, token, 'Instagram account');
   const ig = page.instagram_business_account;
   if (!ig?.id) throw new Error('No Instagram professional account is linked to the Facebook Page.');
-  const media = await withInsights(`${ig.id}/media`, 'id,timestamp,caption,permalink,media_type,media_product_type', 'views,total_interactions', token, 'Instagram posts', (m) => String(m.timestamp).slice(0, 10), { period: 'lifetime' });
+  const media = await withInsights(`${ig.id}/media`, 'id,timestamp,caption,permalink,media_type,media_product_type,like_count,comments_count', 'views,total_interactions', token, 'Instagram posts', (m) => String(m.timestamp).slice(0, 10), { period: 'lifetime' });
   return {
     network: 'Instagram',
     followers: ig.followers_count == null ? null : num(ig.followers_count),
@@ -331,6 +354,10 @@ export async function instagram(env: SocialEnv): Promise<Part> {
       interactions: stats ? (stats.total_interactions ?? 0) : UNKNOWN,
       link: /^https:\/\/(www\.)?instagram\.com\//.test(m.permalink ?? '') ? m.permalink : `https://www.instagram.com/#${encodeURIComponent(String(m.id))}`,
       text: clip(m.caption, 300),
+      id: String(m.id),
+      // Instagram hides the like count on a post the owner has hidden it on.
+      likes: m.like_count == null ? null : num(m.like_count),
+      comments: m.comments_count == null ? null : num(m.comments_count),
     })),
   };
 }
@@ -385,6 +412,9 @@ export async function tiktok(env: SocialEnv): Promise<Part> {
         interactions: num(v.like_count) + num(v.comment_count) + num(v.share_count),
         link: /^https:\/\/(www\.|m\.|vm\.)?tiktok\.com\//.test(share) ? share : 'https://www.tiktok.com/',
         text: clip(v.title || v.video_description, 300),
+        id: String(v.id),
+        likes: num(v.like_count),
+        comments: num(v.comment_count),
       });
     }
     if (older || !page.has_more || !page.cursor) break;

@@ -21,6 +21,7 @@ import { BOOKS, SERIES, coverThumb, seriesBadge } from '../data/books';
 import { BOOK_LINKS } from '../data/site';
 import { CATEGORIES, type CatalogEntry } from '../lib/catalog';
 import StudioDashboard from '../components/StudioDashboard.astro';
+import StudioComments from '../components/StudioComments.astro';
 import { onPublicSite } from '../lib/admin-host';
 
 // Each built-in title as it is on the site today. The studio shows these
@@ -134,6 +135,7 @@ const CSP = [
         <nav class="tabs" aria-label="Studio sections">
           <button type="button" class="tab" data-tab="shelf" aria-pressed="true">Shelf</button>
           <button type="button" class="tab" data-tab="dashboard" aria-pressed="false">Dashboard</button>
+          <button type="button" class="tab" data-tab="comments" aria-pressed="false">Comments</button>
         </nav>
         <div class="who">
           <span id="who-name" class="who-name"></span>
@@ -181,6 +183,7 @@ const CSP = [
       </div>
 
       <StudioDashboard />
+      <StudioComments />
     </div>
 
     <dialog id="add-dialog" class="dialog">
@@ -315,6 +318,31 @@ const CSP = [
       .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,.25); border: 1px solid var(--line); }
       .tab { border: 0; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; padding: 7px 14px; border-radius: 999px; }
       .tab[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+      /* ---------- comments tab ---------- */
+      .cm-networks { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+      .cm-net { display: grid; gap: 6px; align-content: start; border-top: 3px solid var(--lm-accent); }
+      .cm-status-line { font-size: 12px; }
+      .cm-listing { display: grid; gap: 16px; }
+      .cm-post-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+      .cm-links { margin-left: auto; display: inline-flex; gap: 14px; }
+      .cm-links a { color: var(--sky); font-size: 13px; font-weight: 600; }
+      .cm-post-text { margin: 0 0 6px; font-weight: 600; line-height: 1.4; white-space: pre-line; }
+      h3.cm-post-text { font-size: 20px; }
+      .cm-stats { margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+      .cm-threads { display: grid; gap: 14px; }
+      .cm-thread { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+      .cm-replies { display: grid; gap: 8px; margin-left: 38px; padding-left: 12px; border-left: 2px solid var(--line); }
+      .cm-msg { display: flex; gap: 10px; align-items: flex-start; }
+      .cm-msg-body { min-width: 0; }
+      .cm-msg-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; }
+      .cm-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+      .cm-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: rgba(255,255,255,.14); }
+      .cm-avatar.cm-mine { background: var(--violet, #7c5cff); }
+      .cm-reply { margin-left: 38px; display: grid; gap: 6px; }
+      .cm-area { width: 100%; box-sizing: border-box; resize: vertical; border-radius: 12px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: inherit; font: inherit; padding: 8px 10px; }
+      .cm-reply-row { display: flex; gap: 12px; align-items: center; }
+      .cm-bad { color: #ff8a8a; }
 
       /* ---------- business dashboard (Dashboard tab) ---------- */
       .lm { display: grid; gap: 28px; padding-top: 32px; --lm-panel: linear-gradient(170deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); }

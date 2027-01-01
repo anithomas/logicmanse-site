@@ -60,6 +60,11 @@ export type Post = {
   interactions: number;
   link: string;
   text: string;
+  /** The network's own ID for the post; '' in older files. */
+  id: string;
+  /** null where the network does not say (or the file predates this). */
+  likes: number | null;
+  comments: number | null;
 };
 export type SocialSnap = {
   meta: Meta[];
@@ -208,6 +213,9 @@ export function parseSnapshot(kind: Kind, o: unknown): Snapshots[Kind] {
           interactions: numOrNull(r.interactions, `${at} interactions`) ?? 0,
           link: str(r.link, `${at} link`, 500),
           text: str(r.text, `${at} text`, 300),
+          id: typeof r.id === 'string' && r.id.length <= 200 ? r.id : '',
+          likes: numOrNull(r.likes, `${at} likes`),
+          comments: numOrNull(r.comments, `${at} comments`),
         })),
         youtube: rows(o, 'youtube', kind, (r, at) => ({ date: date(r.date, `${at} date`), views: numOrNull(r.views, `${at} views`) ?? 0 }), false)
           .sort((a, b) => a.date.localeCompare(b.date)),
@@ -265,7 +273,7 @@ const FOLLOWER_COL: Record<Network, keyof SocialDay> = {
 };
 
 export type FollowerRow = { network: Network; followers: number | null; change: number | null };
-export type NetworkRow = { network: Network; posts: number | null; impressions: number; interactions: number | null; followers: number | null };
+export type NetworkRow = { network: Network; posts: number | null; impressions: number; interactions: number | null; followers: number | null; likes: number | null; comments: number | null };
 export type DayRow = { date: string; total: number } & Record<Network, number>;
 
 export type SocialView = {
@@ -274,7 +282,7 @@ export type SocialView = {
   followersByDay: { date: string; followers: number }[];
   byNetwork: NetworkRow[];
   byDay: DayRow[];
-  totals: { impressions: number; interactions: number; followers: number; followerChange: number | null; pinterestOutbound: number | null };
+  totals: { impressions: number; interactions: number; followers: number; followerChange: number | null; pinterestOutbound: number | null; likes: number | null; comments: number | null };
   topPosts: Post[];
 };
 
@@ -304,10 +312,13 @@ export function socialView(s: SocialSnap, period: Period): SocialView {
   const byNetwork: NetworkRow[] = NETWORKS.map((network) => {
     const p = posts.filter((r) => r.network === network);
     const f = followers.find((r) => r.network === network)?.followers ?? null;
+    // Unknown stays unknown: a network that gives no like or comment counts shows "—".
+    const likes = p.some((r) => r.likes != null) ? sum(p, (r) => r.likes) : null;
+    const comments = p.some((r) => r.comments != null) ? sum(p, (r) => r.comments) : null;
     if (network === 'YouTube') {
-      return { network, posts: p.length || null, impressions: sum(youtube, (r) => r.views), interactions: p.length ? sum(p, (r) => r.interactions) : null, followers: f };
+      return { network, posts: p.length || null, impressions: sum(youtube, (r) => r.views), interactions: p.length ? sum(p, (r) => r.interactions) : null, followers: f, likes, comments };
     }
-    return { network, posts: p.length, impressions: sum(p, (r) => r.impressions), interactions: sum(p, (r) => r.interactions), followers: f };
+    return { network, posts: p.length, impressions: sum(p, (r) => r.impressions), interactions: sum(p, (r) => r.interactions), followers: f, likes, comments };
   });
 
   const days = new Map<string, DayRow>();
@@ -337,6 +348,8 @@ export function socialView(s: SocialSnap, period: Period): SocialView {
       // read at all, is "—" on the page, never a made-up 0.
       followerChange: followers.some((r) => r.change != null) ? sum(followers, (r) => r.change) : null,
       pinterestOutbound: daily.some((r) => r.pinterestOutboundClicks != null) ? sum(daily, (r) => r.pinterestOutboundClicks) : null,
+      likes: byNetwork.some((r) => r.likes != null) ? sum(byNetwork, (r) => r.likes) : null,
+      comments: byNetwork.some((r) => r.comments != null) ? sum(byNetwork, (r) => r.comments) : null,
     },
     topPosts: posts
       .slice()

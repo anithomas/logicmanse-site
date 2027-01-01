@@ -18,6 +18,9 @@ export type OAuthEnv = {
   META_CONFIG_ID?: string;
   /** Which Facebook Page to read when the sign-in can see several. */
   FACEBOOK_PAGE_ID?: string;
+  /** Google OAuth client for YouTube replies (separate from the read-only API key). */
+  YOUTUBE_CLIENT_ID?: string;
+  YOUTUBE_CLIENT_SECRET?: string;
   TIKTOK_CLIENT_KEY?: string;
   TIKTOK_CLIENT_SECRET?: string;
   ETSY_API_KEY?: string;
@@ -56,7 +59,7 @@ export const PROVIDERS: Record<string, Provider> = {
     label: 'Facebook and Instagram',
     authorizeUrl: 'https://www.facebook.com/v25.0/dialog/oauth',
     tokenUrl: 'https://graph.facebook.com/v25.0/oauth/access_token',
-    scope: 'pages_show_list,pages_read_engagement,read_insights,instagram_basic,instagram_manage_insights,business_management',
+    scope: 'pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_engagement,read_insights,instagram_basic,instagram_manage_insights,instagram_manage_comments,business_management',
     clientId: (e) => e.META_APP_ID,
     clientSecret: (e) => e.META_APP_SECRET,
     extra: (e, url) => {
@@ -67,6 +70,20 @@ export const PROVIDERS: Record<string, Provider> = {
       }
     },
     finish: metaFinish,
+  },
+  youtube: {
+    label: 'YouTube',
+    authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: 'https://oauth2.googleapis.com/token',
+    // Only to read and reply to comments on the channel's own videos.
+    scope: 'https://www.googleapis.com/auth/youtube.force-ssl',
+    clientId: (e) => e.YOUTUBE_CLIENT_ID,
+    clientSecret: (e) => e.YOUTUBE_CLIENT_SECRET,
+    extra: (_e, url) => {
+      // Google hands out a refresh token only for an offline consent.
+      url.searchParams.set('access_type', 'offline');
+      url.searchParams.set('prompt', 'consent');
+    },
   },
   tiktok: {
     label: 'TikTok',

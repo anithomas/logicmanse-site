@@ -25,7 +25,7 @@ import { EMPTY_MANUAL, parseManual, type Manual } from './manual';
 export const DASHBOARD_COLLECTION = 'dashboard';
 const LIVE_PATH = '/api/dashboard/';
 /** The only places a Connect button may send the admin. */
-const CONSENT_PAGES = ['https://www.pinterest.com/oauth/', 'https://www.facebook.com/v25.0/dialog/oauth', 'https://www.tiktok.com/v2/auth/authorize/', 'https://www.etsy.com/oauth/connect'];
+export const CONSENT_PAGES = ['https://accounts.google.com/o/oauth2/v2/auth', 'https://www.pinterest.com/oauth/', 'https://www.facebook.com/v25.0/dialog/oauth', 'https://www.tiktok.com/v2/auth/authorize/', 'https://www.etsy.com/oauth/connect'];
 
 type Notify = (message: string, bad?: boolean) => void;
 
@@ -34,7 +34,7 @@ export type DashboardTab = { refresh(fresh?: boolean): Promise<void>; wipe(): vo
 type LiveResult = { kind: LiveKind; snap?: Snapshots[LiveKind]; networks?: string[]; at?: Date; error?: string; notSetUp?: boolean };
 
 /** Asks the Worker for one source's live numbers, as the signed-in admin. */
-async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<LiveResult> {
+export async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<LiveResult> {
   try {
     const token = await user.getIdToken();
     const res = await fetch(`${LIVE_PATH}${kind}${fresh ? '?fresh=1' : ''}`, {
@@ -55,7 +55,7 @@ async function fetchLive(kind: LiveKind, user: User, fresh: boolean): Promise<Li
   }
 }
 
-const authed = async (user: User, init: RequestInit = {}): Promise<RequestInit> => ({
+export const authed = async (user: User, init: RequestInit = {}): Promise<RequestInit> => ({
   ...init,
   headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${await user.getIdToken()}` },
   cache: 'no-store',
@@ -111,6 +111,26 @@ async function fetchFiles(user: User): Promise<Partial<Record<Kind, { snap: Snap
     return out;
   } catch {
     return {};
+  }
+}
+
+/** Sends the admin to a network's own consent page (see oauth.ts in the Worker). */
+export async function startConnect(user: User | null, network: string, notify: Notify) {
+  if (!user) return;
+  try {
+    const res = await fetch(`/api/connect/${encodeURIComponent(network)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+      cache: 'no-store',
+      credentials: 'same-origin',
+      referrerPolicy: 'no-referrer',
+    });
+    const body = (await res.json()) as { url?: string; error?: string };
+    const url = body.url ?? '';
+    if (!res.ok || !CONSENT_PAGES.some((p) => url.startsWith(p))) throw new Error(body.error || `answered ${res.status}`);
+    window.location.assign(url);
+  } catch (err) {
+    notify(`Could not start the ${network} sign-in: ${(err as Error).message}`, true);
   }
 }
 
@@ -195,26 +215,7 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
     await refresh();
   }
 
-  /** Sends the admin to a network's own consent page (see oauth.ts in the Worker). */
-  async function connect(network: string) {
-    const user = currentUser();
-    if (!user) return;
-    try {
-      const res = await fetch(`/api/connect/${encodeURIComponent(network)}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-        cache: 'no-store',
-        credentials: 'same-origin',
-        referrerPolicy: 'no-referrer',
-      });
-      const body = (await res.json()) as { url?: string; error?: string };
-      const url = body.url ?? '';
-      if (!res.ok || !CONSENT_PAGES.some((p) => url.startsWith(p))) throw new Error(body.error || `answered ${res.status}`);
-      window.location.assign(url);
-    } catch (err) {
-      notify(`Could not start the ${network} sign-in: ${(err as Error).message}`, true);
-    }
-  }
+  const connect = (network: string) => startConnect(currentUser(), network, notify);
 
   view = mountDashboard({
     onLoadFiles: (files) => void loadFiles(files),
