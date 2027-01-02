@@ -22,6 +22,7 @@ import {
   type Meta,
   type Network,
   type Snapshots,
+  type SignupsSnap,
   type SocialView,
   type Tracked,
 } from './data';
@@ -283,9 +284,10 @@ type State = {
   focus: Network | null;
   history: HistoryRow[];
   manual: Manual;
+  signups: SignupsSnap | null;
 };
 
-export type Extra = { history?: HistoryRow[]; manual?: Manual };
+export type Extra = { history?: HistoryRow[]; manual?: Manual; signups?: SignupsSnap | null };
 export type Dashboard = { update(snaps: Snapshots, notes: State['notes'], extra?: Extra): void };
 
 type Handlers = {
@@ -298,7 +300,7 @@ type Handlers = {
 
 /** Wires the dashboard's controls and draws it. Call once; then update(). */
 export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual }: Handlers): Dashboard {
-  const state: State = { snaps: {}, notes: {}, days: 28, focus: null, history: [], manual: EMPTY_MANUAL };
+  const state: State = { snaps: {}, notes: {}, days: 28, focus: null, history: [], manual: EMPTY_MANUAL, signups: null };
   const root = $('dash-view');
   let lastCsv: () => string = () => '';
 
@@ -549,9 +551,25 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual
     const bookVisits = tracked.reduce((a, t) => a + (byPath.get(t.path.length > 1 ? t.path.replace(/\/+$/, '') : t.path) ?? 0), 0);
     setText('kpi-click-rate', clickTotal != null && bookVisits ? fmtPct(clickTotal / bookVisits) : '—');
     const em = latest(manual.email);
-    setText('kpi-email', em ? fmtN(em.subscribers) : '—');
-    setText('kpi-email-note', em ? `As typed in on ${fmtDay(em.date)}` : 'Type the size in from Hostinger Reach ("Add my numbers")');
-    goal('kpi-email-goal', em?.subscribers ?? null, manual.targets.subscribers, 'subscribers');
+    // Live from Reach when the Worker has a token; otherwise the typed-in size.
+    const su = state.signups;
+    const listSize = su ? Math.max(0, su.total - (su.byStatus.unsubscribed ?? 0)) : (em?.subscribers ?? null);
+    setText('kpi-email', listSize != null ? fmtN(listSize) : '—');
+    setText('kpi-email-note', su ? 'Live from Hostinger Reach, not counting people who unsubscribed' : em ? `As typed in on ${fmtDay(em.date)}` : 'Not connected to Reach yet; type the size in ("Add my numbers")');
+    goal('kpi-email-goal', listSize, manual.targets.subscribers, 'subscribers');
+
+    const sb = $('table-signups');
+    sb.replaceChildren();
+    if (su?.forms.length) {
+      for (const r of su.forms) {
+        const tr = document.createElement('tr');
+        tr.append(td(r.form), td(fmtN(r.people), 'n'));
+        sb.append(tr);
+      }
+    } else emptyRow(sb, 2);
+    const st = su?.byStatus ?? {};
+    setText('signups-total', su ? fmtN(su.total) : '—');
+    setText('signups-detail', su ? `${fmtN(st.subscribed ?? 0)} subscribed, ${fmtN(st.confirmed ?? 0)} confirmed, ${fmtN(st.pending ?? 0)} waiting to confirm, ${fmtN(st.unsubscribed ?? 0)} unsubscribed` : 'Not connected to Reach yet.');
 
     spark($('spark-impressions'), social ? social.byDay.map((r) => ({ date: r.date, v: r.total })) : [], COLORS.pink);
     spark($('spark-followers'), social ? social.followersByDay.map((r) => ({ date: r.date, v: r.followers })) : [], COLORS.sky);
@@ -659,6 +677,7 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual
       ['Website', snaps.website?.meta],
       ['Etsy', snaps.etsy?.meta],
       ['Free downloads', snaps.freebies?.meta],
+      ['Email sign-ups', state.signups ? [{ label: 'Hostinger Reach', value: 'live counts only, no names or addresses.' }] : undefined],
     ];
     for (const [label, meta] of groups) {
       const li = document.createElement('li');
@@ -675,6 +694,7 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual
       state.notes = notes;
       if (extra?.history) state.history = extra.history;
       if (extra?.manual) state.manual = extra.manual;
+      if (extra && 'signups' in extra) state.signups = extra.signups ?? null;
       draw();
     },
   };

@@ -552,6 +552,21 @@ export function changeText(now: number, before: number): string {
 
 // ---------------------------------------------------------------- live numbers
 
+/** Email sign-ups from Hostinger Reach, counts only (the Worker's /signups). */
+export type SignupsSnap = { total: number; byStatus: Record<string, number>; forms: { form: string; people: number }[] };
+
+/** Checks the Worker's sign-up counts; null when the answer is not in that shape. */
+export function parseSignups(o: unknown): SignupsSnap | null {
+  if (!isObj(o) || typeof o.total !== 'number' || !Number.isFinite(o.total) || !Array.isArray(o.forms) || !isObj(o.byStatus)) return null;
+  const byStatus: Record<string, number> = {};
+  for (const [k, v] of Object.entries(o.byStatus)) if (typeof v === 'number' && Number.isFinite(v)) byStatus[k.slice(0, 30)] = v;
+  const forms = o.forms
+    .filter((r): r is Record<string, unknown> => isObj(r) && typeof r.people === 'number' && Number.isFinite(r.people))
+    .slice(0, 100)
+    .map((r) => ({ form: str(r.form, 'signups form', 120), people: r.people as number }));
+  return { total: o.total, byStatus, forms };
+}
+
 /** Sources the live-numbers Worker can answer (cloudflare-worker/admin). */
 export const LIVE_KINDS = ['website', 'freebies', 'etsy', 'social'] as const;
 export type LiveKind = (typeof LIVE_KINDS)[number];

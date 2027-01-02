@@ -11,6 +11,7 @@ import { referrerName, isCrawler } from '../src/cloudflare';
 import { orderRevenue } from '../src/etsy';
 import { rowsFrom } from '../src/history';
 import { parseReply, CommentError } from '../src/comments';
+import { parseSignups } from '../../../src/lib/dashboard/data';
 import { parseFeed, joinPosts, unanswered, routeOf, hashFor } from '../../../src/lib/dashboard/comments';
 
 const PROJECT = 'logicmanse-site';
@@ -1181,4 +1182,57 @@ test('comments: a post that counts comments but returns none names the missing p
   const body = (await (await get(e, '/api/comments', await token())).json()) as { networks: { network: string; note?: string }[] };
   const fb = body.networks.find((n) => n.network === 'Facebook')!;
   assert.match(fb.note ?? '', /missing pages_read_user_content, pages_manage_engagement/);
+});
+
+
+// ---------- email sign-ups (Hostinger Reach) ----------
+
+const PROFILE = '3f346d75-fc58-4963-896d-ec1ece3e75f1';
+const TAG_A = '11111111-1111-4111-8111-111111111111';
+const TAG_B = '22222222-2222-4222-8222-222222222222';
+
+test('email sign-ups: counts per form, no contact details in the answer', async () => {
+  const e = { ...env(), HOSTINGER_API_TOKEN: 'hostinger-secret', REACH_PROFILE_ID: PROFILE };
+  const base = `https://developers.hostinger.com/api/reach/v1/profiles/${PROFILE}/`;
+  upstream[base] = (req) => {
+    assert.equal(req.headers.get('Authorization'), 'Bearer hostinger-secret');
+    const u = new URL(req.url);
+    if (u.pathname.endsWith('/tags')) {
+      return Response.json([
+        { uuid: TAG_A, type: 'form', value: 'form:Leia Coloring Book' },
+        { uuid: TAG_B, type: 'form', value: 'form:Rental' },
+        { uuid: '33333333-3333-4333-8333-333333333333', type: 'custom', value: 'VIP' },
+      ]);
+    }
+    assert.equal(u.searchParams.get('per_page'), '1');
+    const tag = u.searchParams.get('tag_uuid');
+    const status = u.searchParams.get('subscription_status');
+    const total = tag === TAG_A ? 1 : tag === TAG_B ? 0 : status === 'unsubscribed' ? 1 : status === 'subscribed' ? 2 : status === 'pending' ? 0 : status === 'confirmed' ? 0 : 3;
+    // A real contact row, which must never reach the answer.
+    return Response.json({ data: [{ uuid: TAG_A, email: 'someone@example.com', name: 'Someone' }], meta: { total } });
+  };
+  const res = await get(e, '/api/dashboard/signups', await token());
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.ok(!text.includes('someone@example.com') && !text.includes('hostinger-secret'));
+  const body = JSON.parse(text);
+  assert.equal(body.total, 3);
+  assert.deepEqual(body.byStatus, { subscribed: 2, confirmed: 0, pending: 0, unsubscribed: 1 });
+  assert.deepEqual(body.forms, [{ form: 'Leia Coloring Book', people: 1 }, { form: 'Rental', people: 0 }]);
+  assert.deepEqual(parseSignups(body), { total: 3, byStatus: body.byStatus, forms: body.forms });
+});
+
+test('email sign-ups: says what is missing, and refuses strangers', async () => {
+  const e = env();
+  const res = await get(e, '/api/dashboard/signups', await token());
+  assert.equal(res.status, 502);
+  assert.match(((await res.json()) as { error: string }).error, /HOSTINGER_API_TOKEN/);
+  assert.equal((await get(e, '/api/dashboard/signups')).status, 401);
+
+  const bad = { ...env(), HOSTINGER_API_TOKEN: 't', REACH_PROFILE_ID: PROFILE };
+  upstream[`https://developers.hostinger.com/`] = () => new Response('no', { status: 401 });
+  const refused = await get(bad, '/api/dashboard/signups', await token());
+  assert.equal(refused.status, 502);
+  assert.match(((await refused.json()) as { error: string }).error, /refused the API token/);
+  assert.equal(parseSignups({ total: 'x' }), null);
 });

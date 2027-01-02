@@ -185,6 +185,26 @@ interactions. Stories aren't listed by Meta's API, so they stay from the file.
    lasts a day and renews itself from the refresh token (a year), which
    TikTok may replace on each renewal; the new one is kept.
 
+### Email sign-ups (Hostinger Reach)
+
+The Dashboard's "Email sign-ups" section and the Email list card read counts
+from Hostinger Reach's public API: the total, the split by status, and one
+count per sign-up form (each form tags its contacts `form:<name>`). Only
+numbers are read into the answer; no names or addresses reach the page.
+
+1. In Hostinger (hpanel.hostinger.com) open **API** → **API tokens** → **New
+   token**. Hostinger's tokens have no per-product scope: this one can reach
+   everything the account can through the public API (domains, hosting, VPS,
+   billing, Reach). Give it the shortest expiry you can live with, and keep it
+   only in step 2.
+2. Save it on the Worker, pasting it at the prompt only:
+   `npx wrangler secret put HOSTINGER_API_TOKEN` (in `cloudflare-worker/admin`).
+3. `REACH_PROFILE_ID` in `wrangler.toml` is the Reach profile to count.
+4. Press **Get fresh numbers** in the Dashboard.
+
+Until the secret is set, the card says it isn't connected and the typed-in
+list size ("Add my numbers") is used instead.
+
 ### Comments and replies (the studio's Comments tab)
 
 The Comments tab shows each post's likes, comment count, every comment and

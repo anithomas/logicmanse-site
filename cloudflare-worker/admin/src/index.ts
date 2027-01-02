@@ -7,6 +7,7 @@
  *   /api/dashboard/freebies
  *   /api/dashboard/etsy
  *   /api/dashboard/social      YouTube, Pinterest, Facebook, Instagram, TikTok (social.ts)
+ *   /api/dashboard/signups     email sign-ups per form, counts only (reach.ts)
 
  *   GET  /api/comments         comments and replies on every network's recent posts
  *   POST /api/comments/reply   posts one reply (comments.ts)
@@ -34,11 +35,12 @@ import { freebies, website, type CfEnv } from './cloudflare';
 import { etsy, type EtsyEnv } from './etsy';
 import { OAuthError, PROVIDERS, finishConnect, startConnect } from './oauth';
 import { social, type SocialEnv } from './social';
+import { signups, type ReachEnv } from './reach';
 import { readHistory, recordHistory } from './history';
 import { ManualError, readManual, saveManual } from './manual';
 import { CommentError, KV_COMMENTS, comments, parseReply, sendReply } from './comments';
 
-export interface Env extends CfEnv, EtsyEnv, AccessEnv, SocialEnv {
+export interface Env extends CfEnv, EtsyEnv, AccessEnv, SocialEnv, ReachEnv {
   ASSETS: Fetcher;
   FIREBASE_PROJECT_ID: string;
   ADMIN_ORIGIN: string;
@@ -51,6 +53,7 @@ const SOURCES = {
   freebies: (env: Env) => freebies(env, Math.min(30, Math.max(1, Number(env.FREEBIE_DAYS) || 14))),
   etsy: (env: Env) => etsy(env),
   social: (env: Env) => social(env),
+  signups: (env: Env) => signups(env),
 } as const;
 type Source = keyof typeof SOURCES;
 
