@@ -2,10 +2,11 @@
 // "Free 5-page sample" section for a book page. The pages, the PDF and
 // the wording come from src/data/samples.ts. Every book page shows the
 // same section in the same place, so a visitor can always try a book
-// before buying it. The button downloads the PDF directly; the free list
-// ask sits right under it.
+// before buying it. The PDFs are emailed: the button opens the sign-up form
+// right here and the links arrive by email (see docs/EMAIL_LIST.md).
 import type { FreeSample } from '../data/samples';
-import FreeUpdatesOptIn from './FreeUpdatesOptIn.astro';
+import InlineSignup from './InlineSignup.astro';
+import { REACH_FORMS } from '../data/site';
 interface Props {
   sample: FreeSample;
   title: string;
@@ -43,17 +44,19 @@ const { sample, title } = Astro.props;
     </ol>
 
     <div class="fade-in-up max-w-xl mx-auto text-center">
-      <a
-        href={sample.pdf}
-        download
-        class="inline-flex items-center justify-center gap-2 bg-forest hover:bg-forest/90 text-white font-semibold rounded-lg px-7 py-4 shadow-md"
-        data-umami-event="sample-download"
-        data-umami-event-book={sample.slug}
-      >
-        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16" /></svg>
-        Download the free sample (PDF, {sample.size})
-      </a>
+      <ol class="text-sm text-slate-600 text-left max-w-sm mx-auto mb-5 space-y-1 list-decimal pl-5">
+        <li>Tap the green button.</li>
+        <li>Type your email.</li>
+        <li>We email you the free samples of every book. Check your junk folder if you do not see it.</li>
+      </ol>
+      <InlineSignup
+        href={REACH_FORMS.samples}
+        label="Email me the free samples"
+        where={`sample-${sample.slug}`}
+        panel={`signup-panel-sample-${sample.slug}`}
+      />
       <p class="text-sm text-slate-600 mt-3">Free for personal use.</p>
+      <div id={`signup-panel-sample-${sample.slug}`} data-signup-panel hidden class="mt-6 scroll-mt-24"></div>
       <p class="text-sm text-slate-600 mt-4 leading-relaxed">
         <strong class="text-navy">Printing tip:</strong> {sample.printTip}
         <a href="/printing-guide/" class="text-forest underline">Printing guide</a>
@@ -62,7 +65,6 @@ const { sample, title } = Astro.props;
         Liked it? <a href="#buy" class="text-forest underline" data-umami-event="sample-to-buy" data-umami-event-book={sample.slug}>Get the full book</a>
         · Questions? <a href="/contact/" class="text-forest underline">Contact us</a>
       </p>
-      <FreeUpdatesOptIn where={`sample-${sample.slug}`} />
     </div>
   </div>
 </section>

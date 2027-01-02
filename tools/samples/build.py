@@ -13,6 +13,9 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent
 SITE = pathlib.Path('/home/claude/work/logicmanse-site')
 OUT = SITE / 'public' / 'samples'
+# The PDFs are emailed, not linked from the site: they live under an unlisted
+# folder (see docs/EMAIL_LIST.md, 'Free samples are emailed').
+PDF_OUT = SITE / 'public' / 'dl' / 'firomen5gydyrohr5gbbiadf'
 BOOKS = json.loads((ROOT / 'books.json').read_text())
 
 NAVY, FOREST = '#0B1F3A', '#1F6F4A'
@@ -123,6 +126,7 @@ def build(b):
     if not src.exists():
         print('missing source', src); return
     OUT.mkdir(parents=True, exist_ok=True)
+    PDF_OUT.mkdir(parents=True, exist_ok=True)
     chrome_pdf(welcome_html(b), ROOT / 'w.pdf')
     chrome_pdf(closing_html(b), ROOT / 'c.pdf')
     out = pikepdf.new()
@@ -148,7 +152,7 @@ def build(b):
     with pikepdf.open(ROOT / 'c.pdf') as c: out.pages.extend(c.pages)
     out.docinfo['/Title'] = f"{b['title']} — Free {len(b['pages'])}-page sample"
     out.docinfo['/Author'] = '@Antz, LogicManse Publications'
-    dest = OUT / f"{b['slug']}-free-sample.pdf"
+    dest = PDF_OUT / f"{b['slug']}-free-sample.pdf"
     out.save(dest, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
     # Preview images for the website: the 5 book pages
     prev = OUT / b['slug']; prev.mkdir(exist_ok=True)

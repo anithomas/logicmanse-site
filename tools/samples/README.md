@@ -1,6 +1,6 @@
 # Free 5-page samples
 
-`build.py` makes `public/samples/<slug>-free-sample.pdf` (welcome page, 5 book
+`build.py` makes the PDFs in `public/dl/<unlisted folder>/` (emailed to people who sign up, never linked on the site; welcome page, 5 book
 pages, closing page with buy buttons and a QR code) and the preview images in
 `public/samples/<slug>/`. Which pages, and the wording, live in `books.json`.
 
