@@ -37,8 +37,8 @@ const cards = [
       <p class="text-xs font-bold uppercase tracking-widest text-forest text-center mb-2">Free, by email</p>
       <h2 id={`free-email-${where}`} class="font-serif font-bold text-navy text-2xl md:text-3xl text-center mb-2">Get free pages in your inbox</h2>
       <p class="text-slate-600 text-center max-w-xl mx-auto mb-8">
-        Tap one, type your email, and the download link arrives in minutes.
-        Just want to print? <a href="/free-samples/" class="text-forest font-semibold underline">Grab the free 5-page samples, no email needed</a>.
+        Tap one, type your email, and the download link arrives in your inbox in minutes. Check your spam folder if it is not there.
+        {where !== 'hub' && (<>You can also <a href="/free-samples/" class="text-forest font-semibold underline">download a free 5-page sample of any book</a>.</>)}
       </p>
       <div class="grid md:grid-cols-3 gap-5">
         {cards.map((c) => (
