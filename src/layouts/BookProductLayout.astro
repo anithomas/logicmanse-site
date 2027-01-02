@@ -16,6 +16,7 @@ import BaseLayout from './BaseLayout.astro';
 import BuyButtons from '../components/BuyButtons.astro';
 import CTAButton from '../components/CTAButton.astro';
 import PromoVideo from '../components/PromoVideo.astro';
+import InlineSignup from '../components/InlineSignup.astro';
 import { BOOK_LINKS, ETSY_SHOP_URL, etsyPriceLabel } from '../data/site';
 import BookFaq from '../components/BookFaq.astro';
 import FreeSample from '../components/FreeSample.astro';
@@ -456,17 +457,19 @@ const faqLd = faqJsonLd(book.faq);
               >
                 {offer.cta.label}
               </span>
-            ) : (
+            ) : offer.cta.download ? (
             <a
               href={offer.cta.href}
               download={offer.cta.download}
-              rel={offer.cta.download ? undefined : 'noopener'}
               class="inline-block rounded-lg px-6 py-3.5 bg-forest hover:bg-forest-light text-white font-bold transition-colors duration-150"
             >
               {offer.cta.label}
             </a>
+            ) : (
+              <InlineSignup href={offer.cta.href} label={offer.cta.label} where={`companion-${book.slug}`} panel="signup-panel-companion" />
             )}
             <p class="text-xs text-slate-600 mt-3 break-all">{offer.cta.note}</p>
+            <div id="signup-panel-companion" data-signup-panel hidden class="mt-4"></div>
             {!offer.cta.download && (
               <p class="text-xs text-slate-600 mt-2">
                 We use your email to send the link. See our <a href="/privacy-policy/#email" class="underline">privacy policy</a>; you can unsubscribe at any time.
@@ -515,14 +518,9 @@ const faqLd = faqJsonLd(book.faq);
               </li>
             ))}
           </ul>
-          <a
-            href={book.bonusOffer.cta.href}
-            rel="noopener"
-            class="inline-block rounded-lg px-6 py-3.5 bg-forest hover:bg-forest-light text-white font-bold transition-colors duration-150"
-          >
-            {book.bonusOffer.cta.label}
-          </a>
+          <InlineSignup href={book.bonusOffer.cta.href} label={book.bonusOffer.cta.label} where={`bonus-${book.slug}`} panel="signup-panel-bonus" />
           <p class="text-xs text-slate-600 mt-3">{book.bonusOffer.cta.note}</p>
+          <div id="signup-panel-bonus" data-signup-panel hidden class="mt-4"></div>
         </div>
       </div>
     </section>

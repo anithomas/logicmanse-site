@@ -133,7 +133,8 @@ export interface Book {
       #companion. It is one button with a short write-up around it. For the
       three titles whose QR code goes to a separate page, the button is the
       same Hostinger Reach sign-up form that page uses; for the Renovation
-      book, whose QR lands on this page, it is a direct file download. */
+      book, whose QR lands on this page, it was a direct file download until
+      2 Jan 2027; every companion is now a sign-up. */
   companionOffer?: {
     /** Overrides the section's default eyebrow ("Already own the book?")
         and heading ("Claim your free companion") — for an offer open to
@@ -452,8 +453,8 @@ export const BOOKS: Book[] = [
     // "coming soon" until they are filled in (site.ts, no other change).
     // Book 2 of the Leia's Adventures series (SERIES above). The
     // printed QR code on the back cover encodes qrHref below — this page's
-    // #companion section, which serves the free printables PDF directly
-    // (no sign-up), same pattern as the Renovation book. That URL is
+    // #companion section, which opens the free printables sign-up (the PDF is
+    // emailed; it was a direct download until 2 Jan 2027). That URL is
     // printed: never change it.
     key: 'leiaKindergarten',
     faq: [
@@ -464,7 +465,7 @@ export const BOOKS: Book[] = [
       { q: "Is there an answer key?", a: "Yes, there is an answer key for grown-ups at the back, and a certificate for the child at the end." },
       { q: "Can we use it for homeschool?", a: "Yes. It works well as an at-home or homeschool workbook for early literacy and numeracy. It is not tied to any one school curriculum." },
       { q: "Paperback or printable PDF?", a: "The paperback is delivered by Amazon. The printable PDF is an instant download from Etsy in US Letter and A4 sizes. Both are black and white, made for crayons and pencils." },
-      { q: "Are the free printables really free?", a: "Yes. The Adventure Tracker, an “I Can Write My Name” page, a big coloring page of Leia and her friends, and a spare certificate are a free download on this page." },
+      { q: "Are the free printables really free?", a: "Yes. The Adventure Tracker, an “I Can Write My Name” page, a big coloring page of Leia and her friends, and a spare certificate are free for book owners: tap the button on this page, type your email and we email you the PDF." },
     ],
     storyTime: true,
     theme: 'sun',
@@ -524,10 +525,9 @@ export const BOOKS: Book[] = [
     },
     companionOffer: {
       cta: {
-        href: '/leia-kindergarten-workbook/LeiaKindergartenFreePrintables_Workbook.pdf',
-        label: 'Download the free printables \u2192',
-        note: 'US Letter, 5 pages. Print at Actual Size (100%) — black and white is perfect.',
-        download: 'LeiaKindergartenFreePrintables_Workbook.pdf',
+        href: REACH_FORMS.kindergartenPrintables,
+        label: 'Email me the free printables \u2192',
+        note: 'Still free for owners of the workbook. Takes 10 seconds: we email you the PDF right away (US Letter, 5 pages).',
       },
       contents: [
         'An Adventure Tracker: one paw for every activity page in the book, land by land, to color as each page is finished',
@@ -536,8 +536,8 @@ export const BOOKS: Book[] = [
         'A spare Certificate of Completion, for a brother or sister working through the same book',
       ],
       steps: [
-        'Tap the button to download the PDF.',
-        'Print it on US Letter paper at Actual Size (100%). Print the tracker and name page as often as you like.',
+        'Tap the button, type your email, and open the email we send (check your junk folder if it is not there).',
+        'Print the PDF on US Letter paper at Actual Size (100%). Print the tracker and name page as often as you like.',
         'Hang the Adventure Tracker on the fridge and color a paw after every page.',
         'When the last paw is colored, fill in the certificate together.',
       ],
@@ -875,7 +875,7 @@ export const BOOKS: Book[] = [
     key: 'heartHealthPocket',
     faq: [
       { q: "How big is it?", a: "5.5 by 8.5 inches and 48 pages, small enough for a handbag or a coat pocket." },
-      { q: "What are the medical ID and emergency cards?", a: "Four cards you fill in and cut out to keep in your wallet: Medical ID and Emergency Contact, Medications at a Glance, Medical Alert, and In Case of Emergency. Spare copies are a free download on this page whenever you need new ones." },
+      { q: "What are the medical ID and emergency cards?", a: "Four cards you fill in and cut out to keep in your wallet: Medical ID and Emergency Contact, Medications at a Glance, Medical Alert, and In Case of Emergency. Spare copies are free for book owners: tap the button on this page, type your email and we email you the PDF whenever you need new ones." },
       { q: "How is it different from The Complete Heart Health Log Book?", a: "The log book is the full record you keep at home. This pocket book goes with you to the appointment, the pharmacy counter or the emergency room, and holds only what someone would need to know in a hurry." },
       { q: "Does it give medical advice?", a: "No. It contains no medical guidance, dosages, target ranges or warning signs. Every number is a blank line for you to fill in from what your own care team has told you." },
       { q: "Will it help me at the doctor’s office?", a: "That is what it is for: a visit log for 20 appointments, 77 numbered questions to pick from, a snapshot of your last 10 readings, and your full medication list, allergies and care team in one place." },
@@ -925,10 +925,9 @@ export const BOOKS: Book[] = [
     },
     companionOffer: {
       cta: {
-        href: '/heart-health-pocket/SpareCardsAndRefillSheet_LogBook.pdf',
-        label: 'Download the free PDF \u2192',
-        note: 'US Letter, 5 pages. Print at Actual Size (100%), not Fit to Page.',
-        download: 'SpareCardsAndRefillSheet_LogBook.pdf',
+        href: REACH_FORMS.heartHealthSpareCards,
+        label: 'Email me the spare cards \u2192',
+        note: 'Still free for owners of the book. Takes 10 seconds: we email you the PDF right away (US Letter, 5 pages).',
       },
       contents: [
         'Four spare Keep-With-You cards, two to a page and ready to cut out: Medical ID & Emergency Contact, Medications at a Glance, Medical Alert, and In Case of Emergency',
@@ -936,8 +935,8 @@ export const BOOKS: Book[] = [
         'A page of printing and use tips',
       ],
       steps: [
-        'Tap the button to download the PDF.',
-        'Print it on US Letter paper at Actual Size (100%).',
+        'Tap the button, type your email, and open the email we send (check your junk folder if it is not there).',
+        'Print the PDF on US Letter paper at Actual Size (100%).',
         'Cut out the cards along the dashed lines and keep them in your wallet or bag.',
         'Copy refill dates from the pharmacy label onto the Refill Reminder Sheet. It does not calculate anything for you.',
       ],
