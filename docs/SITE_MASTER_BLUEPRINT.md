@@ -83,7 +83,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 
 | URL | File | Purpose |
 |---|---|---|
-| `/` | `index.astro` | Home: navy hero with a fan of every real cover, credibility strip, featured titles with Etsy prices, categories, series, Story Time, shop video, final CTA |
+| `/` | `index.astro` | Home (redesign 2027-01): navy hero with a fan of every real cover, Find Your Book (one card per shelf item, grouped by who it is for), credibility strip, Every Book (real covers with Etsy and Amazon buttons), Story Time on navy, free pages by email, shop video with the contact invitation |
 | `/books/` | `books.astro` | Listing grouped by category (Coloring, Cookbook, Log Book) |
 | `/books/leia-coloring-book/` | `books/leia-coloring-book.astro` | Product page (see section 6) |
 | `/books/rental-property-record-book/` | `books/rental-property-record-book.astro` | Product page |

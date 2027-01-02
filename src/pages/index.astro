@@ -3,42 +3,82 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import CTAButton from '../components/CTAButton.astro';
 import { SITE, BOOK_LINKS, etsyPriceLabel } from '../data/site';
-import { DISPLAY_SHELF, SHELF, SERIES, coverThumb, bookByKey, seriesBadge, seriesShortBadge, seriesFromPrice } from '../data/books';
+import { DISPLAY_SHELF, SHELF, coverThumb, bookByKey, seriesShortBadge, seriesFromPrice } from '../data/books';
+import type { Book, BookTheme } from '../data/books';
 import QuickBuy from '../components/QuickBuy.astro';
 import FreeByEmail from '../components/FreeByEmail.astro';
 import PromoVideo from '../components/PromoVideo.astro';
 import { STORIES_NEWEST_FIRST, youtubeThumb } from '../data/stories';
 
-// Order is deliberate, not alphabetical or by launch date (owner,
-// 2026-09-30): coloring and cookbooks lead, log books sit third — log
-// books are comparatively low-content, so they shouldn't be the first
-// thing a new visitor sees this publisher as. Keep this order in sync
-// with CATEGORY_ORDER in src/pages/books.astro, the other fixed-order
-// category list on the site.
-const CATEGORIES = [
-  {
-    name: 'Coloring & Activity Books',
-    description: 'Coloring pages, mazes and early-learning workbooks kids actually finish — not just start.',
-  },
-  {
-    name: 'Cookbooks',
-    description: 'Recipes organized around how you actually cook, not how a magazine lays out a page.',
-  },
-  {
-    name: 'Log Books & Record Books',
-    description: 'Undated pages for a full year of rent, repairs or health records.',
-  },
-  {
-    // No journal is on sale yet: keep "Coming soon" here until one ships,
-    // so the homepage never promises a shelf that is empty.
-    name: 'Journals · Coming soon',
-    description: 'Simple, guided pages that get used past the first week.',
-  },
-];
+// Homepage layout (redesign, 2027-01): the catalog appears twice, not four
+// times. "Find Your Book" groups the shelf by who it is for (one card per
+// DISPLAY_SHELF item, so a series shows once), and "Every Book" is the
+// one-tap-to-the-store list with real-size covers. The old Featured fan,
+// What We Publish cards and Multi-Book Series band were folded into those
+// two. Shelf order is still SHELF's order (owner, 2026-09-30: coloring and
+// cookbooks lead, log books third).
 
-// Featured cards read from the shared book records and link to each
-// title's PRODUCT page — never to its printed QR URL, which is for
-// readers who already own the book (see src/data/books.ts).
+// Who each shelf item is for, in the reader's words. Keyed by the book or
+// series key; an item missing here falls back to its category, so a new
+// title still renders before anyone writes its line.
+const AUDIENCE: Record<string, string> = {
+  leiasAdventures: 'For kids 4 to 8',
+  leia: 'For kids 4 to 8',
+  familyTableFavorites: 'For the family kitchen',
+  landlordRecordLibrary: 'For landlords',
+  rentalLog: 'For landlords',
+  heartHealthLibrary: 'For heart health at home',
+  heartHealth: 'For heart health at home',
+};
+
+type Card = {
+  key: string;
+  href: string;
+  audience: string;
+  title: string;
+  tagline: string;
+  covers: Book[];
+  badge: string;
+  fromPrice: string;
+  theme?: BookTheme;
+};
+
+const cards: Card[] = DISPLAY_SHELF.map((item) => {
+  if (item.kind === 'book') {
+    const { book } = item;
+    return {
+      key: book.key,
+      href: book.productHref,
+      audience: AUDIENCE[book.key] ?? book.category,
+      title: book.title,
+      tagline: book.tagline,
+      covers: [book],
+      badge: '',
+      fromPrice: etsyPriceLabel(BOOK_LINKS[book.key].etsyPrice),
+      theme: book.theme,
+    };
+  }
+  const { series } = item;
+  const covers = series.books.map((key) => bookByKey(key));
+  return {
+    key: series.key,
+    href: series.productHref,
+    audience: AUDIENCE[series.key] ?? series.category,
+    title: series.title,
+    tagline: series.tagline,
+    covers,
+    badge: seriesShortBadge(series),
+    fromPrice: seriesFromPrice(series),
+    theme: covers[0].theme,
+  };
+});
+
+// Lowest Etsy price on the shelf, for the one-line proof under the hero.
+const lowestPrice = (() => {
+  const prices = SHELF.map((b) => BOOK_LINKS[b.key].etsyPrice).filter(Boolean);
+  if (!prices.length) return '';
+  return etsyPriceLabel(prices.sort((a, b) => Number(a) - Number(b))[0]);
+})();
 ---
 
 <BaseLayout
@@ -46,33 +86,25 @@ const CATEGORIES = [
   description="Coloring books, log books and cookbooks for everyday life, made in Ontario. Print free sample pages, buy a printable tonight or order the paperback."
 >
   <!-- ============ HERO ============ -->
-  <!-- Changed 2026-09-27: the previous hero was a full-bleed photo of
-       Leia's backyard illustration — striking when she was the only real
-       title, but wrong now that the shelf spans coloring books, log
-       books and a cookbook: one children's-book image as the site's
-       entire first impression misrepresents the catalog and, per the
-       owner, "kills the site visual." Replaced with a plain navy hero
-       (the site's own brand, not any one book's palette) and a fanned
-       spread of every real cover in SHELF — the actual claim "Real
-       Books, Not Mockups" made visually, up front, for the whole
-       catalog rather than one title. Scales automatically as titles are
-       added or removed; no per-book styling to maintain. -->
+  <!-- Plain navy hero (the site's own brand, not one book's palette) and a
+       fan of every real cover in DISPLAY_SHELF. The fan now shows at every
+       width: on phones it used to collapse to a strip of 84px thumbnails
+       with the series badges covering the titles. -->
   <section class="hero-plain bg-navy text-white overflow-hidden">
-    <div class="max-w-6xl mx-auto px-6 py-16 md:py-24 grid md:grid-cols-2 gap-12 md:gap-16 items-center">
+    <div class="max-w-6xl mx-auto px-6 pt-12 pb-14 md:py-24 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
       <div>
         <p class="rise text-sm font-semibold uppercase tracking-widest mb-4" style="--i:0; color:#8fd1ae">
-          LogicManse Publications
+          {SITE.imprintName}
         </p>
-        <h1 class="font-serif font-bold text-4xl md:text-6xl leading-tight mb-6 text-white">
+        <h1 class="font-serif font-bold text-4xl sm:text-5xl md:text-6xl leading-[1.08] mb-6 text-white">
           {SITE.tagline.split(' ').map((word, i) => (
             <Fragment><span class="rise" style={`--i:${i + 1}`}>{word}</span>{' '}</Fragment>
           ))}
         </h1>
-        <p class="rise text-lg md:text-xl text-white/85 mb-9 leading-relaxed" style="--i:7">
+        <p class="rise text-lg md:text-xl text-white/85 mb-8 leading-relaxed max-w-xl" style="--i:7">
           {SITE.subTagline}
         </p>
-        <div class="rise mb-2" style="--i:8">
-          <div class="flex flex-wrap items-center gap-4">
+        <div class="rise flex flex-wrap items-center gap-3 sm:gap-4" style="--i:8">
           <CTAButton href="/books/">Browse Our Books</CTAButton>
           <a
             href="/free-samples/"
@@ -80,8 +112,12 @@ const CATEGORIES = [
           >
             Print Free Sample Pages
           </a>
-          </div>
         </div>
+        <ul class="rise hero-facts mt-8 text-sm text-white/75" style="--i:9">
+          <li>Paperbacks on Amazon</li>
+          {lowestPrice && <li>Printables on Etsy from {lowestPrice}</li>}
+          <li>Made in Ontario</li>
+        </ul>
       </div>
 
       <div class="hero-shelf" style={`--n:${DISPLAY_SHELF.length}`}>
@@ -92,255 +128,140 @@ const CATEGORIES = [
         ) : (
           <a href={item.series.productHref} class="hero-shelf-cover" style={`--i:${i}`}>
             <span class="cover-series-badge">{seriesShortBadge(item.series)}</span>
-            <img src={coverThumb(bookByKey(item.series.books[0]))} alt={item.series.title} loading="lazy" />
+            <img src={coverThumb(bookByKey(item.series.books[0]))} alt={item.series.title} loading={i === 0 ? 'eager' : 'lazy'} />
           </a>
         ))}
       </div>
     </div>
   </section>
 
-  <!-- ============ SHOP NOW ============ -->
-  <!-- Every book with its store links, one tap from the landing page. The
-       fanned shelf below shows one title at a time, so this is the
-       always-visible way to reach Etsy or Amazon without opening a page. -->
-  <section id="shop" class="bg-white scroll-mt-20">
-    <div class="max-w-6xl mx-auto px-6 py-12 md:py-14">
-      <div class="mb-6">
-        <p class="uppercase tracking-widest text-sm font-semibold text-forest mb-1">Buy a book</p>
-        <p class="text-slate-600 text-sm">Printable download from Etsy, or a paperback from Amazon. Tap a store to go straight there.</p>
-      </div>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {SHELF.map((book) => (
-          <div class="flex gap-4 items-start rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <a href={book.productHref} class="shrink-0" tabindex="-1" aria-hidden="true">
-              <img src={coverThumb(book)} alt="" width="56" loading="lazy" decoding="async" class="w-14 h-auto rounded shadow-sm" />
-            </a>
-            <div class="min-w-0">
-              <p class="text-[0.7rem] font-bold uppercase tracking-wide text-forest">{book.category}</p>
-              <a href={book.productHref} class="block font-serif font-bold text-navy leading-snug hover:text-forest-dark mb-2">{book.title}</a>
-              <QuickBuy bookKey={book.key} />
+  <!-- ============ FIND YOUR BOOK ============ -->
+  <!-- One card per shelf item, grouped by who it is for. Each cover panel
+       takes the faint tint of its book's own theme (Blueprint s.3: a book's
+       colour may appear only as a faint section tint); everything else is
+       brand. -->
+  <section id="find" class="bg-paper scroll-mt-20">
+    <div class="max-w-6xl mx-auto px-6 py-16 md:py-20">
+      <SectionHeading
+        eyebrow="Find Your Book"
+        title="Four Shelves, One Rule"
+        subtitle="If a section doesn't earn its place on the page, it doesn't go in the book."
+      />
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6" data-stagger>
+        {cards.map((card) => (
+          <a href={card.href} class={`shelf-card fade-in-up group ${card.theme ? `theme-${card.theme}` : ''}`}>
+            <div class="shelf-card-covers" style={`--m:${card.covers.length}`}>
+              {card.covers.map((book, i) => (
+                <img
+                  src={coverThumb(book)}
+                  alt={i === 0 ? book.coverAlt : ''}
+                  loading="lazy"
+                  decoding="async"
+                  style={`--j:${i}`}
+                />
+              ))}
+              {card.badge && <span class="cover-series-badge">{card.badge}</span>}
             </div>
-          </div>
+            <div class="p-5 flex flex-col flex-1">
+              <p class="text-xs font-bold uppercase tracking-wide text-forest mb-1.5">{card.audience}</p>
+              <h3 class="font-serif font-bold text-navy text-lg leading-snug mb-2 group-hover:text-forest-dark transition-colors">
+                {card.title}
+              </h3>
+              <p class="text-sm text-slate-600 leading-relaxed mb-4 flex-1">{card.tagline}</p>
+              {card.fromPrice && (
+                <p class="text-sm font-semibold text-navy mb-3">
+                  Printable from {card.fromPrice} · paperback on Amazon
+                </p>
+              )}
+              <span class="text-sm font-semibold text-forest group-hover:text-forest-dark">
+                {card.covers.length > 1 ? 'See the series' : 'See the book'} &rarr;
+              </span>
+            </div>
+          </a>
         ))}
       </div>
     </div>
   </section>
 
   <!-- ============ CREDIBILITY STRIP ============ -->
-  <section class="bg-slate-50 border-y border-slate-200">
-    <div class="max-w-5xl mx-auto px-6 py-8 grid sm:grid-cols-3 gap-6 text-center" data-stagger>
+  <section class="bg-white border-y border-slate-200">
+    <div class="max-w-5xl mx-auto px-6 py-10 grid sm:grid-cols-3 gap-8 text-center" data-stagger>
       <div class="fade-in-up">
-        <p class="font-serif font-bold text-navy text-sm md:text-base">Canadian-Owned &amp; Operated</p>
+        <p class="font-serif font-bold text-navy text-lg mb-1">Canadian-Owned &amp; Operated</p>
+        <p class="text-sm text-slate-600">Made in Ontario, Canada.</p>
       </div>
       <div class="fade-in-up">
-        <p class="font-serif font-bold text-navy text-sm md:text-base">Real Research Behind Every Title</p>
+        <p class="font-serif font-bold text-navy text-lg mb-1">Free Sample Pages on Every Title</p>
+        <p class="text-sm text-slate-600">Print five real pages before you buy.</p>
       </div>
       <div class="fade-in-up">
-        <p class="font-serif font-bold text-navy text-sm md:text-base">Free Sample Pages on Every Title</p>
+        <p class="font-serif font-bold text-navy text-lg mb-1">Real Books, Not Mockups</p>
+        <p class="text-sm text-slate-600">Every book page shows the real cover and inside pages.</p>
       </div>
     </div>
   </section>
 
-  <!-- ============ FEATURED TITLES — fanned hand ============ -->
-  <!-- Replaced the pinned scroll-jacked showcase (2026-10-17): it showed one
-       cover at a time and held the page for several screens. Now the whole
-       shelf is fanned like a hand of cards; hover / tap / arrow keys lift one
-       to the front and its details show beside it. Cards are real links, so
-       with JS off the first title's details show and every cover still goes
-       to its product page. -->
-  <section class="bg-slate-50" data-fan style={`--n:${DISPLAY_SHELF.length}`}>
-    <div class="max-w-6xl mx-auto px-6 py-20 grid md:grid-cols-2 gap-10 md:gap-14 items-center">
-      <div class="fan" role="group" aria-label="Our books — choose a title">
-        {DISPLAY_SHELF.map((item, i) => item.kind === 'book' ? (
-          <a
-            href={item.book.productHref}
-            class="fan-card"
-            style={`--i:${i}`}
-            data-i={i}
-            data-state={i === 0 ? 'active' : 'idle'}
-            aria-label={item.book.title}
-          >
-            <img src={coverThumb(item.book)} alt={item.book.coverAlt} loading="lazy" />
-          </a>
-        ) : (
-          <a
-            href={item.series.productHref}
-            class="fan-card"
-            style={`--i:${i}`}
-            data-i={i}
-            data-state={i === 0 ? 'active' : 'idle'}
-            aria-label={item.series.title}
-          >
-            <span class="cover-series-badge">{seriesShortBadge(item.series)}</span>
-            <img src={coverThumb(bookByKey(item.series.books[0]))} alt={item.series.title} loading="lazy" />
-          </a>
+  <!-- ============ EVERY BOOK — one tap to the store ============ -->
+  <!-- Every title with its store links, so a shopper reaches Etsy or Amazon
+       without opening a page first. Real-size covers (the old list used
+       56px thumbnails). -->
+  <section id="shop" class="bg-white scroll-mt-20">
+    <div class="max-w-6xl mx-auto px-6 pt-4 pb-16 md:pb-20 md:pt-6">
+      <SectionHeading
+        eyebrow="Buy a Book"
+        title="Every Book, One Tap From the Store"
+        subtitle="A printable download from Etsy tonight, or a paperback from Amazon."
+      />
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
+        {SHELF.map((book) => (
+          <div class="flex flex-col min-w-0">
+            <a href={book.productHref} class="shop-cover block mb-4" tabindex="-1" aria-hidden="true">
+              <img src={coverThumb(book)} alt="" loading="lazy" decoding="async" />
+            </a>
+            <p class="text-[0.7rem] font-bold uppercase tracking-wide text-forest mb-1">{book.category}</p>
+            <a href={book.productHref} class="font-serif font-bold text-navy leading-snug hover:text-forest-dark mb-3">
+              {book.title}
+            </a>
+            <div class="mt-auto"><QuickBuy bookKey={book.key} /></div>
+          </div>
         ))}
       </div>
-
-      <div>
-        <p class="uppercase tracking-widest text-sm font-semibold text-forest mb-3">Featured Titles</p>
-        <h2 class="text-3xl md:text-4xl font-bold text-navy mb-8">Real Books, Not Mockups</h2>
-
-        <div class="fan-texts mb-8" aria-live="polite">
-          {DISPLAY_SHELF.map((item, i) => item.kind === 'book' ? (
-            <div class="fan-text" data-i={i} data-state={i === 0 ? 'active' : 'idle'}>
-              <span class="inline-block bg-forest/10 text-forest-dark text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full mb-4">
-                {item.book.category}
-              </span>
-              <h3 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-3">{item.book.title}</h3>
-              <p class="text-slate-600 leading-relaxed mb-3">{item.book.tagline}</p>
-              <p class="text-sm text-slate-600 mb-3">{item.book.specs}</p>
-              {BOOK_LINKS[item.book.key].etsyPrice && (
-                <p class="text-sm font-semibold text-navy mb-5">
-                  Printable <span data-catalog-price={item.book.key}>{etsyPriceLabel(BOOK_LINKS[item.book.key].etsyPrice)}</span> on Etsy
-                </p>
-              )}
-              <div class="mb-4"><QuickBuy bookKey={item.book.key} /></div>
-              <a href={item.book.productHref} class="inline-block text-sm font-semibold text-forest hover:text-forest-dark">
-                Learn more &rarr;
-              </a>
-            </div>
-          ) : (
-            <div class="fan-text" data-i={i} data-state={i === 0 ? 'active' : 'idle'}>
-              <span class="inline-block bg-forest/10 text-forest-dark text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full mb-4">
-                {seriesBadge(item.series)}
-              </span>
-              <h3 class="text-2xl md:text-3xl font-serif font-bold text-navy mb-3">{item.series.title}</h3>
-              <p class="text-slate-600 leading-relaxed mb-3">{item.series.tagline}</p>
-              <p class="text-sm text-slate-600 mb-3">{item.series.specs}</p>
-              {seriesFromPrice(item.series) && (
-                <p class="text-sm font-semibold text-navy mb-5">Printables from {seriesFromPrice(item.series)} on Etsy</p>
-              )}
-              <div class="space-y-3 mb-4">
-                {item.series.books.map((key) => (
-                  <div>
-                    <p class="text-xs font-semibold text-navy mb-1.5">{bookByKey(key).title}</p>
-                    <QuickBuy bookKey={key} />
-                  </div>
-                ))}
-              </div>
-              <a href={item.series.productHref} class="inline-block text-sm font-semibold text-forest hover:text-forest-dark">
-                Learn more &rarr;
-              </a>
-            </div>
-          ))}
-        </div>
-
+      <div class="text-center mt-12">
         <CTAButton href="/books/">See All Books</CTAButton>
       </div>
     </div>
   </section>
 
-  <!-- ============ WHAT WE PUBLISH ============ -->
-  <section class="bg-white">
-    <div class="max-w-6xl mx-auto px-6 py-20">
-      <SectionHeading
-        eyebrow="What We Publish"
-        title="Four Kinds of Books, One Rule"
-        subtitle="If a section doesn't earn its place on the page, it doesn't go in the book."
-      />
-
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6" data-stagger>
-        {CATEGORIES.map((cat) => (
-          <div class="fade-in-up bg-slate-50 border border-slate-200 rounded-xl p-6">
-            <h3 class="font-serif font-bold text-navy text-lg mb-2">{cat.name}</h3>
-            <p class="text-slate-600 text-sm leading-relaxed">{cat.description}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ BOOK SERIES — its own container, so a multi-book series
-       reads as one offering rather than disappearing into the single-book
-       fan below (added 2026-11-08, per the owner: a series card lost in
-       the regular shelf doesn't look like a series). Pure SERIES.map, so a
-       second series added later gets its own card with no page change.
-       Skips rendering entirely while SERIES is empty. ============ -->
-  {SERIES.length > 0 && (
-    <section class="bg-navy text-white">
-      <div class="max-w-5xl mx-auto px-6 py-20">
-        <SectionHeading
-          eyebrow="Multi-Book Series"
-          title="Built to Be Used Together"
-          subtitle="Some of what we publish comes as a set — books built to work together, or to grow with a child one volume at a time. See how they fit."
-          light
-        />
-
-        <div class="grid gap-8" data-stagger>
-          {SERIES.map((series) => {
-            const members = series.books.map((key) => bookByKey(key));
-            return (
-              <a
-                href={series.productHref}
-                class="fade-in-up grid sm:grid-cols-[auto_1fr] gap-8 items-center bg-white/5 border border-white/15 rounded-2xl p-8 hover:border-forest-light/60 hover:bg-white/10 transition-all duration-200"
-              >
-                <div
-                  class="relative shrink-0 justify-self-center sm:justify-self-start"
-                  style={`width:${7 + members.length * 2.2}rem; height:9.5rem;`}
-                >
-                  {members.map((book, i) => (
-                    <img
-                      src={coverThumb(book)}
-                      alt={book.coverAlt}
-                      loading="lazy"
-                      decoding="async"
-                      class="absolute top-0 rounded-lg shadow-xl w-28 h-auto"
-                      style={`left:${i * 2.2}rem; z-index:${10 - i}`}
-                    />
-                  ))}
-                </div>
-                <div>
-                  <span class="inline-block bg-forest-light/20 text-[#8fd1ae] text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full mb-3">
-                    {seriesBadge(series)}
-                  </span>
-                  <h3 class="text-2xl md:text-3xl font-serif font-bold text-white mb-3">{series.title}</h3>
-                  <p class="text-white/80 leading-relaxed mb-3 max-w-2xl">{series.tagline}</p>
-                  <p class="text-xs uppercase tracking-wide text-white/70 mb-4">{series.specs}</p>
-                  <span class="inline-block text-sm font-semibold text-[#8fd1ae]">Explore the series &rarr;</span>
-                </div>
-              </a>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  )}
-
-  <!-- ============ STORY TIME — every published story in stories.ts gets a
-       teaser card, so a new episode shows up here with no page change.
-       Each card is a plain link to its anchor on /stories/, where the
-       actual click-to-play happens — the homepage stays a teaser, not
-       a second player. ============ -->
+  <!-- ============ STORY TIME ============ -->
+  <!-- Every published story in stories.ts gets a teaser card, so a new
+       episode shows up here with no page change. Each card links to its
+       anchor on /stories/, where the click-to-play happens. -->
   {STORIES_NEWEST_FIRST.length > 0 && (
-    <section class="bg-slate-50">
-      <div class="max-w-5xl mx-auto px-6 py-20">
+    <section class="bg-navy text-white">
+      <div class="max-w-6xl mx-auto px-6 py-16 md:py-20">
         <SectionHeading
           eyebrow="New From the LogicManse Family"
           title="Story Time"
-          subtitle="Free narrated bedtime stories for ages 4 to 8, grown out of Leia's world — new animal friends, honest lessons, same cozy voice every night."
+          subtitle="Free narrated bedtime stories for ages 4 to 8, grown out of Leia's world: new animal friends, honest lessons, the same cozy voice every night."
+          light
         />
-        <div class="grid gap-6 sm:grid-cols-2 mb-10" data-stagger id="story-teaser-grid">
+        <div class="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-12" data-stagger id="story-teaser-grid">
           {STORIES_NEWEST_FIRST.slice(0, 4).map((story) => (
-            <a
-              href={`/stories/#${story.slug}`}
-              class="fade-in-up group flex items-center gap-4 bg-white border border-slate-200 rounded-xl p-4 hover:border-forest/40 hover:shadow-md transition-all duration-200"
-            >
-              <img
-                src={youtubeThumb(story.youtubeId, 'hqdefault')}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                class="w-28 sm:w-32 aspect-video object-cover rounded-lg shrink-0"
-              />
-              <div>
-                <span class="inline-block bg-forest/10 text-forest-dark text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full mb-1">
+            <a href={`/stories/#${story.slug}`} class="story-card fade-in-up group">
+              <span class="story-thumb">
+                <img src={youtubeThumb(story.youtubeId, 'hqdefault')} alt="" loading="lazy" decoding="async" />
+                <span class="story-play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+                </span>
+              </span>
+              <span class="block pt-4">
+                <span class="inline-block bg-white/10 text-[#8fd1ae] text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full mb-2">
                   {story.lesson}
                 </span>
-                <h3 class="font-serif font-bold text-navy leading-snug group-hover:text-forest-dark transition-colors">
+                <span class="block font-serif font-bold text-white leading-snug group-hover:text-[#8fd1ae] transition-colors">
                   {story.title}
-                </h3>
-              </div>
+                </span>
+              </span>
             </a>
           ))}
         </div>
@@ -353,27 +274,13 @@ const CATEGORIES = [
 
   <FreeByEmail where="home" />
 
-  <!-- ============ SHOP VIDEO ============ -->
-  <!-- The one film on this page. The narrated book tours play on each
-       book's own page, next to its buy buttons. -->
+  <!-- ============ SHOP VIDEO + CONTACT ============ -->
+  <!-- The one film on this page (the narrated book tours play on each
+       book's own page), with the contact invitation beside it so the page
+       ends on one section instead of two. -->
   <section class="bg-white">
     <div class="max-w-5xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-10 md:gap-14 items-center">
       <div class="fade-in-up" data-from="left">
-        <p class="text-xs font-bold uppercase tracking-widest text-forest mb-3">A Look at What We Make</p>
-        <h2 class="text-3xl md:text-4xl font-serif font-bold text-navy mb-4">
-          What we make, in under half a minute
-        </h2>
-        <p class="text-slate-600 leading-relaxed mb-6">
-          Log books, cookbooks and coloring books, each designed around how people
-          actually use them. Watch the short film, then see the real covers and inside pages of
-          every title on the Books page.
-        </p>
-        <CTAButton href="/books/">Browse Our Books</CTAButton>
-      </div>
-
-      <div class="fade-in-up" data-from="right">
-        <!-- Inner wrapper drifts slightly against the scroll; the outer one
-             owns the reveal so the two transforms never fight. -->
         <div data-parallax="0.06">
           <PromoVideo
             src="/home/shop-video.mp4"
@@ -383,65 +290,15 @@ const CATEGORIES = [
           />
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ============ FINAL CTA ============ -->
-  <section class="bg-white">
-    <div class="max-w-3xl mx-auto px-6 py-20 text-center">
-      <h2 class="fade-in-up text-3xl md:text-4xl font-bold text-navy mb-4">
-        Have a Book Idea or a Bulk Order?
-      </h2>
-      <p class="fade-in-up text-lg text-slate-600 mb-8">
-        Whether it's a question about one of our titles, a bulk order, or an idea for a book that
-        doesn't exist yet — we read every message ourselves.
-      </p>
-      <div class="fade-in-up">
+      <div class="fade-in-up" data-from="right">
+        <p class="text-xs font-bold uppercase tracking-widest text-forest mb-3">A Look at What We Make</p>
+        <h2 class="text-3xl md:text-4xl font-serif font-bold text-navy mb-4">Have a Book Idea or a Bulk Order?</h2>
+        <p class="text-slate-600 leading-relaxed mb-6">
+          The short film shows what we make in under half a minute. Whether it's a question about one of our
+          titles, a bulk order, or an idea for a book that doesn't exist yet, we read every message ourselves.
+        </p>
         <CTAButton href="/contact/">Get in Touch</CTAButton>
       </div>
     </div>
   </section>
 </BaseLayout>
-
-<script>
-  // Hand-of-cards selector for the featured titles. Hover (mouse), focus,
-  // arrow keys and the first tap on a card bring it to the front; a tap on
-  // the already-front card follows its link. Without JS the first title
-  // stays selected and every card is still an ordinary link.
-  const fan = document.querySelector<HTMLElement>('[data-fan]');
-  if (fan) {
-    const cards = Array.from(fan.querySelectorAll<HTMLAnchorElement>('.fan-card'));
-    const texts = Array.from(fan.querySelectorAll<HTMLElement>('.fan-text'));
-    let active = 0;
-    let hoverTimer: number | undefined;
-
-    const select = (idx: number) => {
-      if (idx === active) return;
-      active = idx;
-      cards.forEach((el, i) => (el.dataset.state = i === idx ? 'active' : 'idle'));
-      texts.forEach((el, i) => (el.dataset.state = i === idx ? 'active' : 'idle'));
-    };
-
-    cards.forEach((card, i) => {
-      card.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse') return;
-        // Short delay so sweeping across the fan doesn't flicker through titles.
-        hoverTimer = window.setTimeout(() => select(i), 60);
-      });
-      card.addEventListener('pointerleave', () => window.clearTimeout(hoverTimer));
-      card.addEventListener('focus', () => select(i));
-      card.addEventListener('click', (e) => {
-        if (i !== active) {
-          e.preventDefault();
-          select(i);
-        }
-      });
-      card.addEventListener('keydown', (e) => {
-        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (!step) return;
-        e.preventDefault();
-        cards[(i + step + cards.length) % cards.length].focus();
-      });
-    });
-  }
-</script>

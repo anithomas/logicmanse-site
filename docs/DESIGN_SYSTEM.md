@@ -18,7 +18,7 @@ The visual rules every page, component and graphic for **LogicManse Publications
 
 ## 2. Visual foundations
 
-- **Two grounds:** `navy` for the header and hero, `surface` for content, `surface-alt` for one alternating band. Headings on light grounds are `navy`; body is `ink`.
+- **Two grounds:** `navy` for the header, hero and the Story Time band, `surface` for content, `paper` for the warm alternating band. Headings on light grounds are `navy`; body is `ink`.
 - **`green` is the only action color.** Primary buttons are `green` with an `on-navy` label. On navy, `green-tint` is the eyebrow and `green-bright` marks the active nav link and the "Publications" wordmark.
 - **Type pairs a serif for display** (`h1`, `h2`, `h3`, Merriweather 700) **with a sans for everything else** (`body`, `nav`, `eyebrow`, `button`, Inter). Never set body copy in the serif.
 - Buttons use `radius-md` (6px). Hero book covers are shown fanned and tilted, overlapping, with a soft drop shadow; real covers only.
@@ -31,7 +31,8 @@ The visual rules every page, component and graphic for **LogicManse Publications
 | Token | Value | Use |
 |---|---|---|
 | `surface` | `#ffffff` | Page background and card fill. Text on it: `ink`, `navy`. |
-| `surface-alt` | `#f8fafc` | Alternating section band (the trust strip) under the hero. |
+| `surface-alt` | `#f8fafc` | Fallback panel fill when a book has no theme tint. |
+| `paper` | `#faf8f4` | Warm off-white band for the homepage shelf (Tailwind `bg-paper`, added 2027-01). A ground only, never a UI accent. `ink` on it is about 9.8:1. |
 | `navy` | `#0b1f3a` | Header and hero background; heading text (h2, h3) on light grounds (about 16:1). |
 | `ink` | `#334155` | Body copy on `surface` and `surface-alt` (about 10:1). |
 | `on-navy` | `#ffffff` | Text, outline-button borders and wordmark on navy; label text on `green`. |
@@ -77,6 +78,8 @@ Families: serif `Merriweather, Georgia, serif`; sans `Inter, system-ui, sans-ser
 
 **Hero.** Opens the page on `navy`: eyebrow (`green-tint`), `h1` (`on-navy`), one two-line paragraph in white, a primary and a secondary button, and a fan of real book covers at right.
 - Do: use one `h1` that states the rule ("Books Made to Be Used, Not Just Read."). Don't: use stock photography or mockups.
+
+**ShelfCard** (homepage "Find Your Book"). One white card per shelf item (a book or a whole series): a cover panel in the book's own faint `--t-tint`, the covers fanned inside it, then who it is for (eyebrow, `green`), the title (`h3`), the tagline, the Etsy "from" price and "See the book →". Source: `.shelf-card` in `src/styles/global.css`.
 
 **BookCard.** A featured-title block: category eyebrow, title in `h2`/`h3`, a one-sentence description, a spec line (trim size · pages · age range) and a "Learn more →" link. Title in `navy`, the rest in `ink` on `surface`.
 - Do: keep the spec line factual. Don't: add ratings or badges.

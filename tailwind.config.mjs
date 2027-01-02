@@ -21,6 +21,9 @@ export default {
         // NEW — print/collateral-only additions from the brand exploration.
         // Never use these as digital UI/CTA colors; forest stays the only
         // digital accent. Reserved for business cards, letterhead, seals.
+        // Warm off-white for alternating content bands (redesign 2027-01),
+        // in place of the cold slate-50 grey. A ground, never a UI accent.
+        paper: '#FAF8F4',
         parchment: '#F4EFE4',
         brass: '#8A6D3B',
       },
