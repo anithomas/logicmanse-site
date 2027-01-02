@@ -65,12 +65,16 @@ export type Post = {
   /** null where the network does not say (or the file predates this). */
   likes: number | null;
   comments: number | null;
+  /** Minutes watched, all time (Instagram reels, Facebook videos); null where unknown. */
+  watchMinutes?: number | null;
 };
 export type SocialSnap = {
   meta: Meta[];
   daily: SocialDay[];
   posts: Post[];
   youtube: { date: string; views: number }[];
+  /** YouTube minutes watched per day (YouTube Analytics); absent in older files. */
+  watch?: { date: string; minutes: number }[];
 };
 
 export type Snapshots = {
@@ -216,8 +220,11 @@ export function parseSnapshot(kind: Kind, o: unknown): Snapshots[Kind] {
           id: typeof r.id === 'string' && r.id.length <= 200 ? r.id : '',
           likes: numOrNull(r.likes, `${at} likes`),
           comments: numOrNull(r.comments, `${at} comments`),
+          watchMinutes: numOrNull(r.watchMinutes, `${at} watchMinutes`),
         })),
         youtube: rows(o, 'youtube', kind, (r, at) => ({ date: date(r.date, `${at} date`), views: numOrNull(r.views, `${at} views`) ?? 0 }), false)
+          .sort((a, b) => a.date.localeCompare(b.date)),
+        watch: rows(o, 'watch', kind, (r, at) => ({ date: date(r.date, `${at} date`), minutes: numOrNull(r.minutes, `${at} minutes`) ?? 0 }), false)
           .sort((a, b) => a.date.localeCompare(b.date)),
       } satisfies SocialSnap;
   }
@@ -273,7 +280,7 @@ const FOLLOWER_COL: Record<Network, keyof SocialDay> = {
 };
 
 export type FollowerRow = { network: Network; followers: number | null; change: number | null };
-export type NetworkRow = { network: Network; posts: number | null; impressions: number; interactions: number | null; followers: number | null; likes: number | null; comments: number | null };
+export type NetworkRow = { network: Network; posts: number | null; impressions: number; interactions: number | null; followers: number | null; likes: number | null; comments: number | null; watchMinutes: number | null };
 export type DayRow = { date: string; total: number } & Record<Network, number>;
 
 export type SocialView = {
@@ -282,7 +289,7 @@ export type SocialView = {
   followersByDay: { date: string; followers: number }[];
   byNetwork: NetworkRow[];
   byDay: DayRow[];
-  totals: { impressions: number; interactions: number; followers: number; followerChange: number | null; pinterestOutbound: number | null; likes: number | null; comments: number | null };
+  totals: { impressions: number; interactions: number; followers: number; followerChange: number | null; pinterestOutbound: number | null; likes: number | null; comments: number | null; watchMinutes: number | null };
   topPosts: Post[];
 };
 
@@ -294,6 +301,7 @@ export function socialView(s: SocialSnap, period: Period): SocialView {
   const daily = s.daily.filter(keep);
   const posts = s.posts.filter(keep);
   const youtube = s.youtube.filter(keep);
+  const watch = (s.watch ?? []).filter(keep);
 
   const followers: FollowerRow[] = NETWORKS.map((network) => {
     const vals = daily.map((r) => r[FOLLOWER_COL[network]] as number | null).filter((v): v is number => v != null);
@@ -316,9 +324,13 @@ export function socialView(s: SocialSnap, period: Period): SocialView {
     const likes = p.some((r) => r.likes != null) ? sum(p, (r) => r.likes) : null;
     const comments = p.some((r) => r.comments != null) ? sum(p, (r) => r.comments) : null;
     if (network === 'YouTube') {
-      return { network, posts: p.length || null, impressions: sum(youtube, (r) => r.views), interactions: p.length ? sum(p, (r) => r.interactions) : null, followers: f, likes, comments };
+      // Watch time is the channel's own daily minutes, like its views.
+      const watchMinutes = watch.length ? sum(watch, (r) => r.minutes) : null;
+      return { network, posts: p.length || null, impressions: sum(youtube, (r) => r.views), interactions: p.length ? sum(p, (r) => r.interactions) : null, followers: f, likes, comments, watchMinutes };
     }
-    return { network, posts: p.length, impressions: sum(p, (r) => r.impressions), interactions: sum(p, (r) => r.interactions), followers: f, likes, comments };
+    // Elsewhere: all-time minutes of the videos posted in the period.
+    const watchMinutes = p.some((r) => r.watchMinutes != null) ? sum(p, (r) => r.watchMinutes ?? null) : null;
+    return { network, posts: p.length, impressions: sum(p, (r) => r.impressions), interactions: sum(p, (r) => r.interactions), followers: f, likes, comments, watchMinutes };
   });
 
   const days = new Map<string, DayRow>();
@@ -350,6 +362,7 @@ export function socialView(s: SocialSnap, period: Period): SocialView {
       pinterestOutbound: daily.some((r) => r.pinterestOutboundClicks != null) ? sum(daily, (r) => r.pinterestOutboundClicks) : null,
       likes: byNetwork.some((r) => r.likes != null) ? sum(byNetwork, (r) => r.likes) : null,
       comments: byNetwork.some((r) => r.comments != null) ? sum(byNetwork, (r) => r.comments) : null,
+      watchMinutes: byNetwork.some((r) => r.watchMinutes != null) ? sum(byNetwork, (r) => r.watchMinutes) : null,
     },
     topPosts: posts
       .slice()
@@ -594,5 +607,6 @@ export function mergeSocialLive(stored: SocialSnap | undefined, live: SocialSnap
     daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
     posts: [...base.posts.filter((p) => !nets.has(p.network)), ...live.posts.filter((p) => nets.has(p.network))],
     youtube: [...base.youtube, ...live.youtube.filter((r) => r.date > lastFileDay)].sort((a, b) => a.date.localeCompare(b.date)),
+    watch: live.watch?.length ? live.watch : (base.watch ?? []),
   };
 }

@@ -75,14 +75,16 @@ export const PROVIDERS: Record<string, Provider> = {
     label: 'YouTube',
     authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
-    // Only to read and reply to comments on the channel's own videos.
-    scope: 'https://www.googleapis.com/auth/youtube.force-ssl',
+    // To read and reply to comments on the channel's own videos, and to read
+    // the channel's own watch time (YouTube Analytics, read-only).
+    scope: 'https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly',
     clientId: (e) => e.YOUTUBE_CLIENT_ID,
     clientSecret: (e) => e.YOUTUBE_CLIENT_SECRET,
     extra: (_e, url) => {
       // Google hands out a refresh token only for an offline consent.
       url.searchParams.set('access_type', 'offline');
       url.searchParams.set('prompt', 'consent');
+      url.searchParams.set('include_granted_scopes', 'true');
     },
   },
   tiktok: {

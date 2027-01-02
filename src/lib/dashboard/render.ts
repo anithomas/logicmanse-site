@@ -518,6 +518,13 @@ export function mountDashboard({ onLoadFiles, onRefresh, onConnect, onSaveManual
       if (fc > 0) ch.classList.add('lm-good');
       if (fc < 0) ch.classList.add('lm-bad');
     } else ch.textContent = '—';
+    // Watch hours: YouTube's daily minutes in the period, plus the all-time
+    // minutes of Instagram reels and Facebook videos posted in the period.
+    const watchMin = social?.totals.watchMinutes ?? null;
+    const hours = (m: number) => (m >= 600 ? fmtN(Math.round(m / 60)) : (Math.round(m / 6) / 10).toLocaleString('en-CA'));
+    setText('kpi-watch', watchMin == null ? '—' : hours(watchMin));
+    setText('kpi-watch-by', social ? social.byNetwork.filter((r) => r.watchMinutes != null).map((r) => `${r.network} ${hours(r.watchMinutes!)}`).join(' · ') : '');
+    vs('kpi-watch-vs', watchMin == null ? null : Math.round(watchMin / 60), prevSocial?.totals.watchMinutes != null ? Math.round(prevSocial.totals.watchMinutes / 60) : null, `Against the ${social?.period.days ?? ''} days before`);
     const pins = social?.totals.pinterestOutbound ?? null;
     setText('kpi-pins', pins == null ? '—' : fmtN(pins));
     setText('kpi-pins-note', pins == null ? 'Pinterest is not connected yet, so there is nothing to count' : 'Pin clicks to your site or shop, in the period');

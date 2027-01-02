@@ -670,10 +670,19 @@ test('social: Facebook and Instagram posts and followers', async () => {
   kv.m.set('meta:page_id', 'page1');
   kv.m.set('meta:access_token', 'page-token');
   metaUpstream();
+  upstream['https://graph.facebook.com/v25.0/'] = async (req) => {
+    assert.equal(req.method, 'POST');
+    const batch = JSON.parse(new URLSearchParams(await req.text()).get('batch')!) as { relative_url: string }[];
+    return Response.json(batch.map((b) =>
+      b.relative_url === 'm1/insights?metric=ig_reels_video_view_total_time' ? { code: 200, body: JSON.stringify({ data: [{ name: 'ig_reels_video_view_total_time', values: [{ value: 1_800_000 }] }] }) }
+      : b.relative_url === 'page1_10/insights?metric=post_video_view_time' ? { code: 200, body: JSON.stringify({ data: [{ name: 'post_video_view_time', values: [{ value: 600_000 }] }] }) }
+      : { code: 400, body: '{}' }));
+  };
   const res = await get(e, '/api/dashboard/social', await token());
   assert.equal(res.status, 200);
   const text = await res.text();
   assert.ok(!text.includes('page-token') && !text.includes('meta-secret'));
+  assert.deepEqual((JSON.parse(text).posts as { network: string; watchMinutes: number | null }[]).map((p) => [p.network, p.watchMinutes]), [['Facebook', 10], ['Instagram', 30]]);
   const body = JSON.parse(text) as { live: string[]; posts: Record<string, unknown>[]; daily: Record<string, unknown>[] };
   assert.deepEqual(body.live, ['Facebook', 'Instagram']);
   assert.deepEqual(body.posts.map((p) => [p.network, p.format, p.impressions, p.interactions]), [['Facebook', 'Video', 250, 16], ['Instagram', 'Reel', 900, 31]]);
@@ -1181,4 +1190,48 @@ test('comments: a post that counts comments but returns none names the missing p
   const body = (await (await get(e, '/api/comments', await token())).json()) as { networks: { network: string; note?: string }[] };
   const fb = body.networks.find((n) => n.network === 'Facebook')!;
   assert.match(fb.note ?? '', /missing pages_read_user_content, pages_manage_engagement/);
+});
+
+test('watch hours: YouTube daily minutes plus reels and Facebook videos, unknown stays unknown', async () => {
+  const { parseSnapshot } = await import('../../../src/lib/dashboard/data');
+  const post = (network: string, date: string, watchMinutes: number | null) => ({ date, network, format: 'Video', impressions: 10, interactions: 1, link: 'https://example.com/', text: '', id: 'x', likes: null, comments: null, watchMinutes });
+  const snap = parseSnapshot('social', {
+    meta: [], daily: [], youtube: [],
+    watch: [{ date: '2026-12-30', minutes: 90 }, { date: '2026-12-31', minutes: 30 }, { date: '2026-10-01', minutes: 999 }],
+    posts: [post('Instagram', '2026-12-30', 45), post('Instagram', '2026-12-31', null), post('Facebook', '2026-12-29', 15), post('TikTok', '2026-12-30', null)],
+  }) as any;
+  const v = socialView(snap, { days: 7, from: '2026-12-26', to: '2027-01-01' });
+  const by = Object.fromEntries(v.byNetwork.map((r: any) => [r.network, r.watchMinutes]));
+  assert.equal(by.YouTube, 120);
+  assert.equal(by.Instagram, 45);
+  assert.equal(by.Facebook, 15);
+  assert.equal(by.TikTok, null);
+  assert.equal(v.totals.watchMinutes, 180);
+  // A live answer with no watch rows keeps the file's.
+  const merged = mergeSocialLive(snap, { ...snap, watch: [] }, ['YouTube']);
+  assert.equal(merged.watch?.length, 3);
+});
+
+test('social: YouTube watch time comes from YouTube Analytics; a missing permission is a note', async () => {
+  const e = { ...env(), YOUTUBE_API_KEY: 'yt-key', YOUTUBE_CLIENT_ID: 'yt-id', YOUTUBE_CLIENT_SECRET: 'yt-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('youtube:refresh_token', 'yt-refresh');
+  kv.m.set('youtube:access_token', 'yt-access');
+  youtubeUpstream();
+  let scopeOk = false;
+  upstream['https://youtubeanalytics.googleapis.com/v2/reports'] = (req) => {
+    const u = new URL(req.url);
+    assert.equal(u.searchParams.get('ids'), 'channel==MINE');
+    assert.equal(u.searchParams.get('metrics'), 'estimatedMinutesWatched');
+    assert.equal(req.headers.get('Authorization'), 'Bearer yt-access');
+    return scopeOk ? Response.json({ rows: [['2026-12-30', 75], ['2026-12-31', 45]] }) : Response.json({ error: { message: 'Insufficient Permission' } }, { status: 403 });
+  };
+  let res = await get(e, '/api/dashboard/social?fresh=1', await token());
+  let body = (await res.json()) as { watch: unknown[]; meta: { label: string; value: string }[] };
+  assert.deepEqual(body.watch, []);
+  assert.match(body.meta.map((m) => m.value).join(' '), /press Connect YouTube again and allow YouTube Analytics/);
+  scopeOk = true;
+  res = await get(e, '/api/dashboard/social?fresh=1', await token());
+  body = (await res.json()) as { watch: unknown[]; meta: { label: string; value: string }[] };
+  assert.deepEqual(body.watch, [{ date: '2026-12-30', minutes: 75 }, { date: '2026-12-31', minutes: 45 }]);
 });

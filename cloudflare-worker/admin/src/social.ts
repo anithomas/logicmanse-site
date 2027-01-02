@@ -45,6 +45,8 @@ export type Post = {
   likes: number | null;
   /** Comments on the post; null where the network does not say. */
   comments: number | null;
+  /** Minutes the video was watched, all time; null where the network does not say. */
+  watchMinutes?: number | null;
 };
 type Day = Record<FollowerKey, number | null> & { date: string; pinterestOutboundClicks: number | null };
 
@@ -293,6 +295,30 @@ async function withInsights(path: string, fields: string, metric: string, token:
   return out;
 }
 
+/** One insight for up to 50 posts in a single Graph batch request (one of
+    the Worker's outside requests, not one per post). Posts Meta refuses to
+    answer for are left out, so they read as "not known", never 0. */
+async function batchInsight(ids: string[], metric: string, token: string): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const list = ids.filter((id) => /^[A-Za-z0-9_]+$/.test(id)).slice(0, 50);
+  if (!list.length) return out;
+  const body = new URLSearchParams({
+    include_headers: 'false',
+    batch: JSON.stringify(list.map((id) => ({ method: 'GET', relative_url: `${id}/insights?metric=${metric}` }))),
+  });
+  const res = await fetch(`${GRAPH}/`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body }).catch(() => null);
+  if (!res?.ok) return out;
+  const answers = (await res.json().catch(() => [])) as ({ code?: number; body?: string } | null)[];
+  answers.forEach((a, i) => {
+    if (a?.code !== 200 || !a.body) return;
+    try {
+      const v = insightValues(JSON.parse(a.body))[metric];
+      if (v != null && Number.isFinite(v)) out.set(list[i], v);
+    } catch {}
+  });
+  return out;
+}
+
 /** {data:[{name, values:[{value}]}]} -> {name: number}; object values are summed. */
 function insightValues(res: any): Record<string, number> {
   const out: Record<string, number> = {};
@@ -313,6 +339,9 @@ export async function facebook(env: SocialEnv): Promise<Part> {
   const posts = await withInsights(`${pageId}/posts`, 'id,created_time,message,permalink_url,status_type', 'post_media_view,post_reactions_by_type_total,post_clicks', token, 'Facebook posts', (p) => String(p.created_time).slice(0, 10), {}, ['shares,comments.limit(0).summary(true)', 'shares']);
   // Whether Facebook let us count comments; if not, the page says so.
   const noComments = posts.length > 0 && !posts.some(({ item }) => item.comments?.summary);
+  // Video posts only: Facebook gives total watch time (in milliseconds) per post.
+  const videos = posts.filter(({ item }) => item.status_type === 'added_video').map(({ item }) => String(item.id));
+  const videoMs = await batchInsight(videos, 'post_video_view_time', token);
   return {
     network: 'Facebook',
     followers: page.followers_count == null ? null : num(page.followers_count),
@@ -328,6 +357,7 @@ export async function facebook(env: SocialEnv): Promise<Part> {
       id: String(p.id),
       likes: stats ? (stats.post_reactions_by_type_total ?? 0) : null,
       comments: p.comments?.summary ? num(p.comments.summary.total_count) : null,
+      watchMinutes: videoMs.has(String(p.id)) ? Math.round(videoMs.get(String(p.id))! / 600) / 100 : null,
     })),
   };
 }
@@ -343,6 +373,9 @@ export async function instagram(env: SocialEnv): Promise<Part> {
   const ig = page.instagram_business_account;
   if (!ig?.id) throw new Error('No Instagram professional account is linked to the Facebook Page.');
   const media = await withInsights(`${ig.id}/media`, 'id,timestamp,caption,permalink,media_type,media_product_type,like_count,comments_count', 'views,total_interactions', token, 'Instagram posts', (m) => String(m.timestamp).slice(0, 10), { period: 'lifetime' });
+  // Reels only: Instagram gives total watch time (in milliseconds) per reel.
+  const reels = media.filter(({ item: m }) => m.media_product_type === 'REELS').map(({ item: m }) => String(m.id));
+  const reelMs = await batchInsight(reels, 'ig_reels_video_view_total_time', token);
   return {
     network: 'Instagram',
     followers: ig.followers_count == null ? null : num(ig.followers_count),
@@ -358,6 +391,7 @@ export async function instagram(env: SocialEnv): Promise<Part> {
       // Instagram hides the like count on a post the owner has hidden it on.
       likes: m.like_count == null ? null : num(m.like_count),
       comments: m.comments_count == null ? null : num(m.comments_count),
+      watchMinutes: reelMs.has(String(m.id)) ? Math.round(reelMs.get(String(m.id))! / 600) / 100 : null,
     })),
   };
 }
@@ -487,6 +521,37 @@ async function dailyViews(env: SocialEnv, today: string, total: number | undefin
   return days.slice(1).map((date, i) => ({ date, views: Math.max(0, kept[date] - kept[days[i]]) }));
 }
 
+/** YouTube watch time per day from the YouTube Analytics API, with the
+    channel's own sign-in ("Connect YouTube"), which needs the
+    yt-analytics.readonly permission. Without it, a note says what to do. */
+async function youtubeWatch(env: SocialEnv, now: Date): Promise<{ rows: { date: string; minutes: number }[]; note?: string }> {
+  if (!(await isConnected(env, 'youtube'))) return { rows: [], note: 'YouTube watch time needs Connect YouTube.' };
+  let token: string;
+  try {
+    token = await accessTokenFor(env, 'youtube');
+  } catch {
+    return { rows: [], note: 'YouTube watch time needs Connect YouTube again.' };
+  }
+  const u = new URL('https://youtubeanalytics.googleapis.com/v2/reports');
+  u.searchParams.set('ids', 'channel==MINE');
+  u.searchParams.set('startDate', ymd(daysAgo(WINDOW_DAYS, now)));
+  u.searchParams.set('endDate', ymd(now));
+  u.searchParams.set('metrics', 'estimatedMinutesWatched');
+  u.searchParams.set('dimensions', 'day');
+  u.searchParams.set('sort', 'day');
+  const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  if (!res) return { rows: [], note: 'YouTube watch time could not be reached this time.' };
+  if (res.status === 401 || res.status === 403) {
+    return { rows: [], note: 'YouTube watch time needs one more YouTube permission: press Connect YouTube again and allow YouTube Analytics.' };
+  }
+  if (!res.ok) return { rows: [], note: `YouTube watch time answered ${res.status}.` };
+  const body = (await res.json().catch(() => ({}))) as { rows?: unknown[][] };
+  const rows = (body.rows ?? [])
+    .filter((r) => Array.isArray(r) && /^\d{4}-\d{2}-\d{2}$/.test(String(r[0])))
+    .map((r) => ({ date: String(r[0]), minutes: num(r[1]) }));
+  return { rows };
+}
+
 const emptyDay = (date: string): Day => ({
   date,
   instagramFollowers: null,
@@ -496,6 +561,8 @@ const emptyDay = (date: string): Day => ({
   pinterestFollowers: null,
   pinterestOutboundClicks: null,
 });
+
+const live_has = (parts: Part[], n: Network) => parts.some((p) => p.network === n);
 
 export async function social(env: SocialEnv, now = new Date()) {
   const ready: typeof SOURCES = [];
@@ -526,6 +593,8 @@ export async function social(env: SocialEnv, now = new Date()) {
   // Known and accepted limits: listed with the sources, not as a warning.
   const limits = parts.flatMap((p) => (p.note ? [p.note] : []));
   const youtubeViews = await dailyViews(env, today, parts.find((p) => p.totalViews != null)?.totalViews);
+  const watch = live_has(parts, 'YouTube') ? await youtubeWatch(env, now) : { rows: [] as { date: string; minutes: number }[] };
+  if (watch.note) limits.push(watch.note);
 
   const live = parts.map((p) => p.network);
   return {
@@ -540,5 +609,6 @@ export async function social(env: SocialEnv, now = new Date()) {
     daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
     posts: parts.flatMap((p) => p.posts),
     youtube: youtubeViews,
+    watch: watch.rows,
   };
 }
