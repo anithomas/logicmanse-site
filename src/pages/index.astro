@@ -113,11 +113,13 @@ const lowestPrice = (() => {
             Print Free Sample Pages
           </a>
         </div>
-        <ul class="rise hero-facts mt-8 text-sm text-white/75" style="--i:9">
-          <li>Paperbacks on Amazon</li>
-          {lowestPrice && <li>Printables on Etsy from {lowestPrice}</li>}
-          <li>Made in Ontario</li>
-        </ul>
+        <div class="rise mt-8" style="--i:9">
+          <ul class="hero-facts text-sm text-white/75">
+            <li>Paperbacks on Amazon</li>
+            {lowestPrice && <li>Printables on Etsy from {lowestPrice}</li>}
+            <li>Made in Ontario</li>
+          </ul>
+        </div>
       </div>
 
       <div class="hero-shelf" style={`--n:${DISPLAY_SHELF.length}`}>
@@ -147,7 +149,7 @@ const lowestPrice = (() => {
         title="Four Shelves, One Rule"
         subtitle="If a section doesn't earn its place on the page, it doesn't go in the book."
       />
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6" data-stagger>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6" data-stagger>
         {cards.map((card) => (
           <a href={card.href} class={`shelf-card fade-in-up group ${card.theme ? `theme-${card.theme}` : ''}`}>
             <div class="shelf-card-covers" style={`--m:${card.covers.length}`}>
@@ -162,15 +164,17 @@ const lowestPrice = (() => {
               ))}
               {card.badge && <span class="cover-series-badge">{card.badge}</span>}
             </div>
-            <div class="p-5 flex flex-col flex-1">
+            <div class="p-4 sm:p-5 flex flex-col flex-1">
               <p class="text-xs font-bold uppercase tracking-wide text-forest mb-1.5">{card.audience}</p>
-              <h3 class="font-serif font-bold text-navy text-lg leading-snug mb-2 group-hover:text-forest-dark transition-colors">
+              <h3 class="font-serif font-bold text-navy text-base sm:text-lg leading-snug mb-2 group-hover:text-forest-dark transition-colors">
                 {card.title}
               </h3>
-              <p class="text-sm text-slate-600 leading-relaxed mb-4 flex-1">{card.tagline}</p>
+              <p class="hidden sm:block text-sm text-slate-600 leading-relaxed mb-4">{card.tagline}</p>
+              <span class="flex-1" aria-hidden="true"></span>
               {card.fromPrice && (
                 <p class="text-sm font-semibold text-navy mb-3">
-                  Printable from {card.fromPrice} · paperback on Amazon
+                  <span class="sm:hidden">From {card.fromPrice}</span>
+                  <span class="hidden sm:inline">Printable from {card.fromPrice} · paperback on Amazon</span>
                 </p>
               )}
               <span class="text-sm font-semibold text-forest group-hover:text-forest-dark">
@@ -278,7 +282,9 @@ const lowestPrice = (() => {
   <!-- The one film on this page (the narrated book tours play on each
        book's own page), with the contact invitation beside it so the page
        ends on one section instead of two. -->
-  <section class="bg-white">
+  <!-- overflow-hidden: the slide-in reveals start 40px off to the side and
+       would otherwise widen a phone screen until they run. -->
+  <section class="bg-white overflow-hidden">
     <div class="max-w-5xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-10 md:gap-14 items-center">
       <div class="fade-in-up" data-from="left">
         <div data-parallax="0.06">

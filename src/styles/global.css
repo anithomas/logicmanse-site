@@ -140,16 +140,24 @@ h1, h2, h3, h4 {
   pointer-events: none;
 }
 
-/* Three short facts under the hero buttons, dot-separated. */
+/* Three short facts under the hero buttons, each with a small dot, so a
+   line that wraps never starts with a stray separator. */
 .hero-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0;
+  gap: 0.35rem 1.25rem;
 }
-.hero-facts li + li::before {
-  content: '\00B7';
-  margin: 0 0.6rem;
-  color: #8fd1ae;
+.hero-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hero-facts li::before {
+  content: '';
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: #8fd1ae;
 }
 
 /* ---- Find Your Book: one card per shelf item -------------------------
@@ -178,12 +186,12 @@ h1, h2, h3, h4 {
   position: relative;
   display: grid;
   place-items: center;
-  height: 15rem;
+  height: 11rem;
   background: var(--t-tint, #f8fafc);
 }
 .shelf-card-covers img {
   grid-area: 1 / 1;
-  width: 8.25rem;
+  width: 5.75rem;
   aspect-ratio: 1082 / 1400;
   object-fit: cover;
   border-radius: 6px;
@@ -193,6 +201,10 @@ h1, h2, h3, h4 {
   transform: translateX(calc(var(--o) * 46%)) rotate(calc(var(--o) * 5deg));
   z-index: calc(10 - var(--j));
   transition: transform 0.3s var(--ease-out);
+}
+@media (min-width: 640px) {
+  .shelf-card-covers { height: 15rem; }
+  .shelf-card-covers img { width: 8.25rem; }
 }
 .shelf-card:hover .shelf-card-covers img {
   transform: translateX(calc(var(--o) * 54%)) rotate(calc(var(--o) * 7deg)) translateY(-4px);
