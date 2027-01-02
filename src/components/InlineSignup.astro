@@ -1,50 +1,69 @@
 ---
-// A sign-up button that opens the Reach form right here on the page, so
-// nobody is sent away to another site. Without JavaScript the button is
-// still a normal link to the same form (opens in a new tab).
+// A sign-up button that opens the Reach form on this page, so nobody is sent
+// to another site. The form goes into a full-width panel (`panel`: the id of
+// a <div data-signup-panel>; default: right under the button), never into a
+// narrow card, so the submit button is always visible. Without JavaScript the
+// button is a normal link to the same form (opens in a new tab).
 interface Props {
   href: string;
   label: string;
   where: string;
+  panel?: string;
   class?: string;
 }
-const { href, label, where, class: cls = '' } = Astro.props;
+const { href, label, where, panel, class: cls = '' } = Astro.props;
 ---
-<div class:list={['inline-signup', cls]} data-inline-signup>
+<div class:list={[cls]} data-inline-signup>
   <a
     href={href}
     target="_blank"
     rel="noopener"
-    class="inline-block rounded-lg px-6 py-3 bg-forest hover:bg-forest-light text-white font-bold transition-colors duration-150"
+    class="inline-block rounded-lg px-6 py-3.5 bg-forest hover:bg-forest-light text-white font-bold transition-colors duration-150"
     data-inline-signup-open
+    data-panel={panel}
     data-umami-event="list-signup-click"
     data-umami-event-where={where}
   >{label}</a>
-  <div data-inline-signup-frame hidden class="mt-4"></div>
+  {!panel && <div data-signup-panel hidden class="mt-4"></div>}
 </div>
 
 <script>
-  // Swap the link for the form in an iframe (created on first click, so the
-  // page loads no third-party content until someone asks for it).
-  document.querySelectorAll<HTMLElement>('[data-inline-signup]').forEach((box) => {
-    const link = box.querySelector<HTMLAnchorElement>('[data-inline-signup-open]');
-    const slot = box.querySelector<HTMLElement>('[data-inline-signup-frame]');
-    if (!link || !slot) return;
+  // Put the form in an iframe on first click, so the page loads no
+  // third-party content until someone asks for it. The Reach form is about
+  // 860px tall at phone width (about 720px on desktop); the frame is taller
+  // than that so the submit button never needs a scroll inside the frame.
+  document.querySelectorAll<HTMLAnchorElement>('[data-inline-signup-open]').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
+      const box = link.closest<HTMLElement>('[data-inline-signup]');
+      const slot = link.dataset.panel
+        ? document.getElementById(link.dataset.panel)
+        : box?.querySelector<HTMLElement>('[data-signup-panel]');
+      if (!slot) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'mx-auto w-full';
+      wrap.style.maxWidth = '30rem';
+      const steps = document.createElement('p');
+      steps.className = 'text-center font-semibold text-navy mb-3';
+      steps.textContent = 'Type your email below, then tap the green button.';
+      const wait = document.createElement('p');
+      wait.className = 'text-center text-sm text-slate-600 mb-2';
+      wait.textContent = 'Loading the form…';
       const frame = document.createElement('iframe');
       frame.src = link.href;
       frame.title = link.textContent?.trim() || 'Sign up';
-      frame.loading = 'lazy';
-      frame.className = 'w-full rounded-lg border border-slate-200 bg-white';
-      frame.style.height = '760px';
-      frame.style.maxWidth = '30rem';
-      frame.style.marginInline = 'auto';
-      frame.style.display = 'block';
-      slot.replaceChildren(frame);
+      frame.className = 'w-full rounded-lg border border-slate-200 bg-white block';
+      frame.style.height = window.innerWidth < 480 ? '920px' : '780px';
+      frame.addEventListener('load', () => wait.remove());
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'block mx-auto mt-3 text-sm text-slate-600 underline';
+      close.textContent = 'Close this form';
+      close.addEventListener('click', () => { slot.hidden = true; slot.replaceChildren(); });
+      wrap.append(steps, wait, frame, close);
+      slot.replaceChildren(wrap);
       slot.hidden = false;
-      link.hidden = true;
-      frame.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      slot.scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
   });
 </script>
