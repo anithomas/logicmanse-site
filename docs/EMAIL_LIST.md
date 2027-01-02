@@ -7,7 +7,7 @@ The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 - 5-page samples: emailed after sign-up (see "Free samples are emailed" below).
 - Companion spreadsheets: a Reach form, email first, the download link is emailed.
 - The free list (Reach form "Free pages list", `REACH_FORMS.newsletter`) is a card in the "Free, by email" block (`FreeByEmail.astro`).
-- Direct downloads still open with no email: the kindergarten workbook printables and the Heart Health ID cards. Decide per file whether to gate them (needs a new Reach form each).
+- Every free download is emailed. The kindergarten printables and the Heart Health spare cards have their own forms and delivery emails since 2 Jan 2027.
 
 ## Turn on the optional list (about 5 minutes, in Reach)
 1. Create a form "Free pages list". Fields: email (first name optional).
@@ -47,5 +47,5 @@ The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 - The PDFs sit in `public/dl/<unlisted folder>/` and are never linked from the site, only from those two emails. The old `/samples/*.pdf` addresses are gone (a Cloudflare redirect rule sends them to `/free-samples/`). `robots.txt` disallows `/dl/`.
 - **How protected is it?** Soft. The folder name is unguessable and is not listed anywhere on the site, but the repo is public, so anyone who reads it (or is forwarded the email) can open the files. Hard protection needs the PDFs in the private R2 bucket behind signed links.
 - The preview images (`public/samples/<slug>/page-N.jpg`) stay public: they are the advert.
-- Not gated, on purpose: the Kindergarten printables and the Heart Health spare cards are promised by the QR code printed in those books, so they stay direct downloads.
+- Gated too (2 Jan 2027): the Kindergarten printables (form `3ef486ad…`) and the Heart Health spare cards (form `1b68be53…`). The QR codes printed in those books still land on each book's `#companion` section, which now opens that book's sign-up; the PDFs sit in the same unlisted `public/dl/` folder and the old direct addresses redirect to the book's companion section (Cloudflare rule). Still free for book owners, delivered by email.
 - When the PDFs are rebuilt (`tools/samples/build.py`), keep the folder name, or update both emails in Reach.

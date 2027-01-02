@@ -230,6 +230,9 @@ export const REACH_FORMS = {
   // opt-in block stays hidden while it is empty.
   // The free 5-page samples of every book: the form emails the download links.
   samples: 'https://reach-forms.hostingerusercontent.com/form/09f1e4ec-1d7a-4545-9ebe-8db4c2549d47',
+  // Companions that were direct downloads until 2 Jan 2027; the printed QR pages now lead to these sign-ups.
+  kindergartenPrintables: 'https://reach-forms.hostingerusercontent.com/form/3ef486ad-3d29-4d15-b640-521e847010e5',
+  heartHealthSpareCards: 'https://reach-forms.hostingerusercontent.com/form/1b68be53-d477-4673-91d3-24817242e2f7',
   newsletter: 'https://reach-forms.hostingerusercontent.com/form/25efe75b-e13f-470e-85ac-a39c7815b1fc',
 } as const;
 
