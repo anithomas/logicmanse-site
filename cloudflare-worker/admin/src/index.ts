@@ -7,6 +7,7 @@
  *   /api/dashboard/freebies
  *   /api/dashboard/etsy
  *   /api/dashboard/social      YouTube, Pinterest, Facebook, Instagram, TikTok (social.ts)
+ *   /api/dashboard/recent      the "Last 48 hours" tab (recent.ts)
 
  *   GET  /api/comments         comments and replies on every network's recent posts
  *   POST /api/comments/reply   posts one reply (comments.ts)
@@ -34,6 +35,7 @@ import { freebies, website, type CfEnv } from './cloudflare';
 import { etsy, type EtsyEnv } from './etsy';
 import { OAuthError, PROVIDERS, finishConnect, startConnect } from './oauth';
 import { social, type SocialEnv } from './social';
+import { hourlyPulse, recent } from './recent';
 import { readHistory, recordHistory } from './history';
 import { ManualError, readManual, saveManual } from './manual';
 import { CommentError, KV_COMMENTS, comments, parseReply, sendReply } from './comments';
@@ -51,6 +53,7 @@ const SOURCES = {
   freebies: (env: Env) => freebies(env, Math.min(30, Math.max(1, Number(env.FREEBIE_DAYS) || 14))),
   etsy: (env: Env) => etsy(env),
   social: (env: Env) => social(env),
+  recent: (env: Env, fresh = false) => recent(env, fresh),
 } as const;
 type Source = keyof typeof SOURCES;
 
@@ -236,7 +239,7 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     if (hit) return json(JSON.parse(hit));
   }
   try {
-    const body = { ...(await SOURCES[source](env)), fetchedAt: new Date().toISOString() };
+    const body = { ...(await SOURCES[source](env, url.searchParams.get('fresh') === '1')), fetchedAt: new Date().toISOString() };
     await env.DASH_KV.put(cacheKey, JSON.stringify(body), { expirationTtl: ttl });
     // The history is a bonus: a failure to save it never costs the numbers.
     await recordHistory(env, source, body).catch(() => undefined);
@@ -246,6 +249,8 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     return json({ error: (err as Error).message || 'This source failed.' }, 502);
   }
 }
+
+export const HOURLY_CRON = '7 * * * *';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -272,9 +277,14 @@ export default {
 
   /** Daily: reads every source once, so the followers and the history of the
       key totals fill in even on days the dashboard isn't opened. */
-  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // Hourly: only the posts' counters, so the 48-hour tab can show gains.
+    if (event.cron === HOURLY_CRON) {
+      ctx.waitUntil(hourlyPulse(env).catch(() => undefined));
+      return;
+    }
     const ttl = Math.max(60, Number(env.CACHE_SECONDS) || 900);
-    for (const source of Object.keys(SOURCES) as Source[]) {
+    for (const source of (Object.keys(SOURCES) as Source[]).filter((s) => s !== 'recent')) {
       ctx.waitUntil(
         SOURCES[source](env)
           .then(async (body) => {

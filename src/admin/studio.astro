@@ -22,6 +22,7 @@ import { BOOK_LINKS } from '../data/site';
 import { CATEGORIES, type CatalogEntry } from '../lib/catalog';
 import StudioDashboard from '../components/StudioDashboard.astro';
 import StudioComments from '../components/StudioComments.astro';
+import StudioRecent from '../components/StudioRecent.astro';
 import { onPublicSite } from '../lib/admin-host';
 
 // Each built-in title as it is on the site today. The studio shows these
@@ -135,6 +136,7 @@ const CSP = [
         <nav class="tabs" aria-label="Studio sections">
           <button type="button" class="tab" data-tab="shelf" aria-pressed="true">Shelf</button>
           <button type="button" class="tab" data-tab="dashboard" aria-pressed="false">Dashboard</button>
+          <button type="button" class="tab" data-tab="recent" aria-pressed="false">Last 48 hours</button>
           <button type="button" class="tab" data-tab="comments" aria-pressed="false">Comments</button>
         </nav>
         <div class="who">
@@ -183,6 +185,7 @@ const CSP = [
       </div>
 
       <StudioDashboard />
+      <StudioRecent />
       <StudioComments />
     </div>
 
@@ -318,6 +321,24 @@ const CSP = [
       .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,.25); border: 1px solid var(--line); }
       .tab { border: 0; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; padding: 7px 14px; border-radius: 999px; }
       .tab[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+      /* ---------- last 48 hours tab ---------- */
+      .rc-body { display: grid; gap: 18px; }
+      .rc-card { display: grid; gap: 8px; align-content: start; }
+      .rc-unavail { font: 700 18px 'Bricolage Grotesque', Inter, sans-serif; color: #ffe0a3; }
+      .rc-posts { display: grid; gap: 12px; }
+      .rc-post { display: grid; gap: 4px; }
+      .rc-new { border-color: var(--mint, #12d6b0); }
+      .rc-post-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+      .rc-open { margin-left: auto; color: var(--sky); font-weight: 600; font-size: 13px; }
+      .rc-post-text { margin: 0; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+      .rc-stats { margin: 0; font-variant-numeric: tabular-nums; }
+      .rc-gain { margin: 0; color: #8ff5df; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .rc-sub { margin: 8px 0 0; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+      .rc-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; }
+      .rc-bar { flex: 1; min-width: 2px; background: var(--sky); border-radius: 2px 2px 0 0; }
+      .rc-bar-0 { background: rgba(255,255,255,.18); }
+      .rc-limits { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 
       /* ---------- comments tab ---------- */
       .cm-networks { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }

@@ -18,7 +18,7 @@ export type CfEnv = {
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const daysAgo = (n: number, from = new Date()) => new Date(from.getTime() - n * 86_400_000);
 
-async function graphql<T>(env: CfEnv, query: string, variables: Record<string, unknown>): Promise<T> {
+export async function graphql<T>(env: CfEnv, query: string, variables: Record<string, unknown>): Promise<T> {
   const res = await fetch(GRAPHQL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.CF_ANALYTICS_API_TOKEN}`, 'Content-Type': 'application/json' },
@@ -116,9 +116,9 @@ const CLICK_PATH = /^\/c\/(etsy|amazon)\/([A-Za-z0-9-]{1,60})\/?$/;
 /** Clicks per book and store over the last 30 days. Only well-formed paths
     from browsers that don't look like crawlers count, so a stranger posting
     to made-up addresses changes nothing on the page. */
-export async function buyClicks(env: CfEnv): Promise<{ book: string; store: string; clicks: number }[]> {
-  const until = new Date();
-  const since = daysAgo(30, until);
+export async function buyClicks(env: CfEnv, range?: { since: Date; until: Date }): Promise<{ book: string; store: string; clicks: number }[]> {
+  const until = range?.until ?? new Date();
+  const since = range?.since ?? daysAgo(30, until);
   type Out = { viewer: { zones: { rows: { count: number; dimensions: { clientRequestPath: string; userAgent: string } }[] }[] } };
   const data = await graphql<Out>(env, CLICKS_QUERY, { zone: env.CF_ZONE_ID, since: since.toISOString(), until: until.toISOString(), host: env.SITE_HOST });
   const tally = new Map<string, number>();
@@ -234,7 +234,7 @@ type FreebieConf = { freebie: string; delivery: string; host: string; path: stri
     spreadsheet, zip or e-book on the site or the downloads address that is
     not in SITE_FREEBIES still shows, under its file name, so a new freebie
     is never missed. */
-export async function freebies(env: CfEnv, days: number) {
+export async function freebies(env: CfEnv, days: number, range?: { since: Date; until: Date }) {
   if (!env.CF_ANALYTICS_API_TOKEN || !env.CF_ZONE_ID) {
     throw new Error('Download numbers are not set up yet (Cloudflare token or zone missing).');
   }
@@ -244,8 +244,8 @@ export async function freebies(env: CfEnv, days: number) {
   } catch {
     throw new Error('SITE_FREEBIES in wrangler.toml is not valid JSON.');
   }
-  const until = new Date();
-  const since = daysAgo(days, until);
+  const until = range?.until ?? new Date();
+  const since = range?.since ?? daysAgo(days, until);
   const hosts = [...new Set([env.SITE_HOST, env.DOWNLOADS_HOST, ...conf.map((c) => c.host)].filter(Boolean))];
   type Out = { viewer: { zones: { files: HttpRow[]; statuses: { count: number; dimensions: { edgeResponseStatus: number } }[] }[] } };
   const data = await graphql<Out>(env, FREEBIES_QUERY, { zone: env.CF_ZONE_ID, since: since.toISOString(), until: until.toISOString(), hosts, downloads: env.DOWNLOADS_HOST });

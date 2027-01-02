@@ -45,7 +45,7 @@ async function accessToken(env: EtsyEnv): Promise<string> {
 }
 
 type Money = { amount: number; divisor: number; currency_code: string };
-type Receipt = {
+export type Receipt = {
   status?: string;
   created_timestamp?: number;
   create_timestamp?: number;
@@ -80,16 +80,14 @@ export function orderRevenue(r: Receipt): { revenue: number; refunded: number } 
 
 const torontoDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 
-export async function etsy(env: EtsyEnv, now = new Date()) {
+/** Every order created since the given time (seconds), newest pages last. */
+export async function receiptsSince(env: EtsyEnv, minCreated: number): Promise<Receipt[]> {
   const shopId = env.ETSY_SHOP_ID || (await env.DASH_KV.get('etsy:shop_id')) || '';
   if (!env.ETSY_API_KEY || !env.ETSY_SHARED_SECRET || !shopId || !(env.ETSY_REFRESH_TOKEN || (await env.DASH_KV.get(KV_REFRESH)))) {
     throw new Error('Etsy is not set up yet: save the Etsy app keys, then press Connect Etsy in the studio.');
   }
   const token = await accessToken(env);
   const headers = { 'x-api-key': `${env.ETSY_API_KEY}:${env.ETSY_SHARED_SECRET}`, Authorization: `Bearer ${token}` };
-  const to = now;
-  const minCreated = Math.floor(to.getTime() / 1000) - 30 * 86_400;
-
   const receipts: Receipt[] = [];
   for (let offset = 0; offset < 2000; offset += 100) {
     const url = new URL(`${API}/shops/${encodeURIComponent(shopId)}/receipts`);
@@ -104,6 +102,15 @@ export async function etsy(env: EtsyEnv, now = new Date()) {
     receipts.push(...got);
     if (got.length < 100) break;
   }
+  return receipts;
+}
+
+export const isSale = (r: Receipt) => !NOT_A_SALE.has((r.status ?? '').toLowerCase());
+export const receiptTime = (r: Receipt) => r.created_timestamp ?? r.create_timestamp ?? 0;
+
+export async function etsy(env: EtsyEnv, now = new Date()) {
+  const to = now;
+  const receipts = await receiptsSince(env, Math.floor(to.getTime() / 1000) - 30 * 86_400);
 
   const sales = receipts.filter((r) => !NOT_A_SALE.has((r.status ?? '').toLowerCase()));
   let revenue = 0;

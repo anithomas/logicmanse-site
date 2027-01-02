@@ -1235,3 +1235,75 @@ test('social: YouTube watch time comes from YouTube Analytics; a missing permiss
   body = (await res.json()) as { watch: unknown[]; meta: { label: string; value: string }[] };
   assert.deepEqual(body.watch, [{ date: '2026-12-30', minutes: 75 }, { date: '2026-12-31', minutes: 45 }]);
 });
+
+// ---------- last 48 hours ----------
+
+import { gainOf, recordPulse } from '../src/recent';
+import { parseRecent, changeLine } from '../../../src/lib/dashboard/recent';
+
+test('last 48 hours: a post gains from its oldest kept snapshot, and too-fresh ones say nothing', () => {
+  const now = new Date('2027-01-02T12:00:00Z');
+  const h = (n: number) => now.getTime() - n * 3_600_000;
+  const snaps: [number, number, number, number][] = [[h(30), 10, 1, 0], [h(5), 40, 2, 1]];
+  assert.deepEqual(gainOf(snaps, { views: 100, likes: 5, comments: 2 }, now), { since: new Date(h(30)).toISOString(), views: 90, likes: 4, comments: 2 });
+  assert.equal(gainOf([[h(0.1), 1, 1, 1]], { views: 5, likes: 1, comments: 1 }, now), null);
+  assert.equal(gainOf(undefined, { views: 5, likes: 1, comments: 1 }, now), null);
+  assert.equal(gainOf([[h(60), 1, 1, 1]], { views: 5, likes: 1, comments: 1 }, now), null, 'older than 48 hours is not a 48-hour gain');
+  assert.equal(gainOf(snaps, { views: null, likes: 5, comments: null }, now)?.views, null, 'an unread counter stays unknown');
+});
+
+test('last 48 hours: snapshots are spaced, unread counters are not saved as 0, old ones dropped', async () => {
+  const kv = new FakeKV();
+  const e = { DASH_KV: kv as unknown as KVNamespace };
+  const post = (over = {}) => ({ network: 'YouTube' as const, id: 'v1', date: '2027-01-01', impressions: 10, interactions: 0, likes: 1, comments: 0, format: 'Video', link: '', text: '', ...over });
+  const t0 = new Date('2027-01-02T10:00:00Z');
+  await recordPulse(e, [post()], t0);
+  await recordPulse(e, [post({ impressions: 11 })], new Date(t0.getTime() + 5 * 60_000));
+  await recordPulse(e, [post({ impressions: -1, interactions: -1 })], new Date(t0.getTime() + 3_600_000));
+  let pulse = JSON.parse(kv.m.get('pulse:posts')!) as Record<string, unknown[]>;
+  assert.equal(pulse['YouTube:v1'].length, 1);
+  await recordPulse(e, [post({ impressions: 30 })], new Date(t0.getTime() + 2 * 3_600_000));
+  await recordPulse(e, [post({ impressions: 99 })], new Date(t0.getTime() + 80 * 3_600_000));
+  pulse = JSON.parse(kv.m.get('pulse:posts')!);
+  assert.equal(pulse['YouTube:v1'].length, 1, 'snapshots older than 72 hours are dropped');
+});
+
+test('last 48 hours: the page check keeps a failed part as unavailable, never as zero', () => {
+  const d = parseRecent({
+    website: { error: 'Cloudflare answered 500.' },
+    clicks: { total: 3, prevTotal: 0, rows: [{ store: 'etsy', book: 'leia', clicks: 3 }] },
+    downloads: 'junk',
+    etsy: { orders: 1, prevOrders: 2, revenue: 6.99, recent: [{ at: '2027-01-02T01:00:00Z', items: ['Leia'] }] },
+    posts: { list: [{ network: 'YouTube', date: '2027-01-02', text: 'Hi', link: 'javascript:alert(1)', isNew: true, views: null, likes: 2, comments: 0, gain: null }] },
+    limits: ['x'],
+  });
+  assert.deepEqual(d.website, { ok: false, reason: 'Cloudflare answered 500.' });
+  assert.equal(d.downloads.ok, false);
+  assert.equal(d.clicks.ok && d.clicks.data.total, 3);
+  assert.equal(d.posts.ok && d.posts.data[0].link, '', 'only https links survive');
+  assert.equal(d.posts.ok && d.posts.data[0].views, null, 'an unread view count stays unknown');
+  assert.equal(parseRecent(null).website.ok, false);
+  assert.match(changeLine(5, 0), /none/);
+  assert.match(changeLine(12, 8), /up 4 \(50%\) from 8/);
+});
+
+test('last 48 hours: the endpoint answers the admin only, and one failing source does not sink the rest', async () => {
+  const e = env();
+  upstream['https://api.cloudflare.com/client/v4/graphql'] = async (req) => {
+    const body = (await req.json()) as { query: string };
+    if (body.query.includes('Recent(')) return Response.json({ data: { viewer: { accounts: [{ hours: [{ count: 9, sum: { visits: 5 }, dimensions: { datetimeHour: new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 - 3_600_000).toISOString() } }], referrers: [{ sum: { visits: 5 }, dimensions: { refererHost: 'www.google.com' } }], pages: [{ sum: { visits: 5 }, dimensions: { requestPath: '/' } }] }] } } });
+    return new Response('boom', { status: 500 });
+  };
+  assert.equal((await get(e, '/api/dashboard/recent')).status, 401);
+  assert.equal((await get(e, '/api/dashboard/recent', await token({ sub: 'stranger' }))).status, 403);
+  const res = await get(e, '/api/dashboard/recent', await token());
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('Cache-Control') ?? '', /no-store/);
+  const body = (await res.json()) as any;
+  assert.equal(body.kind, 'recent');
+  assert.equal(body.website.visits, 5);
+  assert.equal(body.website.hourly.length, 48);
+  assert.equal(body.website.referrers[0].source, 'Google search');
+  assert.ok(body.clicks.error && body.downloads.error && body.etsy.error && body.posts.error, 'failed parts carry a reason, not zeros');
+  assert.ok(Array.isArray(body.limits) && body.limits.length);
+});

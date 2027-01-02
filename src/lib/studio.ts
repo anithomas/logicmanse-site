@@ -143,6 +143,7 @@ export function startStudio() {
   let idleTimer = 0;
   let dashboard: DashboardTab | null = null;
   let commentsTab: import('./dashboard/studio-comments').CommentsTab | null = null;
+  let recentTab: import('./dashboard/studio-recent').RecentTab | null = null;
 
   const setGate = (msg: string, bad = false) => {
     gateMsg.textContent = msg;
@@ -156,6 +157,7 @@ export function startStudio() {
     // Take the business numbers off the page as soon as the admin leaves.
     dashboard?.wipe();
     commentsTab?.wipe();
+    recentTab?.wipe();
     // Go back to the front page, so the next sign-in opens on the Dashboard.
     showTab('dashboard');
   };
@@ -180,17 +182,29 @@ export function startStudio() {
     await commentsTab.show(hash);
   }
 
-  type Tab = 'shelf' | 'dashboard' | 'comments';
+  async function openRecentTab() {
+    if (!recentTab) {
+      const { openRecent } = await import('./dashboard/studio-recent');
+      recentTab = openRecent($('recent-view'), () => user);
+    }
+    await recentTab.show();
+  }
+
+  type Tab = 'shelf' | 'dashboard' | 'comments' | 'recent';
   function showTab(tab: Tab) {
     document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
     $('shelf-view').hidden = tab !== 'shelf';
     $('dash-view').hidden = tab !== 'dashboard';
     $('comments-view').hidden = tab !== 'comments';
+    $('recent-view').hidden = tab !== 'recent';
     // A post's own page keeps its address (#comments/facebook/<id>) so it can be linked and reloaded.
-    const hash = tab === 'dashboard' ? '#dashboard' : tab === 'comments' ? (window.location.hash.startsWith('#comments') ? window.location.hash : '#comments') : '#shelf';
+    const hash = tab === 'dashboard' ? '#dashboard' : tab === 'recent' ? '#recent' : tab === 'comments' ? (window.location.hash.startsWith('#comments') ? window.location.hash : '#comments') : '#shelf';
     if (window.location.hash !== hash) history.replaceState(null, '', `${window.location.pathname}${hash}`);
     if (tab === 'dashboard' && user) {
       openDashboardTab().catch(() => toast('Could not open the dashboard. Please try again.', true));
+    }
+    if (tab === 'recent' && user) {
+      openRecentTab().catch(() => toast('Could not open the last 48 hours. Please try again.', true));
     }
     if (tab === 'comments' && user) {
       openCommentsTab(hash).catch(() => toast('Could not open the comments. Please try again.', true));
@@ -198,12 +212,13 @@ export function startStudio() {
   }
 
   document.querySelectorAll<HTMLButtonElement>('.tab[data-tab]').forEach((b) => {
-    b.addEventListener('click', () => showTab(b.dataset.tab === 'dashboard' ? 'dashboard' : b.dataset.tab === 'comments' ? 'comments' : 'shelf'));
+    b.addEventListener('click', () => showTab(b.dataset.tab === 'dashboard' ? 'dashboard' : b.dataset.tab === 'comments' ? 'comments' : b.dataset.tab === 'recent' ? 'recent' : 'shelf'));
   });
 
   // Links from the dashboard (#comments/<network>/<post>) open that post's page.
   window.addEventListener('hashchange', () => {
     if (user && window.location.hash.startsWith('#comments')) showTab('comments');
+    if (user && window.location.hash === '#recent') showTab('recent');
   });
 
   const forget = () => {
