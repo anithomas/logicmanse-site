@@ -74,6 +74,9 @@ META_CONFIG_ID = "4568621100042588"
 FACEBOOK_PAGE_ID = "61594783539838"
 # Your Etsy shop's number (tools/dashboard/etsy_authorize.py prints it).
 ETSY_SHOP_ID = ""
+# Hostinger Reach profile whose sign-ups are counted (an ID, not a key; the
+# token that reads it is the HOSTINGER_API_TOKEN secret).
+REACH_PROFILE_ID = "3f346d75-fc58-4963-896d-ec1ece3e75f1"
 # Freebies on the main site. Files on DOWNLOADS_HOST are found by themselves.
 SITE_FREEBIES = '[{"freebie":"Kindergarten free printables","delivery":"PDF on logicmanse.ca","host":"www.logicmanse.ca","path":"/leia-kindergarten-workbook/LeiaKindergartenFreePrintables_Workbook.pdf"},{"freebie":"Leia\u0027s Color Pack","delivery":"PDF on downloads.logicmanse.ca","host":"downloads.logicmanse.ca","path":"/Leias_Color_Pack.pdf"},{"freebie":"Heart Health spare cards and refill sheet","delivery":"PDF on logicmanse.ca","host":"www.logicmanse.ca","path":"/heart-health-pocket/SpareCardsAndRefillSheet_LogBook.pdf"},{"freebie":"Rental Property Digital Companion","delivery":"Spreadsheet for book owners","host":"logbooks.logicmanse.ca","path":"/Rental_Property_Digital_Companion.xlsx"}]'
 
@@ -93,6 +96,9 @@ SITE_FREEBIES = '[{"freebie":"Kindergarten free printables","delivery":"PDF on l
 #   PINTEREST_APP_SECRET     Pinterest app secret key
 #   META_APP_SECRET          Meta app secret (Facebook and Instagram)
 #   TIKTOK_CLIENT_SECRET     TikTok app client secret
+#   HOSTINGER_API_TOKEN      Hostinger API token (email sign-up counts from
+#                            Reach). It can reach the whole Hostinger
+#                            account, so keep it only here.
 #                            (Pinterest's own sign-in is kept in KV after
 #                            "Connect Pinterest" in the studio.)
 # ---------------------------------------------------------------------

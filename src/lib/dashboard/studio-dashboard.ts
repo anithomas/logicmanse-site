@@ -18,6 +18,8 @@ import {
   type Kind,
   type LiveKind,
   type Snapshots,
+  parseSignups,
+  type SignupsSnap,
 } from './data';
 import { mountDashboard, type Dashboard, type SourceNote } from './render';
 import { EMPTY_MANUAL, parseManual, type Manual } from './manual';
@@ -86,6 +88,20 @@ async function fetchManual(user: User): Promise<Manual | null> {
   }
 }
 
+/** Email sign-up counts from Reach; the note says why there are none. */
+async function fetchSignups(user: User, fresh: boolean): Promise<{ snap: SignupsSnap | null; note?: string }> {
+  try {
+    const res = await fetch(`${LIVE_PATH}signups${fresh ? '?fresh=1' : ''}`, await authed(user));
+    if (!(res.headers.get('Content-Type') ?? '').includes('application/json')) return { snap: null };
+    const body = (await res.json()) as { error?: string };
+    if (!res.ok) return { snap: null, note: body.error || `answered ${res.status}` };
+    const snap = parseSignups(body);
+    return snap ? { snap } : { snap: null, note: 'gave an answer in an unexpected shape' };
+  } catch (err) {
+    return { snap: null, note: (err as Error).message || 'could not be reached' };
+  }
+}
+
 /** Weekly files the Monday run saved on the admin service (KV), by kind. */
 async function fetchFiles(user: User): Promise<Partial<Record<Kind, { snap: Snapshots[Kind]; at: Date }>>> {
   try {
@@ -141,12 +157,13 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
     const user = currentUser();
     const snaps: Snapshots = {};
     const notes: Partial<Record<Kind, SourceNote>> = {};
-    const [stored, live, saved, history, manual] = await Promise.all([
+    const [stored, live, saved, history, manual, signups] = await Promise.all([
       Promise.allSettled(KINDS.map((k) => getDoc(doc(db, DASHBOARD_COLLECTION, k)))),
       user ? Promise.all(LIVE_KINDS.map((k) => fetchLive(k, user, fresh))) : Promise.resolve([] as LiveResult[]),
       user ? fetchFiles(user) : Promise.resolve({} as Awaited<ReturnType<typeof fetchFiles>>),
       user ? fetchHistory(user) : Promise.resolve([] as HistoryRow[]),
       user ? fetchManual(user) : Promise.resolve(null),
+      user ? fetchSignups(user, fresh) : Promise.resolve({ snap: null } as Awaited<ReturnType<typeof fetchSignups>>),
     ]);
 
     let failed = 0;
@@ -183,7 +200,8 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
       } else if (r.error && !(r.kind === 'social' && /not connected yet/.test(r.error))) errors.push(`${r.kind}: ${r.error}`);
     }
     if (errors.length) notify(`Live numbers missing for ${errors.join('; ')}. Showing the last loaded file instead.`, true);
-    view.update(snaps, notes, { history, ...(manual ? { manual } : {}) });
+    if (signups.note) notify(`Email sign-ups missing: ${signups.note}`, true);
+    view.update(snaps, notes, { history, signups: signups.snap, ...(manual ? { manual } : {}) });
   }
 
   async function loadFiles(files: File[]) {
@@ -230,5 +248,5 @@ export function openDashboard(db: Firestore, currentUser: () => User | null, not
       return parseManual(body.manual);
     },
   });
-  return { refresh, wipe: () => view.update({}, {}, { history: [], manual: EMPTY_MANUAL }) };
+  return { refresh, wipe: () => view.update({}, {}, { history: [], manual: EMPTY_MANUAL, signups: null }) };
 }

@@ -110,7 +110,7 @@
     <div class="lm-card lm-kpi" style="--lm-accent: var(--sky)">
       <span class="lm-label">Email list</span>
       <span class="lm-big" id="kpi-email">—</span>
-      <span class="lm-muted" id="kpi-email-note">Type the size in from Hostinger Reach ("Add my numbers")</span>
+      <span class="lm-muted" id="kpi-email-note">Not connected to Reach yet; type the size in ("Add my numbers")</span>
       <span class="lm-muted" id="kpi-email-goal"></span>
     </div>
     <div class="lm-card lm-kpi" style="--lm-accent: var(--pink)">
@@ -308,6 +308,21 @@
   </section>
 
   <section class="lm-section">
+    <h3 class="lm-h2">Email sign-ups</h3>
+    <div class="lm-card">
+      <h3>People on the list, by sign-up form</h3>
+      <p class="lm-muted">From Hostinger Reach. Counts only; nobody's name or address is shown.</p>
+      <p class="lm-lede"><b id="signups-total">—</b> contacts in all. <span id="signups-detail">—</span></p>
+      <div class="lm-tablewrap">
+        <table class="lm-table">
+          <thead><tr><th>Form</th><th class="n">People</th></tr></thead>
+          <tbody id="table-signups"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="lm-section">
     <h3 class="lm-h2">Where these numbers come from</h3>
     <div class="lm-card">
       <ul class="lm-sources" id="dash-sources"></ul>
@@ -321,7 +336,7 @@
         <li><b>Amazon sales</b>: Amazon has no API. KDP royalties, units, ad reports and reviews appear when you type them in ("Add my numbers", about once a month).</li>
         <li><b>Etsy fees</b>: type them in under other costs; the Etsy order data does not include them.</li>
         <li><b>Which post caused a sale</b>: Cloudflare does not keep link tags, so visits are grouped by site only, not by post or pin.</li>
-        <li><b>Email list size</b>: typed in from Hostinger Reach until Reach offers a way to read it.</li>
+        <li><b>Email list size</b>: read live from Hostinger Reach once its API token is saved on the admin service; until then, type it in.</li>
       </ul>
     </div>
   </section>
