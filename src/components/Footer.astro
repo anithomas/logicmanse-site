@@ -1,49 +1,45 @@
 ---
-// Institutional footer — deliberately plain and serious, per brand brief.
-import { SITE, NAV_LINKS } from '../data/site';
+// Site footer: links grouped by what a visitor wants to do (Shop, Help,
+// About), contact and social, then the legal row. Groups live in
+// src/data/site.ts (FOOTER_GROUPS, LEGAL_LINKS).
+import { SITE, FOOTER_GROUPS, LEGAL_LINKS } from '../data/site';
 import SocialIcons from './SocialIcons.astro';
 ---
 
-<footer class="bg-navy-dark text-white/80 mt-24">
-  <div class="max-w-6xl mx-auto px-6 py-12 grid gap-10 md:grid-cols-3">
-    <div>
-      <p class="flex items-center gap-2 font-serif text-lg text-white font-bold mb-2">
+<footer class="bg-navy-dark text-white/80">
+  <div class="max-w-6xl mx-auto px-6 py-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <div class="sm:col-span-2 lg:col-span-1">
+      <p class="flex items-center gap-2 font-serif text-lg text-white font-bold mb-3">
         <img src="/logo-mark-192.png" alt="" width="28" height="28" class="w-7 h-7 rounded" />
         {SITE.imprintName}
       </p>
-      <p class="text-sm leading-relaxed">
-        A publishing house for coloring books, log books and cookbooks — made in
-        Ontario, Canada.
+      <p class="text-sm leading-relaxed mb-4 max-w-xs">
+        Coloring books, log books and cookbooks for everyday life, made in Ontario, Canada.
       </p>
-    </div>
-
-    <div>
-      <p class="text-white font-semibold mb-2 text-sm uppercase tracking-wide">Site</p>
-      <ul class="space-y-1 text-sm">
-        {NAV_LINKS.map((link) => (
-          <li><a href={link.href} class="hover:text-forest-light transition-colors">{link.label}</a></li>
-        ))}
-      </ul>
-    </div>
-
-    <div>
-      <p class="text-white font-semibold mb-2 text-sm uppercase tracking-wide">Contact</p>
-      <ul class="space-y-1 text-sm">
-        <li>
-          <a href={`mailto:${SITE.contactEmail}`} class="hover:text-forest-light transition-colors">
-            {SITE.contactEmail}
-          </a>
-        </li>
-        <li>{SITE.location}</li>
-      </ul>
-      <p class="text-white font-semibold mt-5 mb-2 text-sm uppercase tracking-wide">Follow us</p>
+      <p class="text-sm mb-4">
+        <a href={`mailto:${SITE.contactEmail}`} class="hover:text-white underline-offset-2 hover:underline">{SITE.contactEmail}</a>
+      </p>
       <SocialIcons />
     </div>
+
+    {FOOTER_GROUPS.map((group) => (
+      <nav aria-label={group.title}>
+        <p class="text-white font-semibold mb-3 text-sm">{group.title}</p>
+        <ul class="space-y-2 text-sm">
+          {group.links.map((link) => (
+            <li><a href={link.href} class="hover:text-white transition-colors">{link.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    ))}
   </div>
 
   <div class="border-t border-white/10">
-    <div class="max-w-6xl mx-auto px-6 py-6 text-xs text-white/60">
-      {SITE.imprintName} &copy; {SITE.copyrightYear}.
+    <div class="max-w-6xl mx-auto px-6 py-6 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/60">
+      <span>{SITE.imprintName} &copy; {SITE.copyrightYear}.</span>
+      {LEGAL_LINKS.map((link) => (
+        <a href={link.href} class="hover:text-white">{link.label}</a>
+      ))}
     </div>
   </div>
 </footer>

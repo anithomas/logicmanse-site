@@ -70,7 +70,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 | What | File and name |
 |---|---|
 | Business name, email, location | `site.ts` → `SITE` |
-| Header / footer nav | `site.ts` → `HEADER_NAV_LINKS`, `NAV_LINKS` |
+| Header / footer nav | `site.ts` → `HEADER_NAV_LINKS` (four links + Free Samples), `SHELF_LINKS` (phone menu shortcuts), `FOOTER_GROUPS` (Shop, Help, About), `LEGAL_LINKS` |
 | Where each book is sold | `site.ts` → `BOOK_LINKS` (an empty string means "coming soon"; the buttons switch on automatically) |
 | Free-companion sign-up forms | `site.ts` → `REACH_FORMS` |
 | Seasonal banners (dated, swap by themselves) | `site.ts` → `SEASONAL_BANNERS` |

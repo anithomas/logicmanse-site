@@ -37,31 +37,59 @@ export const SITE = {
   copyrightYear: 2026,
 };
 
-export const NAV_LINKS = [
-  { label: 'Home', href: '/' },
-  { label: 'Books', href: '/books/' },
-  { label: 'Story Time', href: '/stories/' },
-  { label: 'About', href: '/about/' },
-  { label: 'Community', href: '/community/' },
-  { label: 'Which book?', href: '/find-a-book/' },
-  { label: 'Gift finder', href: '/gift-finder/' },
-  { label: 'Free samples', href: '/free-samples/' },
-  { label: 'Meet Leia', href: '/leia/' },
-  { label: 'Questions', href: '/faq/' },
-  { label: 'Printing guide', href: '/printing-guide/' },
-  { label: 'Landlord tax records', href: '/guides/landlord-tax-records/' },
-  { label: 'Contact', href: '/contact/' },
+// Footer links, grouped so a visitor can find a page by what they want to
+// do (redesign 2027-01; was one list of 15 links). Legal pages sit in the
+// footer's bottom row, not in a group.
+export const FOOTER_GROUPS = [
+  {
+    title: 'Shop',
+    links: [
+      { label: 'All books', href: '/books/' },
+      { label: 'Which book is right?', href: '/find-a-book/' },
+      { label: 'Gift finder', href: '/gift-finder/' },
+      { label: 'Free sample pages', href: '/free-samples/' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { label: 'Questions', href: '/faq/' },
+      { label: 'Printing guide', href: '/printing-guide/' },
+      { label: 'Landlord tax records', href: '/guides/landlord-tax-records/' },
+      { label: 'Contact', href: '/contact/' },
+    ],
+  },
+  {
+    title: 'About',
+    links: [
+      { label: 'About us', href: '/about/' },
+      { label: 'Meet Leia', href: '/leia/' },
+      { label: 'Story Time', href: '/stories/' },
+      { label: 'Community', href: '/community/' },
+    ],
+  },
+];
+
+export const LEGAL_LINKS = [
   { label: 'Privacy Policy', href: '/privacy-policy/' },
   { label: 'Terms of Use', href: '/terms/' },
 ];
 
+// Header: four links plus the Free Samples button. The logo is the way
+// home, so "Home" is not repeated; Community moved to the footer.
 export const HEADER_NAV_LINKS = [
-  { label: 'Home', href: '/' },
   { label: 'Books', href: '/books/' },
   { label: 'Story Time', href: '/stories/' },
   { label: 'About', href: '/about/' },
-  { label: 'Community', href: '/community/' },
   { label: 'Contact', href: '/contact/' },
+];
+
+// Shortcuts to each shelf on /books/, shown in the phone menu so a
+// visitor can reach the right books in two taps.
+export const SHELF_LINKS = [
+  { label: 'Kids’ coloring & activity', href: '/books/#kids' },
+  { label: 'Cookbooks', href: '/books/#cookbooks' },
+  { label: 'Log books', href: '/books/#log-books' },
 ];
 
 export const SITE_UNDER_CONSTRUCTION = false;

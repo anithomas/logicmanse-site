@@ -29,18 +29,26 @@ import { isForSale, BOOK_LINKS, etsyPriceLabel } from '../data/site';
 const CATEGORY_ORDER = [
   {
     name: 'Coloring & Activity Book',
+    id: 'kids',
+    label: 'For kids',
     blurb: 'For kids — coloring pages, mazes and early-learning workbooks built to actually get finished, not just started.',
   },
   {
     name: 'Cookbook',
+    id: 'cookbooks',
+    label: 'Cookbooks',
     blurb: 'Recipes organized around how you actually cook, not how a magazine lays out a page.',
   },
   {
     name: 'Log Book',
+    id: 'log-books',
+    label: 'Log books',
     blurb: 'For a real year of use — rent, tenants, medicines, whatever your household or property actually needs tracked.',
   },
   {
     name: 'Journal',
+    id: 'journals',
+    label: 'Journals',
     blurb: 'Simple, guided pages that get used past the first week.',
   },
 ] as const;
@@ -58,22 +66,29 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
   description="Practical books from LogicManse Publications: a kids' coloring book, a Kerala family cookbook, and log books for rentals, renovations and heart health."
 >
   <section class="bg-navy text-white">
-    <div class="max-w-4xl mx-auto px-6 py-20 text-center">
+    <div class="max-w-4xl mx-auto px-6 pt-12 pb-10 md:pt-16 md:pb-12 text-center">
       <h1 class="fade-in-up font-serif font-bold text-4xl md:text-5xl mb-4 text-white">Our Books</h1>
-      <p class="fade-in-up text-lg text-white/80 max-w-2xl mx-auto">
+      <p class="fade-in-up text-lg text-white/80 max-w-2xl mx-auto mb-8">
         Practical books for families, home cooks and landlords. Try free pages from any of them
         before you buy.
       </p>
+      <!-- Jump straight to a shelf (redesign 2027-01). -->
+      <nav aria-label="Shelves" class="fade-in-up flex flex-wrap justify-center gap-2">
+        {GROUPS.map((group) => (
+          <a href={`#${group.id}`} class="rounded-full border border-white/40 hover:border-white hover:bg-white hover:text-navy px-4 py-2 text-sm font-semibold transition-colors">
+            {group.label}
+          </a>
+        ))}
+        <a href="/find-a-book/" class="rounded-full px-4 py-2 text-sm font-semibold text-[#8fd1ae] hover:text-white">Not sure? Which book is right &rarr;</a>
+      </nav>
     </div>
   </section>
 
   {GROUPS.map((group) => (
-    <section id={group.name === 'Log Book' ? 'log-books' : undefined} class="bg-white border-b border-slate-100 last:border-b-0 scroll-mt-20" data-catalog-group>
-      <div class="max-w-4xl mx-auto px-6 py-16 md:py-20">
-        <div class="fade-in-up mb-10">
-          <span class="inline-block bg-forest/10 text-forest-dark text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full mb-3">
-            {group.name}{group.items.length > 1 ? 's' : ''}
-          </span>
+    <section id={group.id} class="bg-white border-b border-slate-100 last:border-b-0 scroll-mt-20" data-catalog-group>
+      <div class="max-w-4xl mx-auto px-6 py-12 md:py-16">
+        <div class="fade-in-up mb-8">
+          <h2 class="font-serif font-bold text-navy text-2xl md:text-3xl mb-2">{group.name}{group.items.length > 1 ? 's' : ''}</h2>
           <p class="text-slate-600 max-w-xl">{group.blurb}</p>
         </div>
 
@@ -81,14 +96,14 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
           {group.items.map((item) => item.kind === 'book' ? (
             <div
               data-catalog-card={item.book.key}
-              class="fade-in-up relative grid sm:grid-cols-[auto_1fr] gap-6 items-start bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-forest/40 hover:shadow-lg transition-all duration-200"
+              class="fade-in-up relative grid sm:grid-cols-[auto_1fr] gap-6 items-start bg-paper border border-slate-200 rounded-xl p-6 sm:p-8 hover:border-forest/40 hover:shadow-lg transition-all duration-200"
             >
               <img
                 src={coverThumb(item.book)}
                 alt={item.book.coverAlt}
                 loading="lazy"
                 decoding="async"
-                class="rounded shadow-md w-28 h-auto justify-self-center sm:justify-self-start"
+                class="rounded shadow-md w-32 sm:w-36 h-auto justify-self-center sm:justify-self-start"
               />
               <div>
                 <div class="flex flex-wrap items-center gap-3 mb-3">
@@ -96,8 +111,8 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
                     {isForSale(item.book.key) ? 'Available' : 'Coming soon'}
                   </span>
                 </div>
-                <h2 class="text-2xl font-serif font-bold text-navy mb-3" data-catalog-title={item.book.key}><a href={item.book.productHref} class="after:absolute after:inset-0">{item.book.title}</a></h2>
-                <p class="text-slate-600 leading-relaxed mb-3">{item.book.description}</p>
+                <h3 class="text-2xl font-serif font-bold text-navy mb-3" data-catalog-title={item.book.key}><a href={item.book.productHref} class="after:absolute after:inset-0">{item.book.title}</a></h3>
+                <p class="text-slate-600 leading-relaxed mb-3">{item.book.tagline}</p>
                 <p class="text-xs uppercase tracking-wide text-slate-600 mb-4">{item.book.specs}</p>
                 {BOOK_LINKS[item.book.key].etsyPrice && (
                   <p class="text-sm font-semibold text-navy mb-3">
@@ -109,14 +124,14 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
               </div>
             </div>
           ) : (
-            <div class="fade-in-up relative grid sm:grid-cols-[auto_1fr] gap-6 items-start bg-slate-50 border border-slate-200 rounded-xl p-8 hover:border-forest/40 hover:shadow-lg transition-all duration-200">
-              <div class="relative shrink-0 justify-self-center sm:justify-self-start" style="width:8.5rem; height:7rem;">
+            <div class="fade-in-up relative grid sm:grid-cols-[auto_1fr] gap-6 items-start bg-paper border border-slate-200 rounded-xl p-6 sm:p-8 hover:border-forest/40 hover:shadow-lg transition-all duration-200">
+              <div class="relative shrink-0 justify-self-center sm:justify-self-start" style="width:10.5rem; height:9.5rem;">
                 {item.series.books.map((key, i) => (
                   <img
                     src={coverThumb(bookByKey(key))}
                     alt=""
-                    class="absolute top-0 rounded shadow-md w-20 h-auto"
-                    style={`left:${i * 1.6}rem; z-index:${10 - i}`}
+                    class="absolute top-0 rounded shadow-md w-28 h-auto"
+                    style={`left:${i * 2.2}rem; z-index:${10 - i}`}
                   />
                 ))}
               </div>
@@ -126,7 +141,7 @@ const GROUPS = CATEGORY_ORDER.map((c) => ({
                     {seriesBadge(item.series)}
                   </span>
                 </div>
-                <h2 class="text-2xl font-serif font-bold text-navy mb-3"><a href={item.series.productHref} class="after:absolute after:inset-0">{item.series.title}</a></h2>
+                <h3 class="text-2xl font-serif font-bold text-navy mb-3"><a href={item.series.productHref} class="after:absolute after:inset-0">{item.series.title}</a></h3>
                 <p class="text-slate-600 leading-relaxed mb-3">{item.series.tagline}</p>
                 <p class="text-xs uppercase tracking-wide text-slate-600 mb-4">{item.series.specs}</p>
                 {seriesFromPrice(item.series) && (
