@@ -36,6 +36,7 @@ import { OAuthError, PROVIDERS, finishConnect, startConnect } from './oauth';
 import { social, type SocialEnv } from './social';
 import { readHistory, recordHistory } from './history';
 import { ManualError, readManual, saveManual } from './manual';
+import { takeEmail } from './etsyBills';
 import { CommentError, KV_COMMENTS, comments, parseReply, sendReply } from './comments';
 
 export interface Env extends CfEnv, EtsyEnv, AccessEnv, SocialEnv {
@@ -268,6 +269,12 @@ export default {
     const res = await env.ASSETS.fetch(request);
     const html = (res.headers.get('Content-Type') ?? '').includes('text/html');
     return withHeaders(res, html ? { 'Cache-Control': 'no-store' } : {});
+  },
+
+  /** Mail for the private bills address: kept only when it is a genuine Etsy
+      bill (see etsyBills.ts); anything else is dropped without a reply. */
+  async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
+    await takeEmail(env, message.headers).catch(() => undefined);
   },
 
   /** Daily: reads every source once, so the followers and the history of the

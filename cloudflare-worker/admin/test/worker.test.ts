@@ -1235,3 +1235,24 @@ test('social: YouTube watch time comes from YouTube Analytics; a missing permiss
   body = (await res.json()) as { watch: unknown[]; meta: { label: string; value: string }[] };
   assert.deepEqual(body.watch, [{ date: '2026-12-30', minutes: 75 }, { date: '2026-12-31', minutes: 45 }]);
 });
+
+test('Etsy bills by email: only genuine bills are added, once, keeping other costs', async () => {
+  const { parseBill, addBill, takeEmail } = await import('../src/etsyBills');
+  const now = new Date().toUTCString();
+  const mk = (o: Record<string, string> = {}) =>
+    new Headers({ from: 'Etsy Billing <billing@etsy.com>', subject: 'Your payment of CA$1.11 has been received', date: now, 'message-id': '<a@etsy>', 'authentication-results': 'mx.google.com; dkim=pass header.i=@etsy.com header.s=x', ...o });
+  assert.equal(parseBill(mk())?.amount, 1.11);
+  assert.equal(parseBill(mk({ from: 'billing@etsy.com.evil.test' })), null);
+  assert.equal(parseBill(mk({ 'authentication-results': 'mx.google.com; dkim=fail header.i=@etsy.com' })), null);
+  assert.equal(parseBill(mk({ subject: 'Your payment of CA$9999.00 has been received' })), null);
+  assert.equal(parseBill(mk({ date: 'Mon, 01 Jan 2001 00:00:00 +0000' })), null);
+  const base = parseManual({ costs: [{ month: '2027-01', category: 'Etsy fees', amount: 2, currency: 'CAD' }, { month: '2027-01', category: 'Printing', amount: 5, currency: 'CAD' }] });
+  const next = addBill(base, { month: '2027-01', amount: 1.11 });
+  assert.equal(next.costs.find((c) => c.category === 'Etsy fees')?.amount, 3.11);
+  assert.equal(next.costs.find((c) => c.category === 'Printing')?.amount, 5);
+  const store = new Map<string, string>();
+  const kv = { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => void store.set(k, v) } as unknown as KVNamespace;
+  assert.equal(await takeEmail({ DASH_KV: kv }, mk()), 'added');
+  assert.equal(await takeEmail({ DASH_KV: kv }, mk()), 'duplicate');
+  assert.equal(JSON.parse(store.get('manual:v1')!).costs[0].amount, 1.11);
+});
