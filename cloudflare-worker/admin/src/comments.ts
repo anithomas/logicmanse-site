@@ -65,6 +65,37 @@ async function getJson(url: URL | string, label: string, init?: RequestInit): Pr
 
 const byNewest = <T extends { date: string }>(xs: T[]) => xs.sort((a, b) => b.date.localeCompare(a.date));
 
+
+/** The permissions the saved Meta token actually holds (null if Meta will not say). */
+async function grantedScopes(env: SocialEnv, token: string): Promise<string[] | null> {
+  if (!env.META_APP_ID || !env.META_APP_SECRET) return null;
+  const u = new URL(`${GRAPH}/debug_token`);
+  u.searchParams.set('input_token', token);
+  u.searchParams.set('access_token', `${env.META_APP_ID}|${env.META_APP_SECRET}`);
+  try {
+    const d = (await getJson(u, 'Facebook token check')).data;
+    return Array.isArray(d?.scopes) ? d.scopes.map(String) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Why posts that count comments came back with none: the missing permission
+    if the token lacks one, else what the direct comments call says. */
+async function whyEmpty(env: SocialEnv, token: string, need: string[], direct: string): Promise<string> {
+  const scopes = await grantedScopes(env, token);
+  const missing = scopes ? need.filter((n) => !scopes.includes(n)) : [];
+  if (missing.length) return `The saved sign-in is missing ${missing.join(', ')}. Press Connect Facebook and Instagram again and allow comments.`;
+  try {
+    const r = await getJson(direct, 'Comments check', { headers: { Authorization: `Bearer ${token}` } });
+    return (r.data ?? []).length
+      ? 'Comments exist but were left out of the bulk answer; press Get fresh comments.'
+      : `Meta returned no comment text although it counts some${scopes ? ` (the sign-in holds ${need.join(', ')})` : ''}. Comments by people who hid their profile, or on reels, can be withheld by Meta.`;
+  } catch (err) {
+    return `${(err as Error).message} Press Connect Facebook and Instagram again and allow comments.`;
+  }
+}
+
 // ---------------------------------------------------------------- Facebook
 
 const fbComment = (c: any, pageId: string): Reply => ({
@@ -118,6 +149,8 @@ export async function facebookComments(env: SocialEnv): Promise<CommentNetwork> 
         comments: threads,
       });
     }
+    const empty = out.posts.find((p) => p.commentCount > 0 && !p.comments.length);
+    if (empty) out.note = await whyEmpty(env, token, ['pages_read_user_content', 'pages_manage_engagement'], `${GRAPH}/${encodeURIComponent(empty.id)}/comments?limit=5`);
   } catch (err) {
     out.note = `${(err as Error).message} If this mentions a permission, press Connect Facebook and Instagram again and allow comments.`;
   }
@@ -179,6 +212,8 @@ export async function instagramComments(env: SocialEnv): Promise<CommentNetwork>
         comments: byNewest(threads),
       });
     }
+    const empty = out.posts.find((p) => p.commentCount > 0 && !p.comments.length);
+    if (empty) out.note = await whyEmpty(env, token, ['instagram_manage_comments'], `${GRAPH}/${encodeURIComponent(empty.id)}/comments?limit=5`);
   } catch (err) {
     out.note = `${(err as Error).message} If this mentions a permission, press Connect Facebook and Instagram again and allow comments.`;
   }
