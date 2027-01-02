@@ -32,9 +32,10 @@ run_worker_first = true
 binding = "DASH_KV"
 id = "f61e1be952aa4cd8908eba0c7f0b5d80"
 
-# Reads the social networks once a day, so the followers history fills in.
+# Daily: reads every source, so the followers history fills in.
+# Hourly (minute 7): saves each recent post's counters for the Last 48 hours tab.
 [triggers]
-crons = ["30 11 * * *"]
+crons = ["30 11 * * *", "7 * * * *"]
 
 # Settings that are not secret.
 [vars]

@@ -1,0 +1,18 @@
+---
+// The "Last 48 hours" tab inside the Publisher's Studio (/admin/). Static
+// markup only: src/lib/dashboard/recent-view.ts fills it after the admin check.
+---
+
+<section id="recent-view" class="lm" hidden aria-label="The last 48 hours">
+  <header class="lm-hero">
+    <p class="lm-eyebrow">LogicManse Publications · After you post</p>
+    <h2 class="lm-h1">Last 48 hours</h2>
+    <p class="lm-lede" id="rc-lede">Loading…</p>
+    <div class="lm-hero-row">
+      <span class="lm-muted">Open this after a new video or post to see whether it is working.</span>
+      <div class="lm-actions"><button type="button" class="ghost-btn" id="rc-refresh">Get fresh numbers</button></div>
+    </div>
+    <p class="cm-bad" id="rc-error" role="alert" hidden></p>
+  </header>
+  <div id="rc-body" class="rc-body"></div>
+</section>
