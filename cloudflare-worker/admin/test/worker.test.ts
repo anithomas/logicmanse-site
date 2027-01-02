@@ -1165,3 +1165,20 @@ test('comments page: the feed is checked, joined to the posts and linked by addr
   assert.equal(routeOf('#comments'), null);
   assert.equal(routeOf('#comments/myspace/1'), null);
 });
+
+test('comments: a post that counts comments but returns none names the missing permission', async () => {
+  const e = { ...env(), META_APP_ID: 'meta-app', META_APP_SECRET: 'meta-secret' };
+  const kv = e.DASH_KV as unknown as FakeKV;
+  kv.m.set('meta:access_token', 'page-token');
+  kv.m.set('meta:page_id', 'PAGE');
+  upstream['https://graph.facebook.com/v25.0/'] = (req) => {
+    const u = new URL(req.url);
+    if (u.pathname.endsWith('/debug_token')) return Response.json({ data: { scopes: ['pages_read_engagement', 'read_insights'] } });
+    if (u.pathname.endsWith('/PAGE/posts'))
+      return Response.json({ data: [{ id: 'PAGE_9', created_time: '2026-12-12T12:00:00+0000', message: 'Reel', reactions: { summary: { total_count: 1 } }, comments: { summary: { total_count: 1 }, data: [] } }] });
+    return Response.json({ error: { message: 'unexpected' } }, { status: 400 });
+  };
+  const body = (await (await get(e, '/api/comments', await token())).json()) as { networks: { network: string; note?: string }[] };
+  const fb = body.networks.find((n) => n.network === 'Facebook')!;
+  assert.match(fb.note ?? '', /missing pages_read_user_content, pages_manage_engagement/);
+});
