@@ -1,6 +1,7 @@
 ---
 // Free samples hub: every book's free 5-page sample in one place, each
-// with a direct download (no sign-up) and a link to the book's own page.
+// with a direct download and a link to the book's own page. The email
+// sign-ups (FreeByEmail) sit right under the hero.
 // The samples themselves are listed in src/data/samples.ts; this page
 // just shows them, in the same order.
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -14,13 +15,13 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
 
 <BaseLayout
   title="Free printable samples: real pages from every book"
-  description="Download a free printable sample of every LogicManse Publications book: Super Leia coloring pages, a kindergarten workbook, a Kerala family cookbook, and record books for landlords and heart health. No sign-up."
+  description="Download a free printable sample of every LogicManse Publications book: Super Leia coloring pages, a kindergarten workbook, a Kerala family cookbook, and record books for landlords and heart health. Plus free extras by email."
 >
   <section class="bg-navy text-white">
     <div class="max-w-3xl mx-auto px-6 py-14 text-center">
       <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-3">Free goodies</p>
       <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">Real pages from every book, free</h1>
-      <p class="text-white/80 mb-6">Print them, try them, keep them. No sign-up and no email needed.</p>
+      <p class="text-white/80 mb-6">Download and print a free sample of any book below. Want more? Get the free extras by email.</p>
       <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-2">Jump to your book</p>
       <nav aria-label="Jump to a free sample" class="flex flex-wrap justify-center gap-2">
         {items.map(({ s, b }) => (

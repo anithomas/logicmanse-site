@@ -2,7 +2,8 @@
 // "Free 5-page sample" section for a book page. The pages, the PDF and
 // the wording come from src/data/samples.ts. Every book page shows the
 // same section in the same place, so a visitor can always try a book
-// before buying it. No sign-up: the button downloads the PDF directly.
+// before buying it. The button downloads the PDF directly; the free list
+// ask sits right under it.
 import type { FreeSample } from '../data/samples';
 import FreeUpdatesOptIn from './FreeUpdatesOptIn.astro';
 interface Props {
@@ -52,7 +53,7 @@ const { sample, title } = Astro.props;
         <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-5-5m5 5l5-5M4 20h16" /></svg>
         Download the free sample (PDF, {sample.size})
       </a>
-      <p class="text-sm text-slate-600 mt-3">No sign-up, no email needed. Free for personal use.</p>
+      <p class="text-sm text-slate-600 mt-3">Free for personal use.</p>
       <p class="text-sm text-slate-600 mt-4 leading-relaxed">
         <strong class="text-navy">Printing tip:</strong> {sample.printTip}
         <a href="/printing-guide/" class="text-forest underline">Printing guide</a>

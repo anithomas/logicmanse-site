@@ -464,7 +464,7 @@ export const BOOKS: Book[] = [
       { q: "Is there an answer key?", a: "Yes, there is an answer key for grown-ups at the back, and a certificate for the child at the end." },
       { q: "Can we use it for homeschool?", a: "Yes. It works well as an at-home or homeschool workbook for early literacy and numeracy. It is not tied to any one school curriculum." },
       { q: "Paperback or printable PDF?", a: "The paperback is delivered by Amazon. The printable PDF is an instant download from Etsy in US Letter and A4 sizes. Both are black and white, made for crayons and pencils." },
-      { q: "Are the free printables really free?", a: "Yes. The Adventure Tracker, an “I Can Write My Name” page, a big coloring page of Leia and her friends, and a spare certificate are a direct download on this page, with no sign-up." },
+      { q: "Are the free printables really free?", a: "Yes. The Adventure Tracker, an “I Can Write My Name” page, a big coloring page of Leia and her friends, and a spare certificate are a free download on this page." },
     ],
     storyTime: true,
     theme: 'sun',
@@ -536,7 +536,7 @@ export const BOOKS: Book[] = [
         'A spare Certificate of Completion, for a brother or sister working through the same book',
       ],
       steps: [
-        'Tap the button to download the PDF. No sign-up needed.',
+        'Tap the button to download the PDF.',
         'Print it on US Letter paper at Actual Size (100%). Print the tracker and name page as often as you like.',
         'Hang the Adventure Tracker on the fridge and color a paw after every page.',
         'When the last paw is colored, fill in the certificate together.',
@@ -936,7 +936,7 @@ export const BOOKS: Book[] = [
         'A page of printing and use tips',
       ],
       steps: [
-        'Tap the button to download the PDF. No sign-up needed.',
+        'Tap the button to download the PDF.',
         'Print it on US Letter paper at Actual Size (100%).',
         'Cut out the cards along the dashed lines and keep them in your wallet or bag.',
         'Copy refill dates from the pharmacy label onto the Refill Reminder Sheet. It does not calculate anything for you.',
