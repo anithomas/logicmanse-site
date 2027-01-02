@@ -4,9 +4,9 @@ How freebies work on logicmanse.ca, and what must be set in Hostinger Reach.
 The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 
 ## Rules
-- 5-page samples: direct PDF download, no email. They are the advert.
+- 5-page samples: emailed after sign-up (see "Free samples are emailed" below).
 - Companion spreadsheets: a Reach form, email first, the download link is emailed.
-- Every sample has an optional "Join the free list" link (Reach form "Free pages list", `REACH_FORMS.newsletter` in `src/data/site.ts`; clear it to hide the link).
+- The free list (Reach form "Free pages list", `REACH_FORMS.newsletter`) is a card in the "Free, by email" block (`FreeByEmail.astro`).
 - Direct downloads still open with no email: the kindergarten workbook printables and the Heart Health ID cards. Decide per file whether to gate them (needs a new Reach form each).
 
 ## Turn on the optional list (about 5 minutes, in Reach)
@@ -41,3 +41,11 @@ The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 - `FreeByEmail.astro` (home, books, free-samples) shows three public sign-ups: Leia color pack, 5 Family Table recipes, and the optional free list. Each opens its Reach form in an iframe on the page (`InlineSignup.astro`, loaded on click); without JavaScript it is a normal link.
 - Rental, Renovation and Heart Health companions stay buyers-only and are not offered here.
 - Umami events: `list-signup-click` with `where` = `<page>-<card>` (for example `home-leia-pack`).
+
+## Free samples are emailed (2 January 2027)
+- Every "free sample" button opens the Reach form "Free samples" (`REACH_FORMS.samples`) on the page. The automation "Free Samples Delivery" emails one message with the links to all seven PDFs. The "Free pages list" welcome email carries the same links.
+- The PDFs sit in `public/dl/<unlisted folder>/` and are never linked from the site, only from those two emails. The old `/samples/*.pdf` addresses are gone (a Cloudflare redirect rule sends them to `/free-samples/`). `robots.txt` disallows `/dl/`.
+- **How protected is it?** Soft. The folder name is unguessable and is not listed anywhere on the site, but the repo is public, so anyone who reads it (or is forwarded the email) can open the files. Hard protection needs the PDFs in the private R2 bucket behind signed links.
+- The preview images (`public/samples/<slug>/page-N.jpg`) stay public: they are the advert.
+- Not gated, on purpose: the Kindergarten printables and the Heart Health spare cards are promised by the QR code printed in those books, so they stay direct downloads.
+- When the PDFs are rebuilt (`tools/samples/build.py`), keep the folder name, or update both emails in Reach.

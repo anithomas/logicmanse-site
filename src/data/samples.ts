@@ -1,4 +1,6 @@
-// The free sample for each book: a printable PDF in public/samples/.
+// The free sample for each book. The PDFs are emailed after sign-up (they live
+// under an unlisted folder in public/dl/, see docs/EMAIL_LIST.md); the site
+// only shows the preview images in public/samples/.
 // Generated from the sample builder's settings (samples/gen/books.json);
 // change the pages there and rebuild, then copy the labels here.
 // Each book page shows this as its "Free sample" section, and
@@ -7,8 +9,6 @@
 export interface FreeSample {
   /** Book slug, the same as in books.ts. */
   slug: string;
-  /** The printable PDF, served from public/. */
-  pdf: string;
   /** One line saying what the sample is for. */
   hook: string;
   /** Size of the PDF, shown on the button. */
@@ -22,7 +22,6 @@ export interface FreeSample {
 export const FREE_SAMPLES: FreeSample[] = [
   {
     slug: "leia-coloring-book",
-    pdf: '/samples/leia-coloring-book-free-sample.pdf',
     hook: "Five real pages from the coloring and activity book starring Leia, a real dog. Print them tonight for crayons, puzzles and a story or two.",
     size: '1.3 MB',
     printTip: "Print on US Letter paper at Actual Size (100%). Black-and-white is perfect: every page is made for crayons, markers or colored pencils.",
@@ -36,7 +35,6 @@ export const FREE_SAMPLES: FreeSample[] = [
   },
   {
     slug: "leia-kindergarten-workbook",
-    pdf: '/samples/leia-kindergarten-workbook-free-sample.pdf',
     hook: "Five real activity pages from the 110-page kindergarten workbook, one from each corner of Leia’s world. Try a page a day this week.",
     size: '1.4 MB',
     printTip: "Print on US Letter paper at Actual Size (100%). Black-and-white is perfect. Each page has a short grown-up tip at the bottom.",
@@ -50,7 +48,6 @@ export const FREE_SAMPLES: FreeSample[] = [
   },
   {
     slug: "rental-property-record-book",
-    pdf: '/samples/rental-property-record-book-free-sample.pdf',
     hook: "Five real pages from the record book built for a landlord with 1 to 6 properties. Print them, fill them in for one property this month, and see if the system fits you.",
     size: '0.4 MB',
     printTip: "Print on US Letter paper at Actual Size (100%). Black-and-white printing works fine. These are exactly the pages in the book, so anything you fill in now can be clipped inside your copy later.",
@@ -64,7 +61,6 @@ export const FREE_SAMPLES: FreeSample[] = [
   },
   {
     slug: "renovation-repair-record-book",
-    pdf: '/samples/renovation-repair-record-book-free-sample.pdf',
     hook: "Five real pages from the record book for landlords running repairs and renovations across more than one property. Try them on your next job.",
     size: '0.5 MB',
     printTip: "Print on US Letter paper at Actual Size (100%). These are exactly the pages in the book.",
@@ -78,7 +74,6 @@ export const FREE_SAMPLES: FreeSample[] = [
   },
   {
     slug: "heart-health-log-book",
-    pdf: '/samples/heart-health-log-book-free-sample.pdf',
     hook: "Five real pages from the large-print record book for living with a heart condition. Fill in a week and see how it feels to have everything in one place.",
     size: '0.4 MB',
     printTip: "Print on US Letter paper at Actual Size (100%). This book is a blank record: it gives no medical advice, target values or doses. Fill it in from what your own doctor, clinic or pharmacist tells you.",
@@ -92,7 +87,6 @@ export const FREE_SAMPLES: FreeSample[] = [
   },
   {
     slug: "heart-health-pocket-companion",
-    pdf: '/samples/heart-health-pocket-companion-free-sample.pdf',
     hook: "Five real pages from the slim pocket record you carry to appointments and the pharmacy. Each page prints at its true pocket size.",
     size: '0.3 MB',
     printTip: "Print on US Letter paper at Actual Size (100%). Each pocket-size page sits in the middle of the sheet; cut along the dashed line. This book gives no medical advice: fill it in from what your own care team tells you.",
@@ -106,7 +100,6 @@ export const FREE_SAMPLES: FreeSample[] = [
   },
   {
     slug: "family-table-favorites-vol1",
-    pdf: '/samples/family-table-favorites-vol1-free-sample.pdf',
     hook: "Three complete family recipes to cook this week, each with its full-page photo: crispy Masala Dosa, Chicken Biriyani and Banana Bread. Plus a sweet peek at what else is inside.",
     size: '2.3 MB',
     printTip: "Print on US Letter paper in color to see the photos at their best, or keep it on a tablet in the kitchen.",

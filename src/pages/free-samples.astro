@@ -1,12 +1,15 @@
 ---
 // Free samples hub: every book's free 5-page sample in one place, each
-// with a direct download and a link to the book's own page. The email
-// sign-ups (FreeByEmail) sit right under the hero.
+// with a button that opens the email sign-up (the PDFs are emailed) and a
+// link to the book's own page. The other email sign-ups (FreeByEmail) sit
+// right under the hero.
 // The samples themselves are listed in src/data/samples.ts; this page
 // just shows them, in the same order.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import QuickBuy from '../components/QuickBuy.astro';
 import FreeByEmail from '../components/FreeByEmail.astro';
+import InlineSignup from '../components/InlineSignup.astro';
+import { REACH_FORMS } from '../data/site';
 import { FREE_SAMPLES } from '../data/samples';
 import { bookBySlug, coverThumb } from '../data/books';
 
@@ -15,13 +18,13 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
 
 <BaseLayout
   title="Free printable samples: real pages from every book"
-  description="Download a free printable sample of every LogicManse Publications book: Super Leia coloring pages, a kindergarten workbook, a Kerala family cookbook, and record books for landlords and heart health. Plus free extras by email."
+  description="Get a free printable sample of every LogicManse Publications book: Super Leia coloring pages, a kindergarten workbook, a Kerala family cookbook, and record books for landlords and heart health. Plus free extras by email."
 >
   <section class="bg-navy text-white">
     <div class="max-w-3xl mx-auto px-6 py-14 text-center">
       <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-3">Free goodies</p>
       <h1 class="font-serif font-bold text-3xl md:text-4xl text-white mb-3">Real pages from every book, free</h1>
-      <p class="text-white/80 mb-6">Download and print a free sample of any book below. Want more? Get the free extras by email.</p>
+      <p class="text-white/80 mb-6">Tap a green button, type your email, and we email you the links to the free 5-page samples of every book. Open the email, tap a book, print. Want more? Get the free extras by email below.</p>
       <p class="text-xs font-bold uppercase tracking-widest text-white/60 mb-2">Jump to your book</p>
       <nav aria-label="Jump to a free sample" class="flex flex-wrap justify-center gap-2">
         {items.map(({ s, b }) => (
@@ -59,16 +62,15 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
                 {s.pages.map((p, i) => <li>{i + 1}. <span class="font-semibold text-navy">{p.label}</span></li>)}
               </ul>
               <div class="flex flex-wrap gap-3">
-                <a
-                  href={s.pdf}
-                  download
-                  class="inline-flex items-center gap-2 bg-forest hover:bg-forest/90 text-white font-semibold rounded-lg px-5 py-3"
-                  data-umami-event="sample-download"
-                  data-umami-event-book={s.slug}
-                  data-umami-event-where="hub"
-                >Download free sample ({s.size})</a>
+                <InlineSignup
+                  href={REACH_FORMS.samples}
+                  label="Email me the free samples"
+                  where={`hub-${s.slug}`}
+                  panel={`signup-panel-hub-${s.slug}`}
+                />
                 <a href={b.productHref} class="inline-flex items-center gap-2 border border-navy text-navy font-semibold rounded-lg px-5 py-3 hover:bg-navy hover:text-white">See the full book &rarr;</a>
               </div>
+              <div id={`signup-panel-hub-${s.slug}`} data-signup-panel hidden class="mt-5 scroll-mt-24"></div>
               <div class="mt-4"><p class="text-xs font-semibold uppercase tracking-wide text-slate-600 mb-2">Buy the full book</p><QuickBuy bookKey={b.key} /></div>
             </div>
           </div>

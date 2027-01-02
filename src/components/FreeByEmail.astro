@@ -9,6 +9,13 @@ interface Props { where: string; dark?: boolean }
 const { where } = Astro.props;
 const cards = [
   {
+    title: 'Free 5-page samples',
+    text: 'Five real pages from every book, ready to print: coloring, workbook, cookbook and record books.',
+    href: REACH_FORMS.samples,
+    label: 'Email me the samples',
+    key: 'samples',
+  },
+  {
     title: "Leia's free color pack",
     text: 'Full-color reference images for all 30 coloring pages, real photos of Leia and the answer key.',
     href: REACH_FORMS.leia,
@@ -37,10 +44,9 @@ const cards = [
       <p class="text-xs font-bold uppercase tracking-widest text-forest text-center mb-2">Free, by email</p>
       <h2 id={`free-email-${where}`} class="font-serif font-bold text-navy text-2xl md:text-3xl text-center mb-2">Get free pages in your inbox</h2>
       <p class="text-slate-600 text-center max-w-xl mx-auto mb-8">
-        Tap one, type your email, and the download link arrives in your inbox in minutes. Check your spam folder if it is not there.
-        {where !== 'hub' && (<>You can also <a href="/free-samples/" class="text-forest font-semibold underline">download a free 5-page sample of any book</a>.</>)}
+        Tap one, type your email, and the download link arrives in your inbox in minutes. Check your junk folder if it is not there.
       </p>
-      <div class="grid md:grid-cols-3 gap-5">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {cards.map((c) => (
           <div class="rounded-xl bg-white border border-slate-200 p-5 text-center flex flex-col">
             <h3 class="font-serif font-bold text-navy text-lg mb-2">{c.title}</h3>
