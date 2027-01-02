@@ -36,3 +36,8 @@ The list itself lives only in Reach (see SITE_MASTER_BLUEPRINT section 13.5).
 - **Do not send any campaign until a mailing address is set.** It is required in commercial emails. Ani chooses what to use (a business or PO box address is better than a home address). Set it in Reach's email footer, not in this public repo.
 - The contact form adds people to the news list only when they tick a box (`book_news`).
 - Export the subscriber list periodically.
+
+## Sign-up blocks on the site (2 January 2027)
+- `FreeByEmail.astro` (home, books, free-samples) shows three public sign-ups: Leia color pack, 5 Family Table recipes, and the optional free list. Each opens its Reach form in an iframe on the page (`InlineSignup.astro`, loaded on click); without JavaScript it is a normal link.
+- Rental, Renovation and Heart Health companions stay buyers-only and are not offered here.
+- Umami events: `list-signup-click` with `where` = `<page>-<card>` (for example `home-leia-pack`).

@@ -5,7 +5,7 @@
 // just shows them, in the same order.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import QuickBuy from '../components/QuickBuy.astro';
-import FreeUpdatesOptIn from '../components/FreeUpdatesOptIn.astro';
+import FreeByEmail from '../components/FreeByEmail.astro';
 import { FREE_SAMPLES } from '../data/samples';
 import { bookBySlug, coverThumb } from '../data/books';
 
@@ -34,6 +34,8 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
       </nav>
     </div>
   </section>
+
+  <FreeByEmail where="hub" />
 
   <section class="bg-slate-50">
     <div class="max-w-5xl mx-auto px-5 py-12 space-y-8">
@@ -76,10 +78,6 @@ const items = FREE_SAMPLES.map((s) => ({ s, b: bookBySlug(s.slug) }));
         <p class="font-semibold text-navy mb-1">Own rental property?</p>
         <p class="text-sm text-slate-600 mb-2">Get the full Rental Property Record Book free and tell us what you honestly think.</p>
         <a href="/landlord-review-copy/" class="text-forest font-semibold underline">Ask for a free copy &rarr;</a>
-      </div>
-
-      <div class="rounded-xl bg-white border border-slate-200 px-5 py-5 text-center">
-        <FreeUpdatesOptIn where="hub" />
       </div>
 
       <div class="rounded-xl bg-white border border-slate-200 px-5 py-5 text-center">

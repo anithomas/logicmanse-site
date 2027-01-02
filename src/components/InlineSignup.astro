@@ -1,0 +1,50 @@
+---
+// A sign-up button that opens the Reach form right here on the page, so
+// nobody is sent away to another site. Without JavaScript the button is
+// still a normal link to the same form (opens in a new tab).
+interface Props {
+  href: string;
+  label: string;
+  where: string;
+  class?: string;
+}
+const { href, label, where, class: cls = '' } = Astro.props;
+---
+<div class:list={['inline-signup', cls]} data-inline-signup>
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener"
+    class="inline-block rounded-lg px-6 py-3 bg-forest hover:bg-forest-light text-white font-bold transition-colors duration-150"
+    data-inline-signup-open
+    data-umami-event="list-signup-click"
+    data-umami-event-where={where}
+  >{label}</a>
+  <div data-inline-signup-frame hidden class="mt-4"></div>
+</div>
+
+<script>
+  // Swap the link for the form in an iframe (created on first click, so the
+  // page loads no third-party content until someone asks for it).
+  document.querySelectorAll<HTMLElement>('[data-inline-signup]').forEach((box) => {
+    const link = box.querySelector<HTMLAnchorElement>('[data-inline-signup-open]');
+    const slot = box.querySelector<HTMLElement>('[data-inline-signup-frame]');
+    if (!link || !slot) return;
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const frame = document.createElement('iframe');
+      frame.src = link.href;
+      frame.title = link.textContent?.trim() || 'Sign up';
+      frame.loading = 'lazy';
+      frame.className = 'w-full rounded-lg border border-slate-200 bg-white';
+      frame.style.height = '760px';
+      frame.style.maxWidth = '30rem';
+      frame.style.marginInline = 'auto';
+      frame.style.display = 'block';
+      slot.replaceChildren(frame);
+      slot.hidden = false;
+      link.hidden = true;
+      frame.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  });
+</script>
