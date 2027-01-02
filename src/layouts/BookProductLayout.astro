@@ -121,6 +121,15 @@ const faqLd = faqJsonLd(book.faq);
   theme={book.theme}
 >
   <!-- ============ HERO: cover + the two storefronts ============ -->
+  {book.buyersOnly && book.companionOffer && (
+    <div class="bg-emerald-50 border-b border-emerald-200">
+      <p class="max-w-5xl mx-auto px-6 py-3 text-center text-sm md:text-base text-navy">
+        <strong>Own this book?</strong>
+        <a href="#companion" class="ml-1 font-bold text-forest underline underline-offset-2" data-umami-event="companion-banner-click" data-umami-event-book={book.key}>Get your free companion &rarr;</a>
+      </p>
+    </div>
+  )}
+
   <section class="bg-navy text-white">
     <div class="max-w-5xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-10 items-center">
       <div class="fade-in-up order-2 md:order-1">
