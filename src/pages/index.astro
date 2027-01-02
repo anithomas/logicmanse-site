@@ -5,6 +5,7 @@ import CTAButton from '../components/CTAButton.astro';
 import { SITE, BOOK_LINKS, etsyPriceLabel } from '../data/site';
 import { DISPLAY_SHELF, SHELF, SERIES, coverThumb, bookByKey, seriesBadge, seriesShortBadge, seriesFromPrice } from '../data/books';
 import QuickBuy from '../components/QuickBuy.astro';
+import FreeByEmail from '../components/FreeByEmail.astro';
 import PromoVideo from '../components/PromoVideo.astro';
 import { STORIES_NEWEST_FIRST, youtubeThumb } from '../data/stories';
 
@@ -349,6 +350,8 @@ const CATEGORIES = [
       </div>
     </section>
   )}
+
+  <FreeByEmail where="home" />
 
   <!-- ============ SHOP VIDEO ============ -->
   <!-- The one film on this page. The narrated book tours play on each
