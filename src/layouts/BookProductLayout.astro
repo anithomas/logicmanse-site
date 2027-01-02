@@ -14,7 +14,6 @@
 // way to skip buying.
 import BaseLayout from './BaseLayout.astro';
 import BuyButtons from '../components/BuyButtons.astro';
-import CTAButton from '../components/CTAButton.astro';
 import PromoVideo from '../components/PromoVideo.astro';
 import InlineSignup from '../components/InlineSignup.astro';
 import { BOOK_LINKS, ETSY_SHOP_URL, etsyPriceLabel } from '../data/site';
@@ -131,16 +130,15 @@ const faqLd = faqJsonLd(book.faq);
   )}
 
   <section class="bg-navy text-white">
-    <div class="max-w-5xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+    <div class="max-w-5xl mx-auto px-6 pt-8 pb-14 md:py-20 grid md:grid-cols-2 gap-8 md:gap-10 items-center">
       <div class="fade-in-up order-2 md:order-1">
-        <span
-          class="inline-block bg-white/10 text-white/80 text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full mb-4"
-        >
-          {book.category}
-        </span>
+        <nav aria-label="Breadcrumb" class="text-sm text-white/70 mb-4">
+          <a href="/books/" class="hover:text-white underline-offset-2 hover:underline">Books</a>
+          <span aria-hidden="true" class="mx-1.5">/</span>
+          <span>{book.category}</span>
+        </nav>
         <h1 class="font-serif font-bold text-3xl md:text-4xl leading-tight mb-4 text-white">{book.title}</h1>
-        <p class="text-lg text-white/80 leading-relaxed mb-3">{book.tagline}</p>
-        <p class="text-white/70 leading-relaxed mb-4">{book.description}</p>
+        <p class="text-lg text-white/80 leading-relaxed mb-5">{book.tagline}</p>
 
         {book.stats && (
           <div class="fade-in-up flex flex-wrap gap-x-6 gap-y-2 mb-5">
@@ -176,9 +174,8 @@ const faqLd = faqJsonLd(book.faq);
         )}
 
         {book.companion && (
-          <p class="text-sm text-white/60 mt-5 leading-relaxed">
-            Every copy includes <strong class="text-white/90">{book.companion.name}</strong>, free —
-            {book.companion.blurb} The book tells you where to get it.
+          <p class="text-sm text-white/70 mt-5 leading-relaxed">
+            Every copy includes <strong class="text-white/90">{book.companion.name}</strong>, free.
           </p>
         )}
       </div>
@@ -188,7 +185,7 @@ const faqLd = faqJsonLd(book.faq);
           <img
             src={book.cover}
             alt={book.coverAlt}
-            class="rounded-lg shadow-2xl w-auto max-h-[26rem]"
+            class="rounded-lg shadow-2xl w-auto max-h-[17rem] md:max-h-[26rem]"
           />
         ) : (
           <div
@@ -223,7 +220,8 @@ const faqLd = faqJsonLd(book.faq);
   <section class="bg-white">
     <div class="max-w-4xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-12">
       <div class="fade-in-up">
-        <h2 class="text-2xl font-serif font-bold text-navy mb-6">What's inside</h2>
+        <h2 class="text-2xl font-serif font-bold text-navy mb-4">What's inside</h2>
+        <p class="text-slate-600 leading-relaxed mb-6">{book.description}</p>
         <ul class="space-y-4">
           {book.inside.map((item) => (
             <li class="flex gap-3 text-slate-600 leading-relaxed">
@@ -267,58 +265,15 @@ const faqLd = faqJsonLd(book.faq);
     </div>
   </section>
 
-  <!-- ============ QUESTIONS: optional, see `faq` in books.ts ============ -->
-  <!-- ============ FREE SAMPLE: see src/data/samples.ts ============ -->
-  {sample && <FreeSample sample={sample} title={book.title} />}
-
-  {book.faq && book.faq.length > 0 && <BookFaq faq={book.faq} />}
-
-  {(book.key === 'rentalLog' || book.key === 'renovationLog') && <LandlordBookComparison current={book.slug} />}
-
-  <!-- ============ SERIES: a sibling title, linked both ways. Optional,
-       see `related` in books.ts. ============ -->
-  {/* The two landlord books show the comparison above instead. */}
-  {book.related && relatedBook && book.key !== 'rentalLog' && book.key !== 'renovationLog' && (
-    <section class="bg-slate-50 border-t border-slate-200">
-      <div class="max-w-3xl mx-auto px-6 py-12 md:py-14">
-        <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-600 mb-4">{book.related.eyebrow ?? 'Also in this series'}</p>
-        <a
-          href={relatedBook.productHref}
-          class="fade-in-up flex gap-5 items-center rounded-xl border border-slate-200 bg-white p-4 hover:border-forest transition-colors duration-150"
-        >
-          <img
-            src={coverThumb(relatedBook)}
-            alt={relatedBook.coverAlt}
-            width="96"
-            loading="lazy"
-            class="shrink-0 w-20 sm:w-24 h-auto rounded shadow"
-          />
-          <span class="block">
-            <span class="block font-serif font-bold text-navy text-lg mb-1">{book.related.heading}</span>
-            <span class="block text-slate-600 text-sm leading-relaxed mb-2">{book.related.blurb}</span>
-            <span class="text-forest font-semibold text-sm">See the book &rarr;</span>
-          </span>
-        </a>
-      </div>
-    </section>
-  )}
-
-  {book.storyTime && (
+  {book.promoVideo && (
     <section class="bg-white border-t border-slate-200">
-      <div class="max-w-3xl mx-auto px-6 py-10 md:py-12">
-        <a
-          href="/stories/"
-          class="fade-in-up flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 rounded-xl border border-slate-200 bg-slate-50 p-5 hover:border-forest transition-colors duration-150"
-        >
-          <span class="block">
-            <span class="block text-xs font-bold uppercase tracking-widest text-forest mb-1">Free · Story Time</span>
-            <span class="block font-serif font-bold text-navy text-lg mb-1">Bedtime stories from the same world</span>
-            <span class="block text-slate-600 text-sm leading-relaxed">
-              Free narrated videos for ages 4 to 8, each with one gentle lesson: sharing, teamwork, fairness, staying calm.
-            </span>
-          </span>
-          <span class="shrink-0 text-forest font-semibold text-sm">Watch free &rarr;</span>
-        </a>
+      <div class="max-w-3xl mx-auto px-6 py-10 md:py-14 text-center">
+        <h2 class="fade-in-up text-xl font-serif font-bold text-navy mb-2">{book.promoVideo.heading}</h2>
+        <p class="fade-in-up text-slate-600 text-sm leading-relaxed mb-5">{book.promoVideo.blurb}</p>
+        <video class="fade-in-up w-full rounded-xl shadow-lg border border-slate-200" controls preload="none" playsinline poster={book.promoVideo.poster}>
+          <source src={book.promoVideo.src} type="video/mp4" />
+          {book.promoVideo.captions && <track kind="captions" src={book.promoVideo.captions} srclang="en" label="English" />}
+        </video>
       </div>
     </section>
   )}
@@ -400,32 +355,71 @@ const faqLd = faqJsonLd(book.faq);
     </section>
   )}
 
-  {book.promoVideo && (
-    <section class="bg-white border-t border-slate-200">
-      <div class="max-w-3xl mx-auto px-6 py-10 md:py-14 text-center">
-        <h2 class="fade-in-up text-xl font-serif font-bold text-navy mb-2">{book.promoVideo.heading}</h2>
-        <p class="fade-in-up text-slate-600 text-sm leading-relaxed mb-5">{book.promoVideo.blurb}</p>
-        <video class="fade-in-up w-full rounded-xl shadow-lg border border-slate-200" controls preload="none" playsinline poster={book.promoVideo.poster}>
-          <source src={book.promoVideo.src} type="video/mp4" />
-          {book.promoVideo.captions && <track kind="captions" src={book.promoVideo.captions} srclang="en" label="English" />}
-        </video>
-      </div>
-    </section>
-  )}
+  <!-- ============ FREE SAMPLE: see src/data/samples.ts ============ -->
+  {sample && <FreeSample sample={sample} title={book.title} />}
 
-  <!-- ============ YOUTUBE: a modest nod to the companion channel, never
-       styled to compete with the Buy buttons above. Optional. ============ -->
-  {book.youtube && (
-    <section class="bg-white border-t border-slate-200">
-      <div class="max-w-2xl mx-auto px-6 py-10 md:py-12 text-center">
-        <h2 class="fade-in-up text-lg font-serif font-bold text-navy mb-2">{book.youtube.heading}</h2>
-        <p class="fade-in-up text-slate-600 text-sm leading-relaxed mb-4">{book.youtube.blurb}</p>
-        <a href={book.youtube.href} rel="noopener" target="_blank" class="fade-in-up text-forest font-semibold text-sm hover:underline">
-          {book.youtube.label}
-        </a>
+
+  {(book.key === 'rentalLog' || book.key === 'renovationLog') && <LandlordBookComparison current={book.slug} />}
+
+  <!-- ============ CLOSING: buy, then the bonus ============ -->
+  <section class="bg-slate-50 border-t border-slate-200">
+    <div class="max-w-3xl mx-auto px-6 py-16 md:py-20 text-center">
+      <h2 class="fade-in-up text-2xl md:text-3xl font-serif font-bold text-navy mb-3">
+        Get {book.title}
+      </h2>
+      <p class="fade-in-up text-slate-600 mb-8">
+        {book.unreleased
+          ? 'This book is still being finished. Both stores will be linked here the day it goes on sale.'
+          : etsy && (amazon.com || amazon.ca)
+            ? 'Print it at home today, or have the paperback delivered. Same book either way.'
+            : etsy
+              ? 'Download it today and print it at home. The paperback is on the way.'
+              : amazon.com || amazon.ca
+                ? 'Have it delivered today. A print-at-home digital edition is on the way.'
+                : 'Coming soon as a print-at-home download and a delivered paperback. The buttons go live here the day each one is on sale.'}
+      </p>
+      <div class="fade-in-up max-w-xl mx-auto text-left" data-buy-zone>
+        <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
       </div>
-    </section>
-  )}
+      {book.footerLink && (
+        <p class="fade-in-up text-sm text-slate-600 mt-6">
+          <a href={book.footerLink.href} class="text-forest font-semibold hover:underline">{book.footerLink.label}</a>
+        </p>
+      )}
+
+      {!book.buyersOnly && <p class="fade-in-up text-sm text-slate-600 mt-8">
+        {book.companion ? (
+          <>Already own it? <a href={book.qrHref} class="text-forest font-semibold hover:underline"
+            >Claim your free {book.companion.name.replace(/^the /i, '')} &rarr;</a
+          ></>
+        ) : (
+          <>Already own it? <a href={book.qrHref} class="text-forest font-semibold hover:underline"
+            >More from our kitchen &rarr;</a
+          ></>
+        )}
+      </p>}
+
+      {reviewLinks.length > 0 && (
+        <p class="fade-in-up text-sm text-slate-600 mt-2">
+          Already read it? A quick honest review helps more than almost anything else:{' '}
+          {reviewLinks.map((link, i) => (
+            <>
+              {i > 0 && ' · '}
+              {link.href ? (
+                <a href={link.href} class="text-forest font-semibold hover:underline">{link.label}</a>
+              ) : (
+                <span class="text-slate-600" title="Review link added the day it goes on sale">{link.label} (coming soon)</span>
+              )}
+            </>
+          ))}
+        </p>
+      )}
+    </div>
+  </section>
+
+  <!-- ============ QUESTIONS: optional, see `faq` in books.ts. Below the
+       closing buy buttons (redesign 2027-01), so the path to buying stays short. ============ -->
+  {book.faq && book.faq.length > 0 && <BookFaq faq={book.faq} />}
 
   <!-- ============ FREE COMPANION: one button (a sign-up form or a
        direct download) with a short write-up around it. See companionOffer
@@ -535,67 +529,71 @@ const faqLd = faqJsonLd(book.faq);
     </section>
   )}
 
-  <!-- ============ CLOSING: buy, then the bonus ============ -->
-  <section class="bg-slate-50 border-t border-slate-200">
-    <div class="max-w-3xl mx-auto px-6 py-16 md:py-20 text-center">
-      <h2 class="fade-in-up text-2xl md:text-3xl font-serif font-bold text-navy mb-3">
-        Get {book.title}
-      </h2>
-      <p class="fade-in-up text-slate-600 mb-8">
-        {book.unreleased
-          ? 'This book is still being finished. Both stores will be linked here the day it goes on sale.'
-          : etsy && (amazon.com || amazon.ca)
-            ? 'Print it at home today, or have the paperback delivered. Same book either way.'
-            : etsy
-              ? 'Download it today and print it at home. The paperback is on the way.'
-              : amazon.com || amazon.ca
-                ? 'Have it delivered today. A print-at-home digital edition is on the way.'
-                : 'Coming soon as a print-at-home download and a delivered paperback. The buttons go live here the day each one is on sale.'}
-      </p>
-      <div class="fade-in-up max-w-xl mx-auto text-left" data-buy-zone>
-        <BuyButtons bookKey={book.key} amazonLabel={book.amazonFormatLabel} />
+  <!-- ============ SERIES: a sibling title, linked both ways. Optional,
+       see `related` in books.ts. ============ -->
+  {/* The two landlord books show the comparison above instead. */}
+  {book.related && relatedBook && book.key !== 'rentalLog' && book.key !== 'renovationLog' && (
+    <section class="bg-slate-50 border-t border-slate-200">
+      <div class="max-w-3xl mx-auto px-6 py-12 md:py-14">
+        <p class="fade-in-up text-xs font-bold uppercase tracking-widest text-slate-600 mb-4">{book.related.eyebrow ?? 'Also in this series'}</p>
+        <a
+          href={relatedBook.productHref}
+          class="fade-in-up flex gap-5 items-center rounded-xl border border-slate-200 bg-white p-4 hover:border-forest transition-colors duration-150"
+        >
+          <img
+            src={coverThumb(relatedBook)}
+            alt={relatedBook.coverAlt}
+            width="96"
+            loading="lazy"
+            class="shrink-0 w-20 sm:w-24 h-auto rounded shadow"
+          />
+          <span class="block">
+            <span class="block font-serif font-bold text-navy text-lg mb-1">{book.related.heading}</span>
+            <span class="block text-slate-600 text-sm leading-relaxed mb-2">{book.related.blurb}</span>
+            <span class="text-forest font-semibold text-sm">See the book &rarr;</span>
+          </span>
+        </a>
       </div>
-      {book.footerLink && (
-        <p class="fade-in-up text-sm text-slate-600 mt-6">
-          <a href={book.footerLink.href} class="text-forest font-semibold hover:underline">{book.footerLink.label}</a>
-        </p>
-      )}
+    </section>
+  )}
 
-      {!book.buyersOnly && <p class="fade-in-up text-sm text-slate-600 mt-8">
-        {book.companion ? (
-          <>Already own it? <a href={book.qrHref} class="text-forest font-semibold hover:underline"
-            >Claim your free {book.companion.name.replace(/^the /i, '')} &rarr;</a
-          ></>
-        ) : (
-          <>Already own it? <a href={book.qrHref} class="text-forest font-semibold hover:underline"
-            >More from our kitchen &rarr;</a
-          ></>
-        )}
-      </p>}
+  {book.storyTime && (
+    <section class="bg-white border-t border-slate-200">
+      <div class="max-w-3xl mx-auto px-6 py-10 md:py-12">
+        <a
+          href="/stories/"
+          class="fade-in-up flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 rounded-xl border border-slate-200 bg-slate-50 p-5 hover:border-forest transition-colors duration-150"
+        >
+          <span class="block">
+            <span class="block text-xs font-bold uppercase tracking-widest text-forest mb-1">Free · Story Time</span>
+            <span class="block font-serif font-bold text-navy text-lg mb-1">Bedtime stories from the same world</span>
+            <span class="block text-slate-600 text-sm leading-relaxed">
+              Free narrated videos for ages 4 to 8, each with one gentle lesson: sharing, teamwork, fairness, staying calm.
+            </span>
+          </span>
+          <span class="shrink-0 text-forest font-semibold text-sm">Watch free &rarr;</span>
+        </a>
+      </div>
+    </section>
+  )}
 
-      {reviewLinks.length > 0 && (
-        <p class="fade-in-up text-sm text-slate-600 mt-2">
-          Already read it? A quick honest review helps more than almost anything else:{' '}
-          {reviewLinks.map((link, i) => (
-            <>
-              {i > 0 && ' · '}
-              {link.href ? (
-                <a href={link.href} class="text-forest font-semibold hover:underline">{link.label}</a>
-              ) : (
-                <span class="text-slate-600" title="Review link added the day it goes on sale">{link.label} (coming soon)</span>
-              )}
-            </>
-          ))}
-        </p>
-      )}
-    </div>
-  </section>
+  <!-- ============ YOUTUBE: a modest nod to the companion channel, never
+       styled to compete with the Buy buttons above. Optional. ============ -->
+  {book.youtube && (
+    <section class="bg-white border-t border-slate-200">
+      <div class="max-w-2xl mx-auto px-6 py-10 md:py-12 text-center">
+        <h2 class="fade-in-up text-lg font-serif font-bold text-navy mb-2">{book.youtube.heading}</h2>
+        <p class="fade-in-up text-slate-600 text-sm leading-relaxed mb-4">{book.youtube.blurb}</p>
+        <a href={book.youtube.href} rel="noopener" target="_blank" class="fade-in-up text-forest font-semibold text-sm hover:underline">
+          {book.youtube.label}
+        </a>
+      </div>
+    </section>
+  )}
 
   <section class="bg-white">
     <div class="max-w-3xl mx-auto px-6 py-14 text-center">
-      <div class="fade-in-up">
-        <CTAButton href="/books/">See All Books</CTAButton>
-      </div>
+      <a href="/books/" class="fade-in-up inline-block font-semibold text-forest hover:text-forest-dark">&larr; Back to all books</a>
       {book.disclaimer && (
         <p class="mt-10 text-xs leading-relaxed text-slate-600 max-w-xl mx-auto">{book.disclaimer}</p>
       )}
@@ -690,12 +688,7 @@ const faqLd = faqJsonLd(book.faq);
        --t-line     the companion box border
      Do not add rules here that recolour buttons, the header, the footer or
      the hero, or change the type. */
-  .theme-pink   { --t-accent: #c8325a; --t-tint: #fdf1f5; --t-line: #f0c3d0; }
-  .theme-forest { --t-accent: #2b5d63; --t-tint: #f3f1e6; --t-line: #cfdcd9; }
-  .theme-clay   { --t-accent: #c1624f; --t-tint: #f9f2e7; --t-line: #e6d2b5; }
-  .theme-earth  { --t-accent: #c2624f; --t-tint: #f8f0e1; --t-line: #e3d2b6; }
-  .theme-spice  { --t-accent: #8a301f; --t-tint: #faf3e9; --t-line: #e6d5b8; }
-  .theme-sun    { --t-accent: #c9561c; --t-tint: #fff6e3; --t-line: #f2d49c; }
+  /* The .theme-* variable sets live in src/styles/global.css. */
 
   .themed .bg-slate-50 { background: var(--t-tint); }
   .themed .border-forest { border-color: var(--t-accent); }

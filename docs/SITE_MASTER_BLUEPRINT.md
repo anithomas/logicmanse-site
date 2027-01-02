@@ -70,7 +70,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 | What | File and name |
 |---|---|
 | Business name, email, location | `site.ts` → `SITE` |
-| Header / footer nav | `site.ts` → `HEADER_NAV_LINKS`, `NAV_LINKS` |
+| Header / footer nav | `site.ts` → `HEADER_NAV_LINKS` (four links + Free Samples), `SHELF_LINKS` (phone menu shortcuts), `FOOTER_GROUPS` (Shop, Help, About), `LEGAL_LINKS` |
 | Where each book is sold | `site.ts` → `BOOK_LINKS` (an empty string means "coming soon"; the buttons switch on automatically) |
 | Free-companion sign-up forms | `site.ts` → `REACH_FORMS` |
 | Seasonal banners (dated, swap by themselves) | `site.ts` → `SEASONAL_BANNERS` |
@@ -83,7 +83,7 @@ platform-docs/         unrelated bookkeeping-platform notes (not part of the sit
 
 | URL | File | Purpose |
 |---|---|---|
-| `/` | `index.astro` | Home: navy hero with a fan of every real cover, credibility strip, featured titles with Etsy prices, categories, series, Story Time, shop video, final CTA |
+| `/` | `index.astro` | Home (redesign 2027-01): navy hero with a fan of every real cover, Find Your Book (one card per shelf item, grouped by who it is for), credibility strip, Every Book (real covers with Etsy and Amazon buttons), Story Time on navy, free pages by email, shop video with the contact invitation |
 | `/books/` | `books.astro` | Listing grouped by category (Coloring, Cookbook, Log Book) |
 | `/books/leia-coloring-book/` | `books/leia-coloring-book.astro` | Product page (see section 6) |
 | `/books/rental-property-record-book/` | `books/rental-property-record-book.astro` | Product page |

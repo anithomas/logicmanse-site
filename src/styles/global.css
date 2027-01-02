@@ -85,46 +85,29 @@ h1, h2, h3, h4 {
    and both degrade to a static, fully-visible state under reduced motion
    (see the media query near the bottom of this file). */
 .hero-shelf {
+  /* A gentle fan, centred, each cover rotated a few degrees off its
+     neighbours and stacked so the most recent title sits on top: the
+     "hand of cards" look, sized purely from --n so it keeps working as
+     titles are added or removed. Same fan on phones (smaller), so the
+     covers stay big enough to read. */
   position: relative;
-  display: flex;
-  gap: 0.875rem;
-  overflow-x: auto;
-  padding: 0.25rem 0.125rem 0.5rem;
+  height: clamp(15rem, 62vw, 22rem);
   opacity: 0;
   animation: shelf-in 0.8s var(--ease-out) 550ms forwards;
 }
 .hero-shelf-cover {
-  position: relative; /* containing block for .cover-series-badge at every
-    viewport width, including below the 768px breakpoint where the rule
-    below switches this to position:absolute for the fan layout itself */
-  flex: 0 0 auto;
-  width: 84px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(8.5rem, 34vw, 13rem);
   aspect-ratio: 1082 / 1400;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.6);
+  z-index: calc(var(--i) + 1);
+  --offset: calc(var(--i) - (var(--n) - 1) / 2);
+  transform: translate(-50%, -50%) translateX(calc(var(--offset) * 34%)) rotate(calc(var(--offset) * 6deg));
   transition: transform 0.25s var(--ease-out);
-}
-/* A small corner badge on a SHELF cover that represents a whole series
-   (see DISPLAY_SHELF in src/data/books.ts) rather than one book — without
-   it, a series' representative cover looks like an ordinary single title
-   until a visitor hovers or taps to read its caption. */
-.cover-series-badge {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
-  z-index: 5;
-  background: #1f6f4a;
-  color: #fff;
-  font-size: 0.55rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1;
-  padding: 0.2rem 0.4rem;
-  border-radius: 999px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
 }
 .hero-shelf-cover img {
   width: 100%;
@@ -134,35 +117,166 @@ h1, h2, h3, h4 {
 }
 .hero-shelf-cover:hover,
 .hero-shelf-cover:focus-visible {
-  transform: translateY(-6px);
+  transform: translate(-50%, -50%) translateX(calc(var(--offset) * 34%)) translateY(-0.875rem) rotate(0deg) scale(1.05);
+  z-index: 20;
 }
-@media (min-width: 768px) {
-  /* A gentle fan, centred, each cover rotated a few degrees off its
-     neighbours and stacked so the most recent title sits on top —
-     the "hand of cards" look, sized purely from --n so it keeps working
-     as titles are added or removed. */
-  .hero-shelf {
-    position: relative;
-    display: block;
-    overflow: visible;
-    height: 22rem;
-    padding: 0;
-  }
-  .hero-shelf-cover {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(13rem, 30vw);
-    z-index: calc(var(--i) + 1);
-    --offset: calc(var(--i) - (var(--n) - 1) / 2);
-    transform: translate(-50%, -50%) translateX(calc(var(--offset) * 34%)) rotate(calc(var(--offset) * 6deg));
-  }
-  .hero-shelf-cover:hover,
-  .hero-shelf-cover:focus-visible {
-    transform: translate(-50%, -50%) translateX(calc(var(--offset) * 34%)) translateY(-0.875rem) rotate(0deg) scale(1.05);
-    z-index: 20;
-  }
+/* A small corner badge on a cover that represents a whole series (see
+   DISPLAY_SHELF in src/data/books.ts) rather than one book. */
+.cover-series-badge {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 5;
+  background: #1f6f4a;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 0.25rem 0.45rem;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
 }
+
+/* Three short facts under the hero buttons, each with a small dot, so a
+   line that wraps never starts with a stray separator. */
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+}
+.hero-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hero-facts li::before {
+  content: '';
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: #8fd1ae;
+}
+
+/* ---- Find Your Book: one card per shelf item -------------------------
+   The cover panel takes the book's own faint tint (--t-tint from its
+   .theme-* class below); the card itself stays brand white. */
+.shelf-card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  overflow: hidden;
+  /* Keeps .fade-in-up's opacity reveal alongside the hover lift. */
+  transition: opacity 0.6s ease-out, box-shadow 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+}
+.shelf-card:hover,
+.shelf-card:focus-visible {
+  box-shadow: 0 22px 40px -22px rgba(11, 31, 58, 0.45);
+  transform: translateY(-3px);
+}
+.shelf-card:focus-visible {
+  outline: 3px solid #1f6f4a;
+  outline-offset: 3px;
+}
+.shelf-card-covers {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 11rem;
+  background: var(--t-tint, #f8fafc);
+}
+.shelf-card-covers img {
+  grid-area: 1 / 1;
+  width: 5.75rem;
+  aspect-ratio: 1082 / 1400;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 14px 26px -12px rgba(11, 31, 58, 0.55);
+  /* A series fans its members: -1 / +1 for two books, centred for one. */
+  --o: calc(var(--j) - (var(--m) - 1) / 2);
+  transform: translateX(calc(var(--o) * 46%)) rotate(calc(var(--o) * 5deg));
+  z-index: calc(10 - var(--j));
+  transition: transform 0.3s var(--ease-out);
+}
+@media (min-width: 640px) {
+  .shelf-card-covers { height: 15rem; }
+  .shelf-card-covers img { width: 8.25rem; }
+}
+.shelf-card:hover .shelf-card-covers img {
+  transform: translateX(calc(var(--o) * 54%)) rotate(calc(var(--o) * 7deg)) translateY(-4px);
+}
+
+/* ---- Every Book: real-size covers over the store buttons ------------- */
+.shop-cover img {
+  width: 100%;
+  aspect-ratio: 1082 / 1400;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 16px 30px -16px rgba(11, 31, 58, 0.5);
+  transition: transform 0.25s var(--ease-out);
+}
+.shop-cover:hover img {
+  transform: translateY(-4px);
+}
+
+/* ---- Story Time teasers on navy ------------------------------------- */
+.story-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #14294b;
+  box-shadow: 0 16px 30px -16px rgba(0, 0, 0, 0.7);
+}
+.story-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s var(--ease-out);
+}
+.story-card:hover .story-thumb img {
+  transform: scale(1.04);
+}
+.story-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: #1f6f4a;
+  color: #fff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.story-card:focus-visible {
+  outline: 3px solid #8fd1ae;
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+/* ---- Per-title accent tints (see BookTheme in books.ts) --------------
+   Shared by the book pages (BookProductLayout) and the homepage shelf
+   cards. BRAND FIRST: a book's colour is allowed only as
+     --t-accent   eyebrow line, step numbers, the pull-quote bar
+     --t-tint     a faint section or panel wash
+     --t-line     the companion box border
+   Never on buttons, header, hero or footer. */
+.theme-pink   { --t-accent: #c8325a; --t-tint: #fdf1f5; --t-line: #f0c3d0; }
+.theme-forest { --t-accent: #2b5d63; --t-tint: #f3f1e6; --t-line: #cfdcd9; }
+.theme-clay   { --t-accent: #c1624f; --t-tint: #f9f2e7; --t-line: #e6d2b5; }
+.theme-earth  { --t-accent: #c2624f; --t-tint: #f8f0e1; --t-line: #e3d2b6; }
+.theme-spice  { --t-accent: #8a301f; --t-tint: #faf3e9; --t-line: #e6d5b8; }
+.theme-sun    { --t-accent: #c9561c; --t-tint: #fff6e3; --t-line: #f2d49c; }
+
 @keyframes shelf-in {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
@@ -178,69 +292,6 @@ h1, h2, h3, h4 {
 }
 @keyframes rise {
   to { opacity: 1; transform: none; }
-}
-
-/* ---- Featured titles: a fanned hand of cards -------------------------
-   Same geometry idea as .hero-shelf, but interactive: exactly one card is
-   [data-state=active] — straightened, lifted and on top — and the text
-   panel with the same index is shown beside it. Sized from --n (set on
-   the section) so adding or removing a title needs no CSS change. */
-.fan {
-  position: relative;
-  height: 22rem;
-}
-.fan-card {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 7.5rem;
-  aspect-ratio: 1082 / 1400;
-  border-radius: 8px;
-  overflow: hidden;
-  z-index: calc(var(--i) + 1);
-  --offset: calc(var(--i) - (var(--n) - 1) / 2);
-  --spread: 38%;
-  box-shadow: 0 14px 28px -12px rgba(11, 31, 58, 0.55);
-  transform: translate(-50%, -50%) translateX(calc(var(--offset) * var(--spread))) rotate(calc(var(--offset) * 6deg));
-  transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
-}
-.fan-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.fan-card[data-state='active'] {
-  z-index: 20;
-  box-shadow: 0 30px 50px -18px rgba(11, 31, 58, 0.65);
-  transform: translate(-50%, -50%) translateX(calc(var(--offset) * var(--spread))) translateY(-1rem) rotate(0deg) scale(1.1);
-}
-.fan-card:focus-visible {
-  outline: 3px solid #1f6f4a;
-  outline-offset: 3px;
-}
-@media (min-width: 768px) {
-  .fan { height: 28rem; }
-  .fan-card {
-    width: min(12.5rem, 20vw);
-    --spread: 52%;
-  }
-}
-.fan-texts {
-  display: grid;
-}
-.fan-text {
-  grid-area: 1 / 1;
-  align-self: start;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(14px);
-  transition: opacity 0.35s ease, transform 0.5s var(--ease-out), visibility 0.35s;
-}
-.fan-text[data-state='active'] {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
 }
 
 /* Respect users who've asked their OS to reduce motion. */
@@ -260,8 +311,11 @@ h1, h2, h3, h4 {
     opacity: 1;
     animation: none;
   }
-  .fan-card,
-  .fan-text {
+  .hero-shelf-cover,
+  .shelf-card,
+  .shelf-card-covers img,
+  .shop-cover img,
+  .story-thumb img {
     transition: none;
   }
 }

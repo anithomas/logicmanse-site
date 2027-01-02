@@ -1,9 +1,11 @@
 ---
 // Site header / navigation bar.
 // Highlights the current page automatically by comparing the URL.
-import { SITE, HEADER_NAV_LINKS } from '../data/site';
+import { HEADER_NAV_LINKS, SHELF_LINKS } from '../data/site';
 
 const currentPath = Astro.url.pathname;
+// A section counts as current on its own pages too (/books/leia-.../ is in Books).
+const isCurrent = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(href));
 ---
 
 <header id="site-header" class="bg-navy text-white sticky top-0 z-50 shadow-md">
@@ -19,8 +21,9 @@ const currentPath = Astro.url.pathname;
         <a
           href={link.href}
           class={`hover:text-[#8fd1ae] transition-colors ${
-            currentPath === link.href ? 'text-[#8fd1ae]' : 'text-white/90'
+            isCurrent(link.href) ? 'text-[#8fd1ae]' : 'text-white/90'
           }`}
+          aria-current={isCurrent(link.href) ? 'page' : undefined}
         >
           {link.label}
         </a>
@@ -50,8 +53,15 @@ const currentPath = Astro.url.pathname;
       id="mobile-nav"
       class="hidden lg:hidden flex-col gap-1 absolute top-full left-0 w-full bg-navy px-6 py-6 border-t border-white/10 text-sm font-medium"
     >
+      <p class="text-xs font-semibold uppercase tracking-widest text-[#8fd1ae] pt-1 pb-1">Shop by shelf</p>
+      {SHELF_LINKS.map((link) => (
+        <a href={link.href} class="py-2.5 text-base hover:text-[#8fd1ae] transition-colors">
+          {link.label}
+        </a>
+      ))}
+      <span class="my-2 border-t border-white/10" aria-hidden="true"></span>
       {HEADER_NAV_LINKS.map((link) => (
-        <a href={link.href} class="py-2.5 hover:text-[#8fd1ae] transition-colors">
+        <a href={link.href} class="py-2.5 text-base hover:text-[#8fd1ae] transition-colors" aria-current={isCurrent(link.href) ? 'page' : undefined}>
           {link.label}
         </a>
       ))}
